@@ -24,8 +24,8 @@ public struct PositionEvaluation: Equatable, Sendable {
 
 public extension GoBoard {
     /// Estimates current territory ownership, area score, and win rate using
-    /// influence diffusion combined with fast tactical rollouts.
-    func estimatePosition(komi: Double, simulations: Int = 24) -> PositionEvaluation {
+    /// influence diffusion combined with fast tactical rollouts from `nextTurn`.
+    func estimatePosition(komi: Double, nextTurn: StoneColor = .black, simulations: Int = 24) -> PositionEvaluation {
         let total = size * size
         var ownershipAccum = Array(repeating: 0.0, count: total)
 
@@ -46,12 +46,13 @@ public extension GoBoard {
             }
         }
 
-        // 2. Fast mini-rollouts to resolve capturing races and loose territories
+        // 2. Fast mini-rollouts starting from `nextTurn` with odd step count
+        // so the side to move gets the tempo move, eliminating ply-to-ply sawtooth oscillation.
         let sims = max(simulations, 8)
-        let rolloutSteps = size == 19 ? 40 : 28
-        for s in 0..<sims {
+        let rolloutSteps = size == 19 ? 41 : 29
+        for _ in 0..<sims {
             var simBoard = self
-            var turn: StoneColor = (s % 2 == 0) ? .black : .white
+            var turn: StoneColor = nextTurn
             var passes = 0
 
             for _ in 0..<rolloutSteps {
@@ -109,7 +110,7 @@ public extension GoBoard {
             }
         }
 
-        // Blend rollout ownership (70%) + spatial influence (30%)
+        // Blend rollout ownership (85%) + spatial influence (15%)
         var finalOwnership = Array(repeating: 0.0, count: total)
         var blackArea = 0.0
         var whiteArea = 0.0
@@ -122,7 +123,7 @@ public extension GoBoard {
             } else {
                 let simOwn = ownershipAccum[i] / Double(sims)
                 let infOwn = max(-1.0, min(1.0, influence[i] * 0.65))
-                let blended = max(-1.0, min(1.0, simOwn * 0.7 + infOwn * 0.3))
+                let blended = max(-1.0, min(1.0, simOwn * 0.85 + infOwn * 0.15))
                 finalOwnership[i] = blended
                 if blended > 0.25 {
                     blackArea += blended

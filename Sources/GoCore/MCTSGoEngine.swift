@@ -50,10 +50,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             if moveCount >= minResignMoves {
                 let mctsWinRate = best.wins / Double(max(best.visits, 1))
                 if mctsWinRate < 0.10 {
-                    let eval = board.estimatePosition(komi: komi, simulations: 20)
+                    let eval = board.estimatePosition(komi: komi, nextTurn: color, simulations: 20)
                     let aiWinRate = color == .black ? eval.blackWinRate : (1.0 - eval.blackWinRate)
                     let aiLead = color == .black ? eval.lead : -eval.lead
-                    let resignDeficit = board.size == 19 ? 22.0 : 12.0
+                    let resignDeficit = board.size == 19 ? 20.0 : 10.0
                     if aiWinRate < 0.12 && aiLead < -resignDeficit {
                         return .resign
                     }

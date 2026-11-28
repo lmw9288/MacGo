@@ -442,12 +442,13 @@ final class GameViewModel {
 
     private func recordCurrentWinRate() {
         let boardSnapshot = game.board
+        let turnSnapshot = game.currentTurn
         let komi = game.komi
         let moveIdx = game.history.count
         let gen = moveGeneration
         Task { [weak self] in
             let eval = await Task.detached(priority: .utility) {
-                boardSnapshot.estimatePosition(komi: komi, simulations: 16)
+                boardSnapshot.estimatePosition(komi: komi, nextTurn: turnSnapshot, simulations: 24)
             }.value
             guard let self, !Task.isCancelled, self.moveGeneration == gen else { return }
             while self.winRateHistory.count <= moveIdx {
@@ -464,12 +465,13 @@ final class GameViewModel {
             return
         }
         let boardSnapshot = displayedBoard
+        let turnSnapshot = displayedSnapshot.currentTurn
         let komi = game.komi
         let gen = moveGeneration
         let targetIdx = displayedMoveIndex
         evalTask = Task { [weak self] in
             let evaluation = await Task.detached(priority: .utility) {
-                boardSnapshot.estimatePosition(komi: komi, simulations: 24)
+                boardSnapshot.estimatePosition(komi: komi, nextTurn: turnSnapshot, simulations: 24)
             }.value
             guard let self,
                   !Task.isCancelled,
