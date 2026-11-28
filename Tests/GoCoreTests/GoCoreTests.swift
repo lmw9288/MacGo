@@ -189,4 +189,18 @@ final class GoCoreTests: XCTestCase {
         let move = try await engine.generateMove(for: game, color: .white)
         XCTAssertEqual(move, .resign)
     }
+
+    func testMCTSSuggestsTopLegalMoves() async throws {
+        var game = GoGame(boardSize: .small)
+        try game.play(move: .play(BoardPoint(x: 4, y: 4)))
+        try game.play(move: .play(BoardPoint(x: 2, y: 2)))
+
+        let engine = MCTSGoEngine(difficulty: .intermediate)
+        let suggestions = await engine.suggestMoves(for: game, color: .black, count: 3)
+        XCTAssertEqual(suggestions.count, 3)
+        XCTAssertEqual(suggestions.map(\.rank), [1, 2, 3])
+        for s in suggestions {
+            XCTAssertTrue(game.board.isLegalMove(at: s.point, color: .black))
+        }
+    }
 }

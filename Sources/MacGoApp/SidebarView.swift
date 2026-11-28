@@ -16,6 +16,10 @@ struct SidebarView: View {
                 evaluationSection(eval)
             }
 
+            if viewModel.showHints && viewModel.isHumanTurn {
+                hintsSection
+            }
+
             statusSection
 
             if case .scoring = viewModel.game.status {
@@ -165,6 +169,53 @@ struct SidebarView: View {
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
+    private var hintsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("AI 指导推荐")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if viewModel.isThinkingHints {
+                    ProgressView().controlSize(.mini)
+                }
+            }
+
+            if viewModel.currentHints.isEmpty {
+                Text("正在分析最佳落点...")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(viewModel.currentHints) { hint in
+                        let pct = Int((hint.winRate * 100).rounded())
+                        let coord = hint.point.toGTP(boardSize: viewModel.game.boardSize.rawValue)
+                        Button {
+                            viewModel.playHuman(at: hint.point)
+                        } label: {
+                            VStack(spacing: 2) {
+                                Text("\(hint.rank). \(coord)")
+                                    .font(.caption.monospaced().weight(.semibold))
+                                Text("\(pct)%")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(hint.rank == 1 ? Color.green.opacity(0.16) : Color.blue.opacity(0.12))
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
     @ViewBuilder
     private var statusSection: some View {
         if viewModel.isAIThinking {
@@ -284,6 +335,7 @@ struct SidebarView: View {
 
     private var preferencesSection: some View {
         VStack(alignment: .leading, spacing: 6) {
+            Toggle("AI 指导（推荐落点）", isOn: $viewModel.showHints)
             Toggle("形势判断", isOn: $viewModel.showEvaluation)
             Toggle("显示坐标", isOn: $viewModel.showCoordinates)
             Toggle("显示手数", isOn: $viewModel.showMoveNumbers)

@@ -32,6 +32,21 @@ public enum AIDifficulty: String, Codable, CaseIterable, Identifiable, Sendable 
     }
 }
 
+public struct MoveSuggestion: Equatable, Sendable, Identifiable {
+    public var id: Int { rank }
+    public let rank: Int
+    public let point: BoardPoint
+    public let winRate: Double
+    public let visits: Int
+
+    public init(rank: Int, point: BoardPoint, winRate: Double, visits: Int) {
+        self.rank = rank
+        self.point = point
+        self.winRate = winRate
+        self.visits = visits
+    }
+}
+
 public protocol GoEngine: Sendable {
     var name: String { get }
     func generateMove(for game: GoGame, color: StoneColor) async throws -> Move

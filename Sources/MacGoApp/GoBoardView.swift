@@ -47,6 +47,9 @@ struct GoBoardView: View {
                     if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
                         drawEvaluationOverlay(in: &context, evaluation: eval, boardCount: size, margin: margin, cellSize: cellSize)
                     }
+                    if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
+                        drawHintsOverlay(in: &context, hints: viewModel.currentHints, margin: margin, cellSize: cellSize)
+                    }
                     drawHoverPreview(in: &context, margin: margin, cellSize: cellSize)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -271,6 +274,34 @@ struct GoBoardView: View {
                     context.stroke(path, with: .color(.black.opacity(0.45)), lineWidth: 0.7)
                 }
             }
+        }
+    }
+
+    private func drawHintsOverlay(
+        in context: inout GraphicsContext,
+        hints: [MoveSuggestion],
+        margin: CGFloat,
+        cellSize: CGFloat
+    ) {
+        let board = viewModel.displayedBoard
+        for hint in hints {
+            guard board[hint.point] == nil else { continue }
+            let cx = margin + CGFloat(hint.point.x) * cellSize
+            let cy = margin + CGFloat(hint.point.y) * cellSize
+            let radius = cellSize * (hint.rank == 1 ? 0.42 : 0.37)
+            let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
+            let badgeColor: Color = hint.rank == 1
+                ? Color(red: 0.16, green: 0.78, blue: 0.42)
+                : Color(red: 0.14, green: 0.56, blue: 0.92)
+
+            context.fill(Path(ellipseIn: rect), with: .color(badgeColor.opacity(hint.rank == 1 ? 0.28 : 0.18)))
+            context.stroke(Path(ellipseIn: rect), with: .color(badgeColor.opacity(0.95)), lineWidth: hint.rank == 1 ? 2.4 : 1.8)
+
+            let fontSize = max(9, cellSize * 0.36)
+            let label = Text("\(hint.rank)")
+                .font(.system(size: fontSize, weight: .bold, design: .rounded))
+                .foregroundColor(badgeColor)
+            context.draw(label, at: CGPoint(x: cx, y: cy))
         }
     }
 

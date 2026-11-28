@@ -28,9 +28,22 @@ final class GameViewModel {
             }
         }
     }
+    var showHints: Bool = false {
+        didSet {
+            if showHints {
+                refreshHints()
+            } else {
+                hintTask?.cancel()
+                currentHints = []
+                isThinkingHints = false
+            }
+        }
+    }
 
     var isAIThinking: Bool = false
+    var isThinkingHints: Bool = false
     var currentEvaluation: PositionEvaluation?
+    var currentHints: [MoveSuggestion] = []
     var statusBanner: String?
     var errorMessage: String?
 
@@ -43,6 +56,7 @@ final class GameViewModel {
     private var moveGeneration: Int = 0
     private var aiTask: Task<Void, Never>?
     private var evalTask: Task<Void, Never>?
+    private var hintTask: Task<Void, Never>?
 
     var aiColor: StoneColor { humanColor.opposite }
 
@@ -103,6 +117,7 @@ final class GameViewModel {
             triggerAIMove()
         }
         refreshEvaluation()
+        refreshHints()
     }
 
     func playHuman(at point: BoardPoint) {
@@ -112,6 +127,7 @@ final class GameViewModel {
             try game.play(move: .play(point))
             if soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
             statusBanner = nil
+            currentHints = []
             refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
@@ -125,6 +141,7 @@ final class GameViewModel {
         do {
             try game.play(move: .pass)
             statusBanner = "\(humanColor.displayName)虚着"
+            currentHints = []
             refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
@@ -151,6 +168,7 @@ final class GameViewModel {
         _ = game.undo(steps: steps)
         statusBanner = "已悔棋"
         refreshEvaluation()
+        refreshHints()
         if game.currentTurn == aiColor {
             triggerAIMove()
         }
@@ -162,6 +180,7 @@ final class GameViewModel {
         let clamped = max(0, min(index, game.history.count))
         reviewMoveIndex = (clamped == game.history.count) ? nil : clamped
         refreshEvaluation()
+        refreshHints()
     }
 
     func stepBackward() {
@@ -189,6 +208,7 @@ final class GameViewModel {
         _ = game.undo(steps: stepsToUndo)
         statusBanner = "从第 \(idx) 手继续对局"
         refreshEvaluation()
+        refreshHints()
         if game.currentTurn == aiColor {
             triggerAIMove()
         }
@@ -228,6 +248,7 @@ final class GameViewModel {
             self.errorMessage = nil
             self.statusBanner = "已导入棋谱（共 \(loaded.history.count) 手）"
             refreshEvaluation()
+            refreshHints()
             triggerAIMoveIfNeeded()
         } catch {
             self.errorMessage = error.localizedDescription
@@ -267,7 +288,35 @@ final class GameViewModel {
         moveGeneration += 1
         aiTask?.cancel()
         aiTask = nil
+        hintTask?.cancel()
+        hintTask = nil
         isAIThinking = false
+        isThinkingHints = false
+    }
+
+    func refreshHints() {
+        hintTask?.cancel()
+        guard showHints, isHumanTurn else {
+            currentHints = []
+            isThinkingHints = false
+            return
+        }
+        let gameSnapshot = game
+        let color = humanColor
+        let gen = moveGeneration
+        let difficulty = aiDifficulty
+        isThinkingHints = true
+        hintTask = Task { [weak self] in
+            let coach = MCTSGoEngine(difficulty: difficulty)
+            let suggestions = await coach.suggestMoves(for: gameSnapshot, color: color, count: 3)
+            guard let self,
+                  !Task.isCancelled,
+                  self.moveGeneration == gen,
+                  self.showHints,
+                  self.isHumanTurn else { return }
+            self.isThinkingHints = false
+            self.currentHints = suggestions
+        }
     }
 
     func refreshEvaluation() {
@@ -313,6 +362,7 @@ final class GameViewModel {
                 self.isAIThinking = false
                 try self.game.play(move: move)
                 self.refreshEvaluation()
+                self.refreshHints()
                 switch move {
                 case .play:
                     if self.soundEnabled { SoundEffectPlayer.shared.playStoneSound() }

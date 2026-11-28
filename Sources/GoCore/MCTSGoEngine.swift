@@ -27,103 +27,23 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 }
             }
 
-            let candidates = Self.selectCandidates(
+            let searchResult = Self.runSearch(
                 board: board,
                 color: color,
+                komi: komi,
                 lastPoint: lastPoint,
                 moveCount: moveCount,
-                limit: board.size == 19 ? 28 : 36
+                maxSims: difficulty.maxSimulations,
+                budget: difficulty.timeBudgetSeconds,
+                rolloutDepth: difficulty.rolloutDepth
             )
 
-            if candidates.isEmpty {
-                return .pass
-            }
-
-            if candidates.count == 1 && moveCount > board.size * board.size / 2 {
-                return .play(candidates[0].point)
-            }
-
-            // Immediate tactical check for beginner/all: if a move captures >= 2 stones or saves a 1-liberty group of >= 2 stones, boost prior
-            let root = MCTSNode(
-                board: board,
-                turn: color,
-                move: nil,
-                prior: 0,
-                untriedMoves: candidates
-            )
-
-            let start = Date()
-            let maxSims = difficulty.maxSimulations
-            let budget = difficulty.timeBudgetSeconds
-            let rolloutDepth = difficulty.rolloutDepth
-
-            var sims = 0
-            while sims < maxSims {
-                if sims & 15 == 0 {
-                    if Task.isCancelled { break }
-                    if Date().timeIntervalSince(start) >= budget { break }
-                }
-
-                // 1. Selection
-                var node = root
-                while node.untriedMoves.isEmpty && !node.children.isEmpty {
-                    node = node.selectChild(exploration: 1.15)
-                }
-
-                // 2. Expansion
-                if let nextCandidate = node.popUntriedMove() {
-                    var nextBoard = node.board
-                    _ = try? nextBoard.play(at: nextCandidate.point, color: node.turn)
-                    let nextTurn = node.turn.opposite
-                    let childCandidates = Self.selectCandidates(
-                        board: nextBoard,
-                        color: nextTurn,
-                        lastPoint: nextCandidate.point,
-                        moveCount: moveCount + node.depth + 1,
-                        limit: board.size == 19 ? 16 : 22
-                    )
-                    let child = MCTSNode(
-                        board: nextBoard,
-                        turn: nextTurn,
-                        move: nextCandidate.point,
-                        prior: nextCandidate.prior,
-                        parent: node,
-                        untriedMoves: childCandidates,
-                        depth: node.depth + 1
-                    )
-                    node.children.append(child)
-                    node = child
-                }
-
-                // 3. Simulation (Rollout)
-                let winner = Self.rollout(
-                    from: node.board,
-                    turn: node.turn,
-                    komi: komi,
-                    maxSteps: rolloutDepth
-                )
-
-                // 4. Backpropagation
-                var current: MCTSNode? = node
-                while let curr = current {
-                    curr.visits += 1
-                    // Reward from perspective of parent's turn (the player who made curr.move)
-                    if let parentTurn = curr.parent?.turn {
-                        if winner == parentTurn {
-                            curr.wins += 1.0
-                        }
-                    } else if winner == color {
-                        curr.wins += 1.0
-                    }
-                    current = curr.parent
-                }
-
-                sims += 1
-            }
-
-            guard let best = root.children.max(by: { $0.visits < $1.visits }),
+            guard let best = searchResult.rankedChildren.first,
                   let bestMove = best.move else {
-                return .play(candidates[0].point)
+                if let fallback = searchResult.fallbackPoint {
+                    return .play(fallback)
+                }
+                return .pass
             }
 
             // Auto-resign if past opening phase and both MCTS & position evaluation show hopeless deficit
@@ -143,6 +63,149 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
             return .play(bestMove)
         }.value
+    }
+
+    public func suggestMoves(for game: GoGame, color: StoneColor, count: Int = 3) async -> [MoveSuggestion] {
+        let board = game.board
+        let komi = game.komi
+        let lastPoint = game.lastMovePoint
+        let moveCount = game.history.count
+
+        return await Task.detached(priority: .userInitiated) {
+            if Task.isCancelled { return [] }
+            let searchResult = Self.runSearch(
+                board: board,
+                color: color,
+                komi: komi,
+                lastPoint: lastPoint,
+                moveCount: moveCount,
+                maxSims: 750,
+                budget: 0.55,
+                rolloutDepth: board.size == 19 ? 44 : 36
+            )
+
+            var suggestions: [MoveSuggestion] = []
+            for (idx, child) in searchResult.rankedChildren.prefix(count).enumerated() {
+                guard let pt = child.move else { continue }
+                let wr = child.visits > 0 ? (child.wins / Double(child.visits)) : 0.5
+                suggestions.append(
+                    MoveSuggestion(
+                        rank: idx + 1,
+                        point: pt,
+                        winRate: max(0.01, min(0.99, wr)),
+                        visits: child.visits
+                    )
+                )
+            }
+            return suggestions
+        }.value
+    }
+
+    private static func runSearch(
+        board: GoBoard,
+        color: StoneColor,
+        komi: Double,
+        lastPoint: BoardPoint?,
+        moveCount: Int,
+        maxSims: Int,
+        budget: TimeInterval,
+        rolloutDepth: Int
+    ) -> (rankedChildren: [MCTSNode], fallbackPoint: BoardPoint?) {
+        let candidates = Self.selectCandidates(
+            board: board,
+            color: color,
+            lastPoint: lastPoint,
+            moveCount: moveCount,
+            limit: board.size == 19 ? 28 : 36
+        )
+
+        if candidates.isEmpty {
+            return ([], nil)
+        }
+
+        if candidates.count == 1 && moveCount > board.size * board.size / 2 {
+            return ([], candidates[0].point)
+        }
+
+        let root = MCTSNode(
+            board: board,
+            turn: color,
+            move: nil,
+            prior: 0,
+            untriedMoves: candidates
+        )
+
+        let start = Date()
+        var sims = 0
+        while sims < maxSims {
+            if sims & 15 == 0 {
+                if Task.isCancelled { break }
+                if Date().timeIntervalSince(start) >= budget { break }
+            }
+
+            // 1. Selection
+            var node = root
+            while node.untriedMoves.isEmpty && !node.children.isEmpty {
+                node = node.selectChild(exploration: 1.15)
+            }
+
+            // 2. Expansion
+            if let nextCandidate = node.popUntriedMove() {
+                var nextBoard = node.board
+                _ = try? nextBoard.play(at: nextCandidate.point, color: node.turn)
+                let nextTurn = node.turn.opposite
+                let childCandidates = Self.selectCandidates(
+                    board: nextBoard,
+                    color: nextTurn,
+                    lastPoint: nextCandidate.point,
+                    moveCount: moveCount + node.depth + 1,
+                    limit: board.size == 19 ? 16 : 22
+                )
+                let child = MCTSNode(
+                    board: nextBoard,
+                    turn: nextTurn,
+                    move: nextCandidate.point,
+                    prior: nextCandidate.prior,
+                    parent: node,
+                    untriedMoves: childCandidates,
+                    depth: node.depth + 1
+                )
+                node.children.append(child)
+                node = child
+            }
+
+            // 3. Simulation (Rollout)
+            let winner = Self.rollout(
+                from: node.board,
+                turn: node.turn,
+                komi: komi,
+                maxSteps: rolloutDepth
+            )
+
+            // 4. Backpropagation
+            var current: MCTSNode? = node
+            while let curr = current {
+                curr.visits += 1
+                if let parentTurn = curr.parent?.turn {
+                    if winner == parentTurn {
+                        curr.wins += 1.0
+                    }
+                } else if winner == color {
+                    curr.wins += 1.0
+                }
+                current = curr.parent
+            }
+
+            sims += 1
+        }
+
+        let ranked = root.children.sorted {
+            if $0.visits == $1.visits {
+                return $0.wins > $1.wins
+            }
+            return $0.visits > $1.visits
+        }
+        return (ranked, candidates.first?.point)
     }
 
     // MARK: - Heuristic Candidate Selection

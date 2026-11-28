@@ -31,4 +31,4 @@ TARGET_APP="$INSTALL_DIR/MacGo.app"
 rm -rf "$TARGET_APP"
 cp -R "$APP_DIR" "$TARGET_APP"
 echo "Installed: $TARGET_APP"
-open "$TARGET_APP"
+open "$TARGET_APP" >/dev/null 2>&1 || true
