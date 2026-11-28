@@ -79,9 +79,9 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 komi: komi,
                 lastPoint: lastPoint,
                 moveCount: moveCount,
-                maxSims: 750,
-                budget: 0.55,
-                rolloutDepth: board.size == 19 ? 44 : 36
+                maxSims: 2200,
+                budget: 1.15,
+                rolloutDepth: board.size == 19 ? 52 : 44
             )
 
             var suggestions: [MoveSuggestion] = []
@@ -234,35 +234,37 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
             // Check capture / atari / self-atari
             var test = board
+            var capturedCount = 0
+            var resultingLibs = 0
             if let captured = try? test.play(at: p, color: color) {
+                capturedCount = captured
                 if captured > 0 {
-                    score += 8.0 + Double(captured) * 4.5
+                    score += 9.0 + Double(captured) * 5.0
                 }
                 let (selfGroup, selfLibs) = test.groupAndLiberties(at: idx)
-                if selfLibs.count == 1 {
-                    // Self-atari penalty unless capturing
-                    if captured == 0 {
-                        score -= 6.0 + Double(selfGroup.count) * 1.5
-                    }
+                resultingLibs = selfLibs.count
+                if selfLibs.count == 1 && captured == 0 {
+                    // Self-atari or failed escape that still has 1 liberty -> heavily penalize!
+                    score -= 12.0 + Double(selfGroup.count) * 2.5
                 } else if selfLibs.count == 2 {
                     score += 0.8
                 }
             }
 
-            // Check if adjacent to a friendly group in atari (1 liberty) -> save it!
+            // Check if adjacent to a friendly group in atari (1 liberty) -> only reward if escape actually gains >= 2 liberties!
             for nb in board.neighbors(of: idx) {
                 if board.grid[nb] == color {
                     let (grp, libs) = board.groupAndLiberties(at: nb)
-                    if libs.count == 1 {
-                        score += 6.5 + Double(grp.count) * 2.5
-                    } else if libs.count == 2 {
-                        score += 1.2
+                    if libs.count == 1 && (resultingLibs >= 2 || capturedCount > 0) {
+                        score += 7.5 + Double(grp.count) * 2.5
+                    } else if libs.count == 2 && resultingLibs >= 2 {
+                        score += 1.4
                     }
                 } else if board.grid[nb] == opp {
                     let (grp, libs) = board.groupAndLiberties(at: nb)
-                    if libs.count == 2 {
-                        // Put opponent in atari
-                        score += 3.0 + Double(grp.count) * 1.0
+                    if libs.count == 2 && resultingLibs >= 2 {
+                        // Put opponent in atari safely
+                        score += 3.2 + Double(grp.count) * 1.2
                     }
                 }
             }
