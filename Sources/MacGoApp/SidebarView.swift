@@ -32,9 +32,7 @@ struct SidebarView: View {
 
             preferencesSection
 
-            Divider()
-
-            historyAndReplaySection
+            Spacer(minLength: 8)
 
             fileAndEngineSection
         }
@@ -344,130 +342,6 @@ struct SidebarView: View {
         .font(.subheadline)
         .toggleStyle(.switch)
         .controlSize(.small)
-    }
-
-    private var historyAndReplaySection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("下棋记录与复盘")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("\(viewModel.displayedMoveIndex) / \(viewModel.game.history.count)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack(spacing: 4) {
-                Button { viewModel.jumpToStart() } label: {
-                    Image(systemName: "backward.end.fill")
-                }
-                .disabled(viewModel.displayedMoveIndex == 0)
-
-                Button { viewModel.stepBackward() } label: {
-                    Image(systemName: "chevron.left")
-                }
-                .disabled(viewModel.displayedMoveIndex == 0)
-
-                Spacer()
-
-                if viewModel.isReviewing {
-                    Button("从此步续下") {
-                        viewModel.resumeFromReviewedMove()
-                    }
-                    .font(.caption)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.mini)
-                }
-
-                Spacer()
-
-                Button { viewModel.stepForward() } label: {
-                    Image(systemName: "chevron.right")
-                }
-                .disabled(viewModel.displayedMoveIndex >= viewModel.game.history.count)
-
-                Button { viewModel.jumpToEnd() } label: {
-                    Image(systemName: "forward.end.fill")
-                }
-                .disabled(viewModel.displayedMoveIndex >= viewModel.game.history.count)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 3) {
-                        if viewModel.game.history.isEmpty {
-                            Text("暂无落子记录")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .padding(.vertical, 16)
-                        } else {
-                            ForEach(viewModel.game.history) { record in
-                                let isSelected = viewModel.displayedMoveIndex == record.id
-                                Button {
-                                    viewModel.jumpToMove(record.id)
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Text("#\(record.id)")
-                                            .font(.caption2.monospacedDigit())
-                                            .foregroundStyle(.secondary)
-                                            .frame(width: 28, alignment: .leading)
-
-                                        Circle()
-                                            .fill(record.color == .black ? Color.black : Color.white)
-                                            .overlay(Circle().stroke(Color.gray.opacity(0.5), lineWidth: 0.7))
-                                            .frame(width: 10, height: 10)
-
-                                        Text(moveLabel(record.move))
-                                            .font(.caption.monospaced())
-                                            .foregroundStyle(.primary)
-
-                                        Spacer()
-
-                                        if record.capturedCount > 0 {
-                                            Text("提\(record.capturedCount)")
-                                                .font(.caption2)
-                                                .foregroundStyle(.orange)
-                                        }
-                                    }
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                            .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear)
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                                .id(record.id)
-                            }
-                        }
-                    }
-                }
-                .frame(minHeight: 110, maxHeight: .infinity)
-                .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 8))
-                .onChange(of: viewModel.game.history.count) { _, newCount in
-                    if !viewModel.isReviewing && newCount > 0 {
-                        withAnimation {
-                            proxy.scrollTo(newCount, anchor: .bottom)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func moveLabel(_ move: Move) -> String {
-        switch move {
-        case .play(let pt):
-            return pt.toGTP(boardSize: viewModel.game.boardSize.rawValue)
-        case .pass:
-            return "虚着"
-        case .resign:
-            return "认输"
-        }
     }
 
     private var fileAndEngineSection: some View {

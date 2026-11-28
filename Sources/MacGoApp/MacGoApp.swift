@@ -13,16 +13,21 @@ struct MacGoApp: App {
     var body: some Scene {
         WindowGroup("MacGo 围棋") {
             HStack(spacing: 0) {
-                GoBoardView(viewModel: viewModel)
-                    .padding(18)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(nsColor: .windowBackgroundColor))
+                VStack(spacing: 10) {
+                    GoBoardView(viewModel: viewModel)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    ReplayBarView(viewModel: viewModel)
+                }
+                .padding(18)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(nsColor: .windowBackgroundColor))
 
                 Divider()
 
                 SidebarView(viewModel: viewModel)
             }
-            .frame(minWidth: 860, minHeight: 620)
+            .frame(minWidth: 860, minHeight: 660)
             .sheet(isPresented: $viewModel.showNewGameSheet) {
                 NewGameSheet(viewModel: viewModel)
             }
