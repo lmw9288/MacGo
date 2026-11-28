@@ -145,4 +145,26 @@ final class GoCoreTests: XCTestCase {
         XCTAssertGreaterThan(eval.blackWinRate, 0.50)
         XCTAssertGreaterThan(eval.lead, 0.0)
     }
+
+    func testMCTSResignsWhenHopelesslyBehind() async throws {
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        // Build a 26+ move game where Black controls almost the entire 9x9 board and White has virtually nothing
+        var blackMoves: [BoardPoint] = []
+        for y in 1...7 {
+            for x in [1, 3, 5, 7] {
+                blackMoves.append(BoardPoint(x: x, y: y))
+            }
+        }
+        // Play 14 black stones and white passes to reach >= 26 moves with massive Black lead
+        for i in 0..<14 {
+            try game.play(move: .play(blackMoves[i]))
+            if i < 13 {
+                try game.play(move: .pass)
+            }
+        }
+        // Now it's White's turn at move 27, hopelessly behind
+        let engine = MCTSGoEngine(difficulty: .beginner)
+        let move = try await engine.generateMove(for: game, color: .white)
+        XCTAssertEqual(move, .resign)
+    }
 }
