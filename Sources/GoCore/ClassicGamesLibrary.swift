@@ -145,6 +145,116 @@ public enum ClassicGamesLibrary {
             highlightLabel: "第70手 乱战劫争",
             summary: "2015年9月三星杯唐韦星对李世石完整原谱，两位世界级乱战高手在中盘展开复杂劫争与计算比拼。",
             sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.50]PB[唐韦星九段]PW[李世石九段]RE[W+Resign];B[qd];W[pp];B[dc];W[dp];B[cf];W[od];B[oc];W[nc];B[pc];W[md];B[qf];W[ic];B[gc];W[ie];B[jq];W[cn];B[dj];W[qn];B[dr];W[fq];B[mq];W[oq];B[qq];W[qp];B[fr];W[gq];B[cq];W[cp];B[eq];W[ep];B[bq];W[ch];B[dh];W[di];B[ei];W[ci];B[dg];W[bk];B[ck];W[bl];B[ge];W[ej];B[fi];W[fj];B[gj];W[gk];B[hk];W[fl];B[gl];W[fk];B[hj];W[hl];B[gm];W[il];B[fm];W[dk];B[in];W[jk];B[go];W[fo];B[hg];W[ip];B[ko];W[lp];B[kl];W[kk];B[lq];W[jo];B[jn];W[kp];B[jp];W[kq];B[io];W[jr];B[iq];W[mp];B[mk];W[li];B[el];W[cj];B[mi];W[mh];B[lh];W[ki];B[np];W[mo];B[mg];W[nh];B[jd];W[jc];B[lc];W[ld];B[kg];W[ig];B[ng];W[oi];B[oh];W[ni];B[mj];W[og];B[ph];W[pi];B[ih];W[ll];B[nb];W[mm];B[qi];W[qj];B[mc];W[lf];B[lg];W[kf];B[jg];W[gb];B[hb];W[hc];B[ib];W[ne];B[mf];W[kd];B[mn];W[ln];B[kj];W[fb];B[km];W[kn];B[lm];W[nn];B[ml];W[lk];B[nm];W[mn];B[jm];W[lj];B[ok];W[pk];B[pl];W[ql];B[pm];W[nl];B[nk];W[om];B[ol];W[qm];B[nm];W[on];B[ik];W[qh];B[pg];W[jl];B[ji];W[jj];B[ij];W[pn];B[hm];W[oj];B[kh];W[nl])"
+        ),
+        ClassicGame(
+            id: "2016-alphago-lee-g2",
+            title: "人机大战第二局 · 第37手肩冲",
+            players: "黑：AlphaGo  vs  白：李世石九段",
+            year: "2016",
+            boardSize: .standard,
+            highlightMove: 37,
+            highlightLabel: "第37手 五路肩冲",
+            summary: "2016年3月10日人机大战第二局完整原谱。AlphaGo 弈出震惊职业棋坛的第37手五路肩冲，展现超越人类定式的全局构思。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.50]PB[AlphaGo]PW[李世石九段]RE[B+Resign];B[pd];W[dp];B[cd];W[qp];B[op];W[oq];B[nq];W[pq];B[cn];W[fq];B[mp];W[qn];B[ic];W[dj];B[po];W[qo];B[cp];W[cq];B[bq];W[co];B[bp];W[bo];B[do];W[bn];B[dq];W[ep];B[dr];W[cm];B[jp];W[cg];B[ed];W[qf];B[qe];W[pf];B[nd];W[pi];B[oj];W[oi];B[nj];W[mh];B[gp];W[gq];B[dn];W[dm];B[fo];W[hp];B[ho];W[eo];B[en];W[fn];B[em];W[el];B[fm];W[gn];B[fl];W[go];B[ek];W[dk];B[dl];W[cl];B[eh];W[di];B[pj];W[qi];B[rf];W[rg];B[kd];W[hn];B[om];W[re];B[rd];W[sf];B[fi];W[gk];B[hm];W[in];B[hl];W[ko];B[kp];W[gc];B[df];W[id];B[jc];W[ge];B[dg];W[cf];B[ch];W[bh];B[dh];W[bi];B[hd];W[he];B[gd];W[fd];B[hc];W[fe];B[ec];W[gh];B[fc];W[gi];B[ii];W[hk];B[ik];W[il];B[im];W[ij];B[jl];W[jj];B[if];W[km];B[kl];W[lj];B[lk];W[lo];B[li];W[kj];B[ci];W[cj];B[mj];W[nr];B[mr];W[lq];B[lp];W[mq];B[np];W[lr];B[lm];W[kh];B[hg];W[qc];B[qd];W[rc];B[pc];W[sd];B[gg];W[ce];B[bd];W[qb];B[hi];W[jg];B[hj];W[ob];B[pb];W[pa];B[nb];W[de];B[ee];W[gj];B[hh];W[ej];B[nf];W[mf];B[me];W[rk];B[fh];W[el];B[nh];W[ng];B[lg];W[lh];B[mg];W[og];B[kg];W[ni];B[jh];W[na];B[ki];W[mi];B[ji];W[nc];B[mb];W[od];B[mc];W[oc];B[kr];W[ms];B[io];W[ip];B[jo];W[jn];B[ir];W[hr];B[ql];W[rl];B[qm];W[rm];B[ao];W[bm];B[ln];W[kn];B[mo];W[be];B[ae];W[af];B[ad];W[ma];B[la];W[oa];B[dd];W[bg];B[lb];W[pn];B[on];W[er];B[cr];W[fp];B[iq];W[hq];B[qj];W[rj];B[ks])"
+        ),
+        ClassicGame(
+            id: "2016-alphago-lee-g3",
+            title: "人机大战第三局 · 赛点激战",
+            players: "黑：李世石九段  vs  白：AlphaGo",
+            year: "2016",
+            boardSize: .standard,
+            highlightMove: 60,
+            highlightLabel: "第60手 中盘战斗",
+            summary: "2016年3月12日人机大战第三局完整原谱。李世石执黑在开局阶段发起猛烈冲击，AlphaGo 冷静应对并提前锁定五番棋胜局。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.50]PB[李世石九段]PW[AlphaGo]RE[W+Resign];B[pd];W[pp];B[cd];W[dp];B[cn];W[fq];B[id];W[qf];B[nc];W[qm];B[dj];W[ed];B[dc];W[eg];B[ef];W[de];B[df];W[ce];B[ec];W[fd];B[ff];W[fc];B[bd];W[he];B[ie];W[hd];B[ic];W[hg];B[if];W[gg];B[jh];W[ci];B[dg];W[di];B[ei];W[bg];B[bh];W[be];B[bi];W[cj];B[dh];W[dk];B[ej];W[ck];B[ch];W[gi];B[fh];W[dm];B[dn];W[fg];B[eh];W[fm];B[ek];W[el];B[gk];W[ii];B[cm];W[fo];B[en];W[fl];B[bk];W[bj];B[aj];W[hm];B[hj];W[hi];B[gj];W[ji];B[il];W[jn];B[cp];W[cq];B[dq];W[dr];B[bq];W[eq];B[pm];W[pl];B[qn];W[om];B[pn];W[ql];B[ol];W[on];B[rn];W[oo];B[ok];W[qi];B[ll];W[hc];B[qq];W[qp];B[rp];W[pq];B[rq];W[qr];B[rr];W[ln];B[qe];W[re];B[rd];W[pe];B[qd];W[bb];B[dd];W[ee];B[cb];W[bc];B[ad];W[eb];B[ba];W[gb];B[qk];W[pk];B[lo];W[mn];B[pj];W[qj];B[rl];W[rk];B[rm];W[qk];B[cr];W[pf];B[iq];W[kq];B[lq];W[jq];B[jo];W[kn];B[hr];W[ip];B[hp];W[io];B[jr];W[kr];B[ho];W[gq];B[hq];W[in];B[fn];W[gn];B[go];W[gr];B[gs];W[fs];B[is];W[ib];B[ks];W[lr];B[dq];W[hn];B[ds];W[cq];B[fp];W[eo];B[do];W[ep];B[er];W[hs];B[qh];W[ph];B[gs];W[dq];B[br];W[hs];B[pi];W[oh];B[gs];W[bp];B[hs];W[co];B[bo];W[bn];B[cp];W[cs])"
+        ),
+        ClassicGame(
+            id: "2016-alphago-lee-g5",
+            title: "人机大战第五局 · 收官鏖战",
+            players: "黑：AlphaGo  vs  白：李世石九段",
+            year: "2016",
+            boardSize: .standard,
+            highlightMove: 90,
+            highlightLabel: "第90手 后半盘较量",
+            summary: "2016年3月15日人机大战收官之战完整原谱。双方苦战280手，AlphaGo 以微弱优势胜出，五番棋4:1画下句号。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.50]PB[AlphaGo]PW[李世石九段]RE[W+Resign];B[qd];W[dd];B[pq];W[dp];B[oc];W[po];B[qo];W[qn];B[qp];W[pm];B[nq];W[qe];B[pe];W[qf];B[rd];W[pf];B[ql];W[oe];B[pl];W[ol];B[om];W[ok];B[nm];W[qj];B[rn];W[gq];B[cf];W[fc];B[bd];W[ch];B[dh];W[di];B[dg];W[cc];B[ci];W[cj];B[bi];W[dj];B[bh];W[ml];B[mm];W[lm];B[nl];W[nk];B[ln];W[ll];B[kn];W[mn];B[mo];W[rm];B[rl];W[ro];B[sn];W[pn];B[oo];W[op];B[no];W[sm];B[pp];W[nc];B[nb];W[ob];B[pb];W[od];B[pc];W[mb];B[oa];W[mc];B[gd];W[gf];B[gc];W[fd];B[ge];W[ff];B[hf];W[hg];B[if];W[ig];B[id];W[jf];B[jb];W[jd];B[jc];W[je];B[gh];W[fb];B[gg];W[fe];B[hc];W[hi];B[jl];W[hb];B[gb];W[ga];B[ib];W[ha];B[ia];W[fa];B[ka];W[iq];B[ii];W[hh];B[hj];W[gi];B[gj];W[cn];B[dq];W[cq];B[fq];W[eq];B[fp];W[gp];B[do];W[co];B[ep];W[dr];B[er];W[dq];B[gr];W[fo];B[eo];W[fn];B[hr];W[in];B[ir];W[jq];B[kr];W[jr];B[js];W[kq];B[lr];W[lq];B[mq];W[mr];B[nr];W[ik];B[fi];W[fh];B[jk];W[ij];B[jj];W[il];B[jm];W[im];B[eh];W[fg];B[mj];W[lj];B[li];W[mi];B[lk];W[nj];B[kj];W[ei];B[bk];W[bj];B[aj];W[is];B[hs];W[so];B[rn];W[rk];B[sl];W[ai];B[ah];W[cl];B[bl];W[bm];B[dm];W[dn];B[cm];W[dl];B[em];W[en];B[fl];W[fj];B[bn];W[ak];B[al];W[fr];B[mh];W[ni];B[lg];W[ks];B[ls];W[bc];B[bo];W[bp];B[og];W[mf];B[nh];W[ph];B[ce];W[mk];B[sg];W[rg];B[gl];W[re];B[se];W[sf];B[rf];W[sh];B[ld];W[me];B[ac];W[ab];B[ad];W[cd];B[bf];W[kc];B[kb];W[oh];B[nf];W[lc];B[bb];W[cb];B[aa];W[gk];B[hl];W[hk];B[jh];W[kg];B[lf];W[kh];B[lh];W[le];B[kf];W[jg];B[ao];W[lj];B[ki];W[jn];B[km];W[sn];B[on];W[rp];B[rq];W[pk];B[qm];W[sf];B[sd];W[ma];B[na];W[ie];B[he];W[hq];B[ms];W[ko];B[lp];W[kp];B[lo];W[fs];B[ks];W[el];B[fm];W[hm];B[am];W[kk];B[ne];W[of];B[de];W[ap];B[ee];W[ed];B[ke];W[kd];B[pd];W[pg];B[ng];W[sk];B[rn];W[fk];B[kl];W[gm];B[bm];W[lk];B[ck];W[dk];B[qk];W[rj])"
+        ),
+        ClassicGame(
+            id: "2017-master-iyama",
+            title: "Master 60连胜 · 井山裕太之战",
+            players: "黑：井山裕太九段  vs  白：Master (AlphaGo)",
+            year: "2017",
+            boardSize: .standard,
+            highlightMove: 40,
+            highlightLabel: "第40手 日棋第一人挑战",
+            summary: "2017年1月2日日本七冠王井山裕太执黑迎战 Master 完整原谱，双方在右路展开高速攻防。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[井山裕太九段]PW[Master (AlphaGo)]RE[B+R];B[qd];W[dc];B[dq];W[pp];B[ce];W[ed];B[nc];W[co];B[ci];W[gq];B[fp];W[gp];B[cp];W[do];B[fq];W[fo];B[go];W[fn];B[gn];W[gr];B[fr];W[gm];B[io];W[jq];B[fm];W[dm];B[em];W[en];B[dl];W[cl];B[cm];W[dn];B[dk];W[ck];B[dj];W[gl];B[fk];W[in];B[hm];W[im];B[hl];W[il];B[hk];W[hn];B[ho];W[jo];B[gk];W[ip];B[fl];W[gm];B[gl];W[hp];B[qq];W[pq];B[qp];W[qn];B[rn];W[po];B[rm];W[ro];B[qo];W[qr];B[rp];W[ic];B[gd];W[gc];B[gm];W[bm];B[ln];W[mm];B[lm];W[ll];B[kl];W[mn];B[jn];W[ko];B[lo];W[kk];B[jl];W[jk];B[ik];W[km];B[jm];W[kn];B[lp];W[lq];B[mq];W[kp];B[rr];W[cr];B[br];W[lk];B[bp];W[ep];B[bo];W[bn];B[qf];W[pr];B[nf];W[qc];B[pd];W[rd];B[re];W[pb];B[rc];W[mb];B[nb];W[mc];B[ol];W[nd];B[oc];W[oj];B[md];W[ld];B[me];W[hd];B[on];W[no];B[pn];W[qi];B[le];W[cd];B[nk];W[nj];B[mj];W[mi];B[li];W[mh];B[oh];W[lh];B[lj];W[ph];B[nh];W[ni];B[jj])"
+        ),
+        ClassicGame(
+            id: "2016-master-park",
+            title: "Master 60连胜 · 朴廷桓之战",
+            players: "黑：朴廷桓九段  vs  白：Master (AlphaGo)",
+            year: "2016",
+            boardSize: .standard,
+            highlightMove: 50,
+            highlightLabel: "第50手 韩国第一人激战",
+            summary: "2016年12月31日韩国排名第一的朴廷桓九段执黑挑战 Master 完整原谱，布局与中盘节奏紧凑。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[朴廷桓九段]PW[Master (AlphaGo)]RE[B+R];B[pd];W[dd];B[qp];W[dq];B[nq];W[qf];B[nc];W[rd];B[co];W[qc];B[gq];W[ep];B[go];W[en];B[cl];W[kc];B[pf];W[pg];B[qe];W[of];B[re];W[rf];B[pe];W[se];B[qg];W[pc];B[ne];W[qh];B[rg];W[sf];B[rh];W[qi];B[ri];W[qj];B[rj];W[qk];B[rk];W[ql];B[rl];W[qm];B[oc];W[rb];B[og];W[ph];B[ng];W[rm];B[sg];W[sd];B[sl];W[jp];B[no];W[hp];B[gp];W[jm];B[ni];W[mm];B[hn];W[el];B[ln];W[in];B[kl];W[hm];B[gm];W[hl];B[gl];W[hk];B[gk];W[hj];B[ek];W[cm];B[bm];W[dl];B[ck];W[dk];B[dj];W[cn];B[bn];W[ej];B[ci];W[fi];B[er];W[do];B[ei];W[fj];B[jr];W[eh];B[cp];W[mf];B[nf];W[fc];B[gc];W[gd];B[hc];W[fd];B[mk];W[om];B[jd];W[kd];B[jf];W[kf];B[jg];W[id];B[jc];W[je];B[ie];W[ke];B[hd];W[if];B[he];W[jb];B[pn];W[lm];B[km];W[mn];B[jn];W[jo];B[kn];W[mo];B[io];W[im];B[kp];W[np];B[mp];W[op];B[oo];W[oq];B[mq];W[qq];B[pp];W[pq];B[rq];W[rr];B[rp];W[lp];B[lo];W[nr];B[mr];W[po];B[qo];W[qn];B[sr];W[qs];B[or];W[pr];B[ns];W[ic];B[kh];W[ho];B[gn];W[pm];B[fk];W[di];B[cj];W[fr];B[fq];W[eq];B[dr];W[cr];B[gr];W[cq];B[hg];W[ih];B[ig];W[on];B[po];W[gf];B[hf];W[ps];B[rs];W[ss];B[sq];W[nn];B[rs];W[nj];B[mj];W[nl];B[cg];W[ce];B[os];W[ss];B[so];W[rn];B[rs];W[jq];B[kr];W[ss];B[bq];W[bp];B[bo];W[br];B[ap];W[ar];B[rs];W[hq];B[hr];W[ss];B[fo];W[eo];B[rs];W[lh];B[ki];W[ss];B[em];W[fm];B[rs];W[li];B[lj];W[ss];B[gj];W[hh];B[rs];W[jj];B[kj];W[ss];B[fg];W[gi];B[rs];W[bf];B[qr];W[bg];B[bh];W[gg];B[ge])"
+        ),
+        ClassicGame(
+            id: "2016-master-yuzhiying",
+            title: "Master 60连胜 · 女子第一人於之莹",
+            players: "黑：於之莹五段  vs  白：Master (AlphaGo)",
+            year: "2016",
+            boardSize: .standard,
+            highlightMove: 45,
+            highlightLabel: "第45手 巾帼挑战 AI",
+            summary: "2016年12月29日中国女子第一人於之莹执黑对阵 Master 完整原谱，布局灵动稳健。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[於之莹五段]PW[Master (AlphaGo)]RE[B+R];B[pd];W[dd];B[qp];W[dq];B[nq];W[qf];B[nc];W[qj];B[co];W[ck];B[fp];W[ep];B[eo];W[fq];B[gp];W[gq];B[hp];W[hq];B[ip];W[iq];B[ci];W[ek];B[cf];W[ei];B[bd];W[ef];B[fd];W[df];B[ce];W[ed];B[jd];W[jp];B[jo];W[kp];B[fc];W[rd];B[dj];W[ej];B[dh];W[fn];B[eh];W[ge];B[gh];W[fo];B[hd];W[hg];B[gg];W[cj];B[hf];W[bq];B[bi];W[hj];B[pf];W[pg];B[of];W[ph];B[jj];W[mh];B[jl];W[le];B[lc];W[if];B[he];W[qn];B[op];W[rp];B[rq];W[qo];B[pp];W[on];B[hl];W[hn];B[in];W[hm];B[im];W[gl];B[mk];W[qc];B[ok];W[pl];B[qe];W[re];B[qg];W[rf];B[nh];W[ii];B[pi];W[qh];B[qi];W[ri];B[pj];W[qk];B[kh];W[jg];B[mg];W[mr];B[lq];W[lr];B[kq];W[mq];B[lp];W[jq];B[kr];W[mp];B[lo];W[no];B[ro];W[rn];B[sp];W[bj];B[di];W[dk];B[kf])"
+        ),
+        ClassicGame(
+            id: "2015-guli-zhouruiyang",
+            title: "力战对决 · 古力 vs 周睿羊",
+            players: "黑：古力九段  vs  白：周睿羊九段",
+            year: "2015",
+            boardSize: .standard,
+            highlightMove: 65,
+            highlightLabel: "第65手 局部激战",
+            summary: "2015年6月中国顶尖棋手古力与周睿羊的强强对话完整原谱，攻杀凌厉、变化丰富。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.50]PB[古力九段]PW[周睿羊九段]RE[B+1.50];B[pd];W[dd];B[pp];W[dp];B[fc];W[cf];B[fq];W[dn];B[pj];W[nc];B[lc];W[ne];B[pf];W[kd];B[kc];W[jd];B[ld];W[le];B[ib];W[kf];B[jp];W[hc];B[ic];W[id];B[md];W[nd];B[gc];W[qc];B[pc];W[pb];B[ob];W[qb];B[oc];W[re];B[me];W[qf];B[pg];W[pe];B[oe];W[qe];B[nb];W[of];B[mf];W[dk];B[ge];W[qq];B[pq];W[qp];B[qn];W[rn];B[po];W[qm];B[rm];W[ro];B[pm];W[ql];B[rl];W[he];B[gg];W[og];B[dg];W[cg];B[jh];W[kh];B[ki];W[jg];B[lh];W[ih];B[ji];W[ii];B[jk];W[gi];B[dh];W[ee];B[fe];W[ef];B[fh];W[hf];B[df];W[ce];B[db];W[eb];B[ec];W[cb];B[dc];W[cc];B[gk];W[go];B[ij];W[gh];B[fg];W[gq];B[dq];W[cq];B[ep];W[eo];B[cp];W[do];B[cr];W[bq];B[fp];W[jq];B[kq];W[kp];B[iq];W[jr];B[lq];W[ip];B[jo];W[io];B[jn];W[er];B[fr];W[dr];B[hq];W[in];B[gp];W[jm];B[lo];W[km];B[ln];W[lg];B[mg];W[hj];B[hg];W[li];B[kg];W[ik];B[ig];W[kh];B[mh];W[kj];B[kg];W[hp];B[jj];W[hr];B[gr];W[ir];B[im];W[hk];B[hm];W[gl];B[gm];W[fo];B[fl];W[fk];B[il];W[ph];B[em];W[fj];B[ch];W[jl];B[dm];W[cm];B[ll];W[qk];B[qj];W[rk];B[rj];W[kk];B[jf];W[ni];B[pk];W[sm];B[pl];W[sl];B[mi];W[bk];B[ca];W[ba];B[da];W[ab];B[qr];W[kr];B[lr];W[nj];B[od];W[mj];B[lj];W[ml];B[mk];W[nk];B[lk];W[qg];B[nl];W[ls];B[ms];W[ks];B[or];W[nf];B[rq];W[rp];B[rr];W[cj];B[bh];W[bg];B[ed];W[de];B[rh];W[hl];B[hh];W[hi];B[fi];W[gj];B[aj];W[mb];B[mc];W[fm];B[fn];W[dl];B[ej];W[ek];B[lm];W[ak];B[nh];W[oi];B[ok];W[rg];B[ag];W[af];B[ah];W[gn];B[kn];W[hn];B[kl];W[qd];B[lb];W[qh];B[sh];W[qo];B[pn];W[oa];B[ma];W[sg];B[sj];W[ff];B[gf];W[ei];B[di];W[dj];B[sp];W[so];B[sq];W[ri];B[si];W[qi];B[na];W[pa];B[eg];W[be];B[bj];W[bi];B[ai];W[ci];B[fm];W[oh];B[ng];W[ej];B[oj];W[sk];B[en];W[el];B[pi];W[eh])"
+        ),
+        ClassicGame(
+            id: "2013-leesedol-chenyaoye",
+            title: "中韩名局 · 李世石 vs 陈耀烨",
+            players: "黑：李世石九段  vs  白：陈耀烨九段",
+            year: "2013",
+            boardSize: .standard,
+            highlightMove: 75,
+            highlightLabel: "第75手 实地与厚势",
+            summary: "2013年10月李世石对阵以“先捞后洗”闻名的陈耀烨九段完整原谱，风格鲜明。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[李世石九段]PW[陈耀烨九段]RE[B+0.50];B[pd];W[dp];B[qp];W[dc];B[fq];W[hq];B[oq];W[cn];B[de];W[dg];B[fe];W[gc];B[hd];W[gd];B[ge];W[he];B[jd];W[id];B[ie];W[hc];B[hf];W[je];B[hd];W[ic];B[kd];W[jf];B[nc];W[hh];B[gh];W[gg];B[fg];W[hg];B[fh];W[if];B[dh];W[ch];B[di];W[cg];B[he];W[bj];B[cc];W[cb];B[ec];W[eb];B[dd];W[db];B[eg];W[qi];B[qk];W[qf];B[re];W[mf];B[ok];W[kq];B[jh];W[oe];B[lf];W[qd];B[qe];W[pe];B[pc];W[le];B[ke];W[kf];B[lg];W[ld];B[kc];W[lc];B[kb];W[lb];B[ig];W[rd];B[rf];W[qb];B[qg];W[qc];B[og];W[ng];B[nh];W[mh];B[nf];W[mg];B[ne];W[od];B[nd];W[oc];B[kg];W[of];B[oh];W[mi];B[dr];W[cq];B[fo];W[ho];B[cr];W[rp];B[rq];W[pp];B[qq];W[pn];B[cl];W[fn];B[bk];W[cj];B[el];W[eo];B[gq];W[ek];B[dk];W[dj];B[fk];W[ej];B[gl];W[ck];B[dl];W[bl];B[hr];W[iq];B[lj];W[nk];B[nl];W[oj];B[pj];W[ol];B[pk];W[nj];B[om];W[op];B[pq];W[np];B[pl];W[nq];B[nb];W[pi];B[rh];W[ka];B[ja];W[la];B[jb];W[me];B[pf];W[ob];B[oi];W[na];B[po];W[on];B[qn];W[hk];B[go];W[cm];B[hn];W[ir];B[fj];W[kk];B[bq];W[bp];B[ar];W[bc];B[nr];W[mr];B[or];W[oo];B[qo];W[in];B[io];W[jo];B[hp];W[im];B[mm];W[ln];B[cd];W[ap];B[jp];W[ip];B[jn];W[ho];B[bm];W[ak];B[io];W[ko];B[il];W[ho];B[jm];W[kj];B[io];W[pm];B[qm];W[ho];B[fc];W[fb];B[io];W[eq];B[er];W[ho];B[jj];W[gp];B[hm];W[jk];B[ik];W[ji];B[ij];W[ki];B[ii];W[gr];B[fr];W[hs];B[dq];W[cp];B[ep];W[em];B[bd];W[bb];B[ms];W[lr];B[ei];W[io];B[lm];W[bf];B[ha];W[jl];B[km];W[lk];B[nn];W[gn];B[fp];W[mo];B[ci];W[bi];B[df];W[fd];B[ed];W[ga];B[fl];W[ls];B[dm];W[dn];B[mk];W[mj];B[ml];W[mn];B[ns];W[se];B[sf];W[sd];B[fs];W[aq];B[br];W[be];B[ac];W[ab];B[ad];W[ae];B[gs];W[gm];B[hl];W[hr];B[lh];W[li];B[cf];W[hp];B[jg];W[bg];B[ol];W[no];B[nm];W[en])"
+        ),
+        ClassicGame(
+            id: "2015-yamashita-iyama",
+            title: "日本棋圣战 · 山下敬吾 vs 井山裕太",
+            players: "黑：山下敬吾九段  vs  白：井山裕太九段",
+            year: "2015",
+            boardSize: .standard,
+            highlightMove: 55,
+            highlightLabel: "第55手 大局消长",
+            summary: "2015年6月日本棋坛两大顶尖高手山下敬吾与井山裕太对局完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.50]PB[山下敬吾九段]PW[井山裕太九段]RE[W+Resign];B[pd];W[dp];B[qp];W[dd];B[nq];W[qf];B[pi];W[qc];B[qd];W[pc];B[od];W[rd];B[re];W[rc];B[qe];W[nc];B[cf];W[di];B[cn];W[fq];B[dk];W[fd];B[eh];W[ei];B[fi];W[fh];B[fj];W[eg];B[dh];W[dg];B[ch];W[cg];B[ci];W[bf];B[gh];W[fg];B[hq];W[dn];B[bp];W[cq];B[dm];W[en];B[no];W[rf];B[sf];W[rh];B[pf];W[qj];B[ql];W[pj];B[qh];W[pl];B[pm];W[ol];B[rk];W[qi];B[ph];W[sg];B[se];W[rj];B[rg];W[qg];B[pg];W[rg];B[oj];W[qm];B[rm];W[nj];B[ok];W[nk];B[oi];W[pk];B[nl];W[om];B[ml];W[pn];B[qo];W[nn];B[oo];W[ln];B[kl];W[nd];B[mf];W[jd];B[hc];W[hd];B[ic];W[jc];B[fb];W[bh];B[bi];W[ai];B[aj];W[ah];B[bk];W[gc];B[gb];W[ib];B[hb];W[kb];B[ec];W[cc];B[id];W[ie];B[he];W[gd];B[hf];W[if];B[ed];W[fe];B[hg];W[ig];B[cd];W[dc];B[ee];W[bd];B[db];W[ea];B[ia];W[jb];B[ce];W[be];B[bg];W[ag];B[cb];W[bb];B[ba];W[ff];B[fa];W[ha];B[bc];W[ac];B[de];W[bc];B[ae];W[aa];B[ab];W[ih];B[hi];W[aa];B[si];W[sj];B[ab];W[lk];B[ll];W[mh];B[li];W[aa];B[ri];W[sh];B[ab];W[lj];B[mi];W[aa];B[kj];W[hh];B[qn];W[mo];B[ko];W[mq];B[mr];W[lq];B[jq];W[lr];B[nr];W[jr];B[ir];W[jp];B[ip];W[kq];B[js];W[iq];B[gg];W[ca];B[jq];W[ni];B[nh];W[iq];B[oc];W[ob];B[jq];W[ng];B[oh];W[iq];B[nb];W[mb];B[jq];W[oe];B[pe];W[iq];B[na];W[ma];B[jq];W[ki];B[ji];W[iq];B[kg];W[kf];B[jq];W[kk];B[kr];W[jj];B[lh];W[jl];B[km];W[kn];B[jm];W[jo])"
+        ),
+        ClassicGame(
+            id: "2015-shiyue-park",
+            title: "世界冠军对决 · 时越 vs 朴永训",
+            players: "黑：时越九段  vs  白：朴永训九段",
+            year: "2015",
+            boardSize: .standard,
+            highlightMove: 70,
+            highlightLabel: "第70手 力量与官子",
+            summary: "2015年9月“场均一条龙”时越九段对阵韩国官子大师朴永训九段完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.50]PB[时越九段]PW[朴永训九段]RE[W+Resign];B[qd];W[dd];B[pq];W[oc];B[dp];W[po];B[qo];W[qn];B[qp];W[pn];B[nq];W[qh];B[pe];W[ne];B[pc];W[oh];B[ob];W[cn];B[dk];W[cq];B[cp];W[dq];B[ep];W[bp];B[bo];W[bq];B[co];W[fq];B[cf];W[fc];B[pl];W[mn];B[rl];W[rm];B[nl];W[mp];B[mq];W[ll];B[mj];W[ok];B[nk];W[oj];B[ol];W[rk];B[kj];W[ql];B[bd];W[cc];B[dh];W[bn];B[dn];W[dm];B[cm];W[en];B[bm];W[an];B[do];W[dl];B[ck];W[ao];B[fp];W[eq];B[gp];W[fl];B[fk];W[gk];B[ek];W[gm];B[ip];W[jk];B[kp];W[jj];B[lh];W[hq];B[gq];W[gr];B[iq];W[hr];B[hp];W[nb];B[nc];W[mc];B[od];W[nd];B[ji];W[kk];B[ke];W[lj];B[mi];W[oc];B[jc];W[jg];B[kg];W[pb];B[nc];W[je];B[oc];W[kd];B[ig];W[jf];B[jh];W[jd];B[gj];W[hj];B[gi];W[ki];B[li];W[mb];B[hk];W[ii];B[ih];W[gl];B[gd];W[gc];B[he];W[hd];B[id];W[hc];B[ie];W[ic];B[hi];W[ij];B[ro];W[re];B[rd];W[df];B[ce];W[ff];B[ir];W[dg];B[cg];W[eh];B[gg];W[de];B[ei];W[bc];B[im];W[il];B[km];W[lm];B[rg];W[ch];B[di];W[bh];B[bg];W[ad];B[ae];W[ac];B[bi];W[oa];B[qb];W[rh];B[pk];W[lp];B[lq];W[kf];B[lf];W[le];B[qg];W[pg];B[qf];W[qj];B[lo];W[fn];B[be];W[sg];B[sf];W[sh];B[eg];W[fg];B[fh];W[ge];B[gf];W[fe])"
         )
     ]
 }

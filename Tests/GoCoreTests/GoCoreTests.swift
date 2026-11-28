@@ -177,10 +177,10 @@ final class GoCoreTests: XCTestCase {
                 blackMoves.append(BoardPoint(x: x, y: y))
             }
         }
-        // Play 14 black stones and white passes to reach >= 26 moves with massive Black lead
-        for i in 0..<14 {
+        // Play 18 black stones and white passes to reach >= 26 moves with massive Black lead
+        for i in 0..<18 {
             try game.play(move: .play(blackMoves[i]))
-            if i < 13 {
+            if i < 17 {
                 try game.play(move: .pass)
             }
         }
