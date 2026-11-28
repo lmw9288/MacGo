@@ -29,6 +29,9 @@ struct MacGoApp: App {
             .sheet(isPresented: $viewModel.showSettingsSheet) {
                 GTPSettingsSheet(viewModel: viewModel)
             }
+            .sheet(isPresented: $viewModel.showHistorySheet) {
+                GameHistorySheet(viewModel: viewModel)
+            }
         }
         .defaultSize(width: 1000, height: 720)
         .commands {

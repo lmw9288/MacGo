@@ -472,6 +472,14 @@ struct SidebarView: View {
 
     private var fileAndEngineSection: some View {
         VStack(spacing: 8) {
+            Button {
+                viewModel.showHistorySheet = true
+            } label: {
+                Label("历史对局记录（\(viewModel.historyStore.records.count)）", systemImage: "clock.arrow.circlepath")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+
             HStack(spacing: 8) {
                 Button("导入 SGF") {
                     viewModel.importSGF()

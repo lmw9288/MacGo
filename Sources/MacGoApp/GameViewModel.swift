@@ -49,6 +49,10 @@ final class GameViewModel {
 
     var showNewGameSheet: Bool = false
     var showSettingsSheet: Bool = false
+    var showHistorySheet: Bool = false
+
+    let historyStore = GameHistoryStore()
+    private var currentGameID: UUID = UUID()
 
     /// `nil` means viewing live board; `0...game.history.count` means reviewing that move index.
     var reviewMoveIndex: Int?
@@ -105,7 +109,9 @@ final class GameViewModel {
     }
 
     func startNewGame(size: BoardSize, humanColor: StoneColor, difficulty: AIDifficulty) {
+        persistCurrentGame()
         cancelAI()
+        self.currentGameID = UUID()
         self.reviewMoveIndex = nil
         self.humanColor = humanColor
         self.aiDifficulty = difficulty
@@ -128,6 +134,7 @@ final class GameViewModel {
             if soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
             statusBanner = nil
             currentHints = []
+            persistCurrentGame()
             refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
@@ -142,6 +149,7 @@ final class GameViewModel {
             try game.play(move: .pass)
             statusBanner = "\(humanColor.displayName)虚着"
             currentHints = []
+            persistCurrentGame()
             refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
@@ -156,6 +164,7 @@ final class GameViewModel {
         if case .finished(_, let reason) = game.status {
             statusBanner = reason
         }
+        persistCurrentGame()
     }
 
     func undoMove() {
@@ -167,6 +176,7 @@ final class GameViewModel {
         let steps = (game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
         _ = game.undo(steps: steps)
         statusBanner = "已悔棋"
+        persistCurrentGame()
         refreshEvaluation()
         refreshHints()
         if game.currentTurn == aiColor {
@@ -224,6 +234,7 @@ final class GameViewModel {
         if case .finished(_, let reason) = game.status {
             statusBanner = reason
         }
+        persistCurrentGame()
     }
 
     func resumeFromScoring() {
@@ -243,16 +254,44 @@ final class GameViewModel {
             let content = try String(contentsOf: url, encoding: .utf8)
             let loaded = try SGFParser.parse(content)
             cancelAI()
+            self.currentGameID = UUID()
             self.reviewMoveIndex = nil
             self.game = loaded
             self.errorMessage = nil
             self.statusBanner = "已导入棋谱（共 \(loaded.history.count) 手）"
+            persistCurrentGame()
             refreshEvaluation()
             refreshHints()
             triggerAIMoveIfNeeded()
         } catch {
             self.errorMessage = error.localizedDescription
         }
+    }
+
+    func loadSavedGame(_ record: SavedGameRecord) {
+        do {
+            let loaded = try SGFParser.parse(record.sgf)
+            cancelAI()
+            self.currentGameID = record.id
+            self.humanColor = record.humanColor
+            self.game = loaded
+            self.reviewMoveIndex = loaded.history.isEmpty ? nil : loaded.history.count
+            self.errorMessage = nil
+            self.statusBanner = "已载入历史对局（共 \(loaded.history.count) 手）"
+            refreshEvaluation()
+            refreshHints()
+        } catch {
+            self.errorMessage = "载入历史对局失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func persistCurrentGame() {
+        historyStore.saveOrUpdate(
+            id: currentGameID,
+            game: game,
+            humanColor: humanColor,
+            opponentName: currentEngine().name
+        )
     }
 
     func exportSGF() {
@@ -361,6 +400,7 @@ final class GameViewModel {
                 guard let self, !Task.isCancelled, self.moveGeneration == gen else { return }
                 self.isAIThinking = false
                 try self.game.play(move: move)
+                self.persistCurrentGame()
                 self.refreshEvaluation()
                 self.refreshHints()
                 switch move {

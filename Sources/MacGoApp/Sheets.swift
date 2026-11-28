@@ -109,3 +109,99 @@ struct GTPSettingsSheet: View {
         .frame(width: 460)
     }
 }
+
+struct GameHistorySheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var viewModel: GameViewModel
+
+    private static let dateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f
+    }()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("历史对局记录")
+                    .font(.title3.bold())
+                Spacer()
+                if !viewModel.historyStore.records.isEmpty {
+                    Button("清空全部", role: .destructive) {
+                        viewModel.historyStore.clearAll()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
+
+            if viewModel.historyStore.records.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.largeTitle)
+                        .foregroundStyle(.secondary)
+                    Text("暂无历史对局记录")
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 220)
+            } else {
+                List {
+                    ForEach(viewModel.historyStore.records) { record in
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 6) {
+                                    Text(record.boardSize.displayName)
+                                        .font(.caption.bold())
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+
+                                    Text("玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
+                                        .font(.subheadline.weight(.medium))
+                                }
+
+                                HStack(spacing: 8) {
+                                    Text(Self.dateFormatter.string(from: record.updatedAt))
+                                    Text("·")
+                                    Text("共 \(record.moveCount) 手")
+                                    Text("·")
+                                    Text(record.resultText)
+                                        .foregroundStyle(record.resultText == "进行中" ? Color.secondary : Color.accentColor)
+                                }
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            Button("载入复盘") {
+                                viewModel.loadSavedGame(record)
+                                dismiss()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+
+                            Button {
+                                viewModel.historyStore.delete(id: record.id)
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+                .frame(minHeight: 260, maxHeight: 360)
+            }
+
+            HStack {
+                Spacer()
+                Button("关闭") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 560)
+    }
+}
