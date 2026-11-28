@@ -49,14 +49,14 @@ public enum ClassicGamesLibrary {
         ),
         ClassicGame(
             id: "2016-alphago-lee-g4",
-            title: "人机大战第四局 · 第78手神之一手",
+            title: "人机大战第四局 · 李世石神之一手",
             players: "黑：AlphaGo  vs  白：李世石九段",
             year: "2016",
             boardSize: .standard,
-            highlightMove: 16,
-            highlightLabel: "第16手 战斗展开",
-            summary: "李世石在连败三局后于第四局中盘下出第78手「挖」的惊天妙手，击溃 AlphaGo 的计算盲区并赢得人类在五番棋中的唯一一胜。",
-            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[AlphaGo]PW[李世石];B[pd];W[dp];B[cd];W[qp];B[op];W[oq];B[nq];W[pq];B[cn];W[fq];B[np];W[po];B[oo];W[pn];B[on];W[pm];B[om];W[pl];B[ol];W[pk];B[ok];W[pj];B[oj];W[pi];B[oi];W[ph];B[qh];W[pg];B[qg];W[pf];B[qf];W[pe];B[qe];W[od];B[oc];W[nc];B[nd];W[pc];B[ob];W[qc];B[rc];W[qb])"
+            highlightMove: 78,
+            highlightLabel: "第78手 战斗名场面",
+            summary: "2016年3月13日谷歌围棋人机大战第四局真实棋谱（前114手）。李世石在连败三局后于中腹弈出震惊世界的第78手，击溃 AlphaGo 并赢得人类唯一一胜。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[AlphaGo]PW[李世石];B[pd];W[dp];B[pp];W[dc];B[pj];W[nc];B[pf];W[jd];B[de];W[fd];B[cc];W[cb];B[cd];W[eb];B[ci];W[qq];B[qp];W[pq];B[oq];W[or];B[nq];W[nr];B[mq];W[rp];B[ro];W[rq];B[qn];W[cn];B[fq];W[fp];B[gp];W[fo];B[eq];W[dq];B[hq];W[kq];B[lo];W[mr];B[lr];W[lq];B[kr];W[jr];B[jq];W[ir];B[kp];W[hr];B[ip];W[gr];B[fr];W[gs];B[fs];W[hs];B[er];W[dr];B[cl];W[fn];B[io];W[qh];B[oh];W[qf];B[qe];W[pe];B[qd];W[oe];B[pg];W[qc];B[rc];W[pc];B[re];W[qb];B[rb];W[rg];B[od];W[oc];B[ne];W[nf];B[me];W[of];B[mg];W[nh];B[ni];W[mh];B[lh];W[mi];B[nj];W[li];B[kh];W[ki];B[ji];W[lg];B[lf];W[kf];B[le];W[jh];B[jj];W[ih];B[ii];W[hh];B[hi];W[gi];B[gj];W[fi];B[fj];W[ei];B[di];W[ej];B[ek];W[gh];B[eh];W[fh];B[eg];W[gg];B[dk];W[hf])"
         ),
         ClassicGame(
             id: "1846-ear-reddening",
