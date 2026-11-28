@@ -67,19 +67,43 @@ struct SidebarView: View {
         VStack(spacing: 8) {
             playerCard(
                 color: .black,
-                title: viewModel.gameMode == .humanVsHuman ? "黑方（玩家）" : (viewModel.humanColor == .black ? "玩家（执黑）" : "AI（执黑）"),
-                subtitle: viewModel.gameMode == .humanVsHuman ? "本地对弈" : (viewModel.humanColor == .black ? "先手" : engineLabel),
-                captures: viewModel.game.board.blackCaptures,
+                title: blackTitle,
+                subtitle: blackSubtitle,
+                captures: viewModel.displayedBoard.blackCaptures,
                 isActive: isTurn(.black)
             )
             playerCard(
                 color: .white,
-                title: viewModel.gameMode == .humanVsHuman ? "白方（玩家）" : (viewModel.humanColor == .white ? "玩家（执白）" : "AI（执白）"),
-                subtitle: viewModel.gameMode == .humanVsHuman ? "本地对弈" : (viewModel.humanColor == .white ? "后手" : engineLabel),
-                captures: viewModel.game.board.whiteCaptures,
+                title: whiteTitle,
+                subtitle: whiteSubtitle,
+                captures: viewModel.displayedBoard.whiteCaptures,
                 isActive: isTurn(.white)
             )
         }
+    }
+
+    private var blackTitle: String {
+        if let name = viewModel.customBlackName {
+            return "执黑：\(name)"
+        }
+        return viewModel.gameMode == .humanVsHuman ? "黑方（玩家）" : (viewModel.humanColor == .black ? "玩家（执黑）" : "AI（执黑）")
+    }
+
+    private var whiteTitle: String {
+        if let name = viewModel.customWhiteName {
+            return "执白：\(name)"
+        }
+        return viewModel.gameMode == .humanVsHuman ? "白方（玩家）" : (viewModel.humanColor == .white ? "玩家（执白）" : "AI（执白）")
+    }
+
+    private var blackSubtitle: String {
+        if viewModel.customBlackName != nil { return "棋谱执黑" }
+        return viewModel.gameMode == .humanVsHuman ? "本地对弈" : (viewModel.humanColor == .black ? "先手" : engineLabel)
+    }
+
+    private var whiteSubtitle: String {
+        if viewModel.customWhiteName != nil { return "棋谱执白" }
+        return viewModel.gameMode == .humanVsHuman ? "本地对弈" : (viewModel.humanColor == .white ? "后手" : engineLabel)
     }
 
     private var engineLabel: String {

@@ -62,6 +62,9 @@ final class GameViewModel {
     var showHistorySheet: Bool = false
     var showClassicGamesSheet: Bool = false
 
+    var customBlackName: String?
+    var customWhiteName: String?
+
     let historyStore = GameHistoryStore()
     private var currentGameID: UUID = UUID()
 
@@ -143,6 +146,8 @@ final class GameViewModel {
         cancelAI()
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
+        self.customBlackName = nil
+        self.customWhiteName = nil
         self.gameMode = mode
         self.humanColor = humanColor
         self.aiDifficulty = difficulty
@@ -304,13 +309,15 @@ final class GameViewModel {
 
         do {
             let content = try String(contentsOf: url, encoding: .utf8)
-            let loaded = try SGFParser.parse(content)
+            let parsed = try SGFParser.parseWithMetadata(content)
             cancelAI()
             self.currentGameID = UUID()
             self.reviewMoveIndex = nil
-            self.game = loaded
+            self.customBlackName = parsed.blackName
+            self.customWhiteName = parsed.whiteName
+            self.game = parsed.game
             self.errorMessage = nil
-            self.statusBanner = "已导入棋谱（共 \(loaded.history.count) 手）"
+            self.statusBanner = "已导入棋谱（共 \(parsed.game.history.count) 手）"
             persistCurrentGame()
             refreshEvaluation()
             refreshHints()
@@ -322,14 +329,16 @@ final class GameViewModel {
 
     func loadSavedGame(_ record: SavedGameRecord) {
         do {
-            let loaded = try SGFParser.parse(record.sgf)
+            let parsed = try SGFParser.parseWithMetadata(record.sgf)
             cancelAI()
             self.currentGameID = record.id
             self.humanColor = record.humanColor
-            self.game = loaded
-            self.reviewMoveIndex = loaded.history.isEmpty ? nil : loaded.history.count
+            self.customBlackName = parsed.blackName
+            self.customWhiteName = parsed.whiteName
+            self.game = parsed.game
+            self.reviewMoveIndex = parsed.game.history.isEmpty ? nil : parsed.game.history.count
             self.errorMessage = nil
-            self.statusBanner = "已载入历史对局（共 \(loaded.history.count) 手）"
+            self.statusBanner = "已载入历史对局（共 \(parsed.game.history.count) 手）"
             refreshEvaluation()
             refreshHints()
         } catch {
@@ -339,13 +348,15 @@ final class GameViewModel {
 
     func loadClassicGame(_ classic: ClassicGame, startAtMove: Int) {
         do {
-            let loaded = try SGFParser.parse(classic.sgf)
+            let parsed = try SGFParser.parseWithMetadata(classic.sgf)
             cancelAI()
             self.currentGameID = UUID()
             self.gameMode = .humanVsHuman
-            self.game = loaded
+            self.customBlackName = parsed.blackName
+            self.customWhiteName = parsed.whiteName
+            self.game = parsed.game
             self.winRateHistory = [0.5]
-            let clamped = max(0, min(startAtMove, loaded.history.count))
+            let clamped = max(0, min(startAtMove, parsed.game.history.count))
             self.reviewMoveIndex = clamped
             self.errorMessage = nil
             self.statusBanner = "经典名局：《\(classic.title)》（可用 ←/→ 或进度条赏析）"

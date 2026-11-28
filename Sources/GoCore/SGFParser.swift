@@ -14,6 +14,12 @@ public enum SGFError: Error, LocalizedError, Sendable {
     }
 }
 
+public struct ParsedSGF: Sendable {
+    public let game: GoGame
+    public let blackName: String?
+    public let whiteName: String?
+}
+
 public enum SGFParser {
     public static func export(game: GoGame, blackName: String = "黑方", whiteName: String = "白方") -> String {
         var parts: [String] = [
@@ -45,6 +51,10 @@ public enum SGFParser {
     }
 
     public static func parse(_ content: String) throws -> GoGame {
+        try parseWithMetadata(content).game
+    }
+
+    public static func parseWithMetadata(_ content: String) throws -> ParsedSGF {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.contains("(;") else {
             throw SGFError.invalidFormat
@@ -57,6 +67,8 @@ public enum SGFParser {
 
         var boardSize: BoardSize = .standard
         var komi: Double = 7.5
+        var blackName: String?
+        var whiteName: String?
         var moves: [(StoneColor, Move)] = []
 
         for (key, value) in tokens {
@@ -72,6 +84,10 @@ public enum SGFParser {
                 if let k = Double(value) {
                     komi = k
                 }
+            case "PB":
+                if !value.isEmpty { blackName = value }
+            case "PW":
+                if !value.isEmpty { whiteName = value }
             case "B":
                 if value.isEmpty || value == "tt" {
                     moves.append((.black, .pass))
@@ -97,7 +113,7 @@ public enum SGFParser {
                 throw SGFError.illegalMoveInFile("\(move)")
             }
         }
-        return game
+        return ParsedSGF(game: game, blackName: blackName, whiteName: whiteName)
     }
 
     private static func escape(_ value: String) -> String {
