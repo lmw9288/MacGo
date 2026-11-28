@@ -44,6 +44,9 @@ struct GoBoardView: View {
                         drawCoordinates(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
                     }
                     drawStones(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
+                    if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
+                        drawEvaluationOverlay(in: &context, evaluation: eval, boardCount: size, margin: margin, cellSize: cellSize)
+                    }
                     drawHoverPreview(in: &context, margin: margin, cellSize: cellSize)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -229,6 +232,41 @@ struct GoBoardView: View {
                     let ringRect = CGRect(x: cx - ringRadius, y: cy - ringRadius, width: ringRadius * 2, height: ringRadius * 2)
                     let ringColor: Color = color == .black ? Color.white.opacity(0.88) : Color.red.opacity(0.82)
                     context.stroke(Path(ellipseIn: ringRect), with: .color(ringColor), lineWidth: 2)
+                }
+            }
+        }
+    }
+
+    private func drawEvaluationOverlay(
+        in context: inout GraphicsContext,
+        evaluation: PositionEvaluation,
+        boardCount: Int,
+        margin: CGFloat,
+        cellSize: CGFloat
+    ) {
+        let board = viewModel.game.board
+        for y in 0..<boardCount {
+            for x in 0..<boardCount {
+                let pt = BoardPoint(x: x, y: y)
+                guard board[pt] == nil else { continue }
+                let idx = board.index(for: pt)
+                guard idx < evaluation.ownership.count else { continue }
+                let own = evaluation.ownership[idx]
+                let strength = abs(own)
+                guard strength > 0.25 else { continue }
+
+                let cx = margin + CGFloat(x) * cellSize
+                let cy = margin + CGFloat(y) * cellSize
+                let side = cellSize * (0.20 + 0.18 * strength)
+                let rect = CGRect(x: cx - side / 2, y: cy - side / 2, width: side, height: side)
+                let path = Path(roundedRect: rect, cornerRadius: side * 0.2)
+
+                if own > 0 {
+                    context.fill(path, with: .color(.black.opacity(0.65 * strength)))
+                    context.stroke(path, with: .color(.white.opacity(0.35)), lineWidth: 0.6)
+                } else {
+                    context.fill(path, with: .color(.white.opacity(0.75 * strength)))
+                    context.stroke(path, with: .color(.black.opacity(0.45)), lineWidth: 0.7)
                 }
             }
         }

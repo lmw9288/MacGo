@@ -12,6 +12,10 @@ struct SidebarView: View {
 
             playersSection
 
+            if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
+                evaluationSection(eval)
+            }
+
             statusSection
 
             if case .scoring = viewModel.game.status {
@@ -118,6 +122,45 @@ struct SidebarView: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .stroke(isActive ? Color.accentColor.opacity(0.6) : Color.clear, lineWidth: 1.5)
         )
+    }
+
+    private func evaluationSection(_ eval: PositionEvaluation) -> some View {
+        let blackPct = Int((eval.blackWinRate * 100).rounded())
+        let whitePct = 100 - blackPct
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("形势判断")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(eval.leadDescription)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+            }
+
+            GeometryReader { geo in
+                HStack(spacing: 0) {
+                    Rectangle()
+                        .fill(Color.black.opacity(0.85))
+                        .frame(width: geo.size.width * eval.blackWinRate)
+                    Rectangle()
+                        .fill(Color.white)
+                }
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(Color.gray.opacity(0.4), lineWidth: 0.8))
+            }
+            .frame(height: 10)
+
+            HStack {
+                Text("黑 \(blackPct)%")
+                Spacer()
+                Text("白 \(whitePct)%")
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(.secondary)
+        }
+        .padding(10)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     @ViewBuilder
@@ -239,6 +282,7 @@ struct SidebarView: View {
 
     private var preferencesSection: some View {
         VStack(alignment: .leading, spacing: 6) {
+            Toggle("形势判断", isOn: $viewModel.showEvaluation)
             Toggle("显示坐标", isOn: $viewModel.showCoordinates)
             Toggle("显示手数", isOn: $viewModel.showMoveNumbers)
             Toggle("落子音效", isOn: $viewModel.soundEnabled)

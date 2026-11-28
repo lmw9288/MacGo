@@ -128,4 +128,21 @@ final class GoCoreTests: XCTestCase {
             XCTFail("Expected AI to play a capturing move")
         }
     }
+
+    func testPositionEvaluationDetectsBlackLead() throws {
+        var board = GoBoard(size: 9)
+        // Give Black a solid corner enclosure and extra stones
+        let blackPoints = [
+            BoardPoint(x: 2, y: 0), BoardPoint(x: 2, y: 1), BoardPoint(x: 2, y: 2),
+            BoardPoint(x: 1, y: 2), BoardPoint(x: 0, y: 2), BoardPoint(x: 4, y: 4),
+            BoardPoint(x: 6, y: 6), BoardPoint(x: 6, y: 2)
+        ]
+        for p in blackPoints {
+            try board.play(at: p, color: .black)
+        }
+        let eval = board.estimatePosition(komi: 7.5, simulations: 20)
+        XCTAssertEqual(eval.ownership.count, 81)
+        XCTAssertGreaterThan(eval.blackWinRate, 0.50)
+        XCTAssertGreaterThan(eval.lead, 0.0)
+    }
 }

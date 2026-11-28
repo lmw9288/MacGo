@@ -18,8 +18,19 @@ final class GameViewModel {
     var showCoordinates: Bool = true
     var showMoveNumbers: Bool = false
     var soundEnabled: Bool = true
+    var showEvaluation: Bool = false {
+        didSet {
+            if showEvaluation {
+                refreshEvaluation()
+            } else {
+                evalTask?.cancel()
+                currentEvaluation = nil
+            }
+        }
+    }
 
     var isAIThinking: Bool = false
+    var currentEvaluation: PositionEvaluation?
     var statusBanner: String?
     var errorMessage: String?
 
@@ -28,6 +39,7 @@ final class GameViewModel {
 
     private var moveGeneration: Int = 0
     private var aiTask: Task<Void, Never>?
+    private var evalTask: Task<Void, Never>?
 
     var aiColor: StoneColor { humanColor.opposite }
 
@@ -53,6 +65,7 @@ final class GameViewModel {
         if game.currentTurn == aiColor {
             triggerAIMove()
         }
+        refreshEvaluation()
     }
 
     func playHuman(at point: BoardPoint) {
@@ -62,6 +75,7 @@ final class GameViewModel {
             try game.play(move: .play(point))
             if soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
             statusBanner = nil
+            refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
             errorMessage = error.localizedDescription
@@ -74,6 +88,7 @@ final class GameViewModel {
         do {
             try game.play(move: .pass)
             statusBanner = "\(humanColor.displayName)虚着"
+            refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
             errorMessage = error.localizedDescription
@@ -97,6 +112,7 @@ final class GameViewModel {
         let steps = (game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
         _ = game.undo(steps: steps)
         statusBanner = "已悔棋"
+        refreshEvaluation()
         if game.currentTurn == aiColor {
             triggerAIMove()
         }
@@ -134,6 +150,7 @@ final class GameViewModel {
             self.game = loaded
             self.errorMessage = nil
             self.statusBanner = "已导入棋谱（共 \(loaded.history.count) 手）"
+            refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
             self.errorMessage = error.localizedDescription
@@ -176,6 +193,24 @@ final class GameViewModel {
         isAIThinking = false
     }
 
+    func refreshEvaluation() {
+        evalTask?.cancel()
+        guard showEvaluation else {
+            currentEvaluation = nil
+            return
+        }
+        let boardSnapshot = game.board
+        let komi = game.komi
+        let gen = moveGeneration
+        evalTask = Task { [weak self] in
+            let evaluation = await Task.detached(priority: .utility) {
+                boardSnapshot.estimatePosition(komi: komi, simulations: 24)
+            }.value
+            guard let self, !Task.isCancelled, self.moveGeneration == gen, self.showEvaluation else { return }
+            self.currentEvaluation = evaluation
+        }
+    }
+
     private func triggerAIMoveIfNeeded() {
         guard case .playing = game.status, game.currentTurn == aiColor else { return }
         triggerAIMove()
@@ -195,6 +230,7 @@ final class GameViewModel {
                 guard let self, !Task.isCancelled, self.moveGeneration == gen else { return }
                 self.isAIThinking = false
                 try self.game.play(move: move)
+                self.refreshEvaluation()
                 switch move {
                 case .play:
                     if self.soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
