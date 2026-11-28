@@ -20,6 +20,10 @@ struct SidebarView: View {
                 hintsSection
             }
 
+            if let joseki = viewModel.currentJoseki {
+                josekiSection(joseki)
+            }
+
             statusSection
 
             if case .scoring = viewModel.game.status {
@@ -212,6 +216,25 @@ struct SidebarView: View {
         }
         .padding(10)
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func josekiSection(_ joseki: JosekiInfo) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "book.closed.fill")
+                    .font(.caption)
+                    .foregroundStyle(Color.accentColor)
+                Text("当前定式：\(joseki.title)")
+                    .font(.caption.weight(.semibold))
+            }
+            Text(joseki.description)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     @ViewBuilder

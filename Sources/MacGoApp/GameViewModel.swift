@@ -110,6 +110,14 @@ final class GameViewModel {
         displayedSnapshot.moveNumberGrid
     }
 
+    var currentJoseki: JosekiInfo? {
+        OpeningBook.identifyCurrentJoseki(
+            board: displayedBoard,
+            lastMove: displayedLastMovePoint,
+            moveCount: displayedMoveIndex
+        )
+    }
+
     var isHumanTurn: Bool {
         guard !isReviewing else { return false }
         if case .playing = game.status {

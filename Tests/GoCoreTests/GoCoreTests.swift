@@ -233,5 +233,8 @@ final class GoCoreTests: XCTestCase {
         let blockBonuses = OpeningBook.josekiBonuses(board: board, color: .black, moveCount: 2)
         XCTAssertGreaterThan(blockBonuses[BoardPoint(x: 3, y: 2)] ?? 0, 6.0)
         XCTAssertGreaterThan(blockBonuses[BoardPoint(x: 2, y: 3)] ?? 0, 6.0)
+
+        let info = OpeningBook.identifyCurrentJoseki(board: board, lastMove: BoardPoint(x: 2, y: 2), moveCount: 2)
+        XCTAssertEqual(info?.title, "星位点三三")
     }
 }
