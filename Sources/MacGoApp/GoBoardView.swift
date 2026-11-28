@@ -44,6 +44,9 @@ struct GoBoardView: View {
                         drawCoordinates(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
                     }
                     drawStones(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
+                    if viewModel.showAtariAlert {
+                        drawAtariOverlay(in: &context, margin: margin, cellSize: cellSize)
+                    }
                     if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
                         drawEvaluationOverlay(in: &context, evaluation: eval, boardCount: size, margin: margin, cellSize: cellSize)
                     }
@@ -277,6 +280,22 @@ struct GoBoardView: View {
         }
     }
 
+    private func drawAtariOverlay(
+        in context: inout GraphicsContext,
+        margin: CGFloat,
+        cellSize: CGFloat
+    ) {
+        let atari = viewModel.displayedBoard.atariPoints()
+        guard !atari.isEmpty else { return }
+        let radius = cellSize * 0.48
+        for pt in atari {
+            let cx = margin + CGFloat(pt.x) * cellSize
+            let cy = margin + CGFloat(pt.y) * cellSize
+            let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
+            context.stroke(Path(ellipseIn: rect), with: .color(.orange.opacity(0.9)), lineWidth: 2.2)
+        }
+    }
+
     private func drawHintsOverlay(
         in context: inout GraphicsContext,
         hints: [MoveSuggestion],
@@ -314,12 +333,12 @@ struct GoBoardView: View {
         let radius = cellSize * 0.45
         let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
 
-        if viewModel.displayedBoard.isLegalMove(at: pt, color: viewModel.humanColor) {
-            let previewColor: Color = viewModel.humanColor == .black
+        if viewModel.displayedBoard.isLegalMove(at: pt, color: viewModel.activeHumanColor) {
+            let previewColor: Color = viewModel.activeHumanColor == .black
                 ? .black.opacity(0.38)
                 : .white.opacity(0.55)
             context.fill(Path(ellipseIn: rect), with: .color(previewColor))
-            if viewModel.humanColor == .white {
+            if viewModel.activeHumanColor == .white {
                 context.stroke(Path(ellipseIn: rect), with: .color(.black.opacity(0.25)), lineWidth: 0.8)
             }
         } else {

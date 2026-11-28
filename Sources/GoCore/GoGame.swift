@@ -28,6 +28,7 @@ public struct GoGameSnapshot: Equatable, Sendable {
 public struct GoGame: Sendable {
     public let boardSize: BoardSize
     public let komi: Double
+    public let handicap: Int
     public private(set) var board: GoBoard
     public private(set) var currentTurn: StoneColor = .black
     public private(set) var consecutivePasses: Int = 0
@@ -38,11 +39,41 @@ public struct GoGame: Sendable {
 
     private var snapshots: [GoGameSnapshot] = []
 
-    public init(boardSize: BoardSize = .standard, komi: Double = 7.5) {
+    public init(boardSize: BoardSize = .standard, komi: Double = 7.5, handicap: Int = 0) {
         self.boardSize = boardSize
-        self.komi = komi
-        self.board = GoBoard(size: boardSize.rawValue)
+        let clampedHandicap = (handicap >= 2 && handicap <= 9) ? handicap : 0
+        self.handicap = clampedHandicap
+        self.komi = clampedHandicap > 0 ? 0.5 : komi
+        var initialBoard = GoBoard(size: boardSize.rawValue)
+        if clampedHandicap > 0 {
+            for pt in Self.handicapPoints(for: boardSize, count: clampedHandicap) {
+                initialBoard.placeHandicapStone(at: pt)
+            }
+            self.currentTurn = .white
+        }
+        self.board = initialBoard
         self.moveNumberGrid = Array(repeating: nil, count: boardSize.rawValue * boardSize.rawValue)
+    }
+
+    public static func handicapPoints(for boardSize: BoardSize, count: Int) -> [BoardPoint] {
+        let stars = boardSize.starPoints
+        guard stars.count >= 9 else {
+            return Array(stars.prefix(count))
+        }
+        // Standard star point order: TR, BL, TL, BR, Center, L, R, T, B
+        // stars indices in row-major: 0:(0,0), 1:(1,0), 2:(2,0), 3:(0,1), 4:(1,1), 5:(2,1), 6:(0,2), 7:(1,2), 8:(2,2)
+        let order: [Int]
+        switch count {
+        case 2: order = [2, 6]
+        case 3: order = [2, 6, 8]
+        case 4: order = [0, 2, 6, 8]
+        case 5: order = [0, 2, 6, 8, 4]
+        case 6: order = [0, 2, 3, 5, 6, 8]
+        case 7: order = [0, 2, 3, 4, 5, 6, 8]
+        case 8: order = [0, 1, 2, 3, 5, 6, 7, 8]
+        default: order = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+        }
+        return order.prefix(count).map { stars[$0] }
     }
 
     public var lastMovePoint: BoardPoint? {
@@ -168,5 +199,20 @@ public struct GoGame: Sendable {
         deadStones.removeAll()
         consecutivePasses = 0
         status = .playing
+    }
+
+    public mutating func autoMarkDeadStones() {
+        guard case .scoring = status else { return }
+        let eval = board.estimatePosition(komi: komi, simulations: 32)
+        var detected = Set<BoardPoint>()
+        let total = board.size * board.size
+        for i in 0..<total {
+            guard let stone = board.grid[i] else { continue }
+            let own = eval.ownership[i]
+            if (stone == .black && own < -0.35) || (stone == .white && own > 0.35) {
+                detected.insert(board.point(for: i))
+            }
+        }
+        deadStones = detected
     }
 }

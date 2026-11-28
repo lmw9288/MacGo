@@ -4,10 +4,18 @@ import GoCore
 import Observation
 import UniformTypeIdentifiers
 
+enum GameMode: String, CaseIterable, Identifiable {
+    case humanVsAI = "人机对战"
+    case humanVsHuman = "双人对战"
+
+    var id: String { rawValue }
+}
+
 @MainActor
 @Observable
 final class GameViewModel {
     var game: GoGame
+    var gameMode: GameMode = .humanVsAI
     var humanColor: StoneColor = .black
     var aiDifficulty: AIDifficulty = .intermediate
 
@@ -18,6 +26,7 @@ final class GameViewModel {
     var showCoordinates: Bool = true
     var showMoveNumbers: Bool = false
     var soundEnabled: Bool = true
+    var showAtariAlert: Bool = true
     var showEvaluation: Bool = false {
         didSet {
             if showEvaluation {
@@ -43,6 +52,7 @@ final class GameViewModel {
     var isAIThinking: Bool = false
     var isThinkingHints: Bool = false
     var currentEvaluation: PositionEvaluation?
+    var winRateHistory: [Double] = [0.5]
     var currentHints: [MoveSuggestion] = []
     var statusBanner: String?
     var errorMessage: String?
@@ -63,6 +73,10 @@ final class GameViewModel {
     private var hintTask: Task<Void, Never>?
 
     var aiColor: StoneColor { humanColor.opposite }
+
+    var activeHumanColor: StoneColor {
+        gameMode == .humanVsHuman ? game.currentTurn : humanColor
+    }
 
     var isReviewing: Bool {
         guard let idx = reviewMoveIndex else { return false }
@@ -99,6 +113,7 @@ final class GameViewModel {
     var isHumanTurn: Bool {
         guard !isReviewing else { return false }
         if case .playing = game.status {
+            if gameMode == .humanVsHuman { return true }
             return game.currentTurn == humanColor && !isAIThinking
         }
         return false
@@ -108,18 +123,26 @@ final class GameViewModel {
         self.game = GoGame(boardSize: .standard, komi: 7.5)
     }
 
-    func startNewGame(size: BoardSize, humanColor: StoneColor, difficulty: AIDifficulty) {
+    func startNewGame(
+        size: BoardSize,
+        humanColor: StoneColor,
+        difficulty: AIDifficulty,
+        mode: GameMode = .humanVsAI,
+        handicap: Int = 0
+    ) {
         persistCurrentGame()
         cancelAI()
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
+        self.gameMode = mode
         self.humanColor = humanColor
         self.aiDifficulty = difficulty
-        self.game = GoGame(boardSize: size, komi: 7.5)
+        self.game = GoGame(boardSize: size, komi: 7.5, handicap: handicap)
+        self.winRateHistory = [handicap > 0 ? 0.65 : 0.5]
         self.statusBanner = nil
         self.errorMessage = nil
 
-        if game.currentTurn == aiColor {
+        if mode == .humanVsAI && game.currentTurn == aiColor {
             triggerAIMove()
         }
         refreshEvaluation()
@@ -131,10 +154,15 @@ final class GameViewModel {
         errorMessage = nil
         do {
             try game.play(move: .play(point))
-            if soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
+            let captured = game.history.last?.capturedCount ?? 0
+            if soundEnabled {
+                if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
+                else { SoundEffectPlayer.shared.playStoneSound() }
+            }
             statusBanner = nil
             currentHints = []
             persistCurrentGame()
+            recordCurrentWinRate()
             refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
@@ -145,11 +173,18 @@ final class GameViewModel {
     func passTurn() {
         guard isHumanTurn else { return }
         errorMessage = nil
+        let mover = game.currentTurn
         do {
             try game.play(move: .pass)
-            statusBanner = "\(humanColor.displayName)虚着"
+            if case .scoring = game.status {
+                game.autoMarkDeadStones()
+                statusBanner = "双方连续虚着，已自动标记死子，请确认终局"
+            } else {
+                statusBanner = "\(mover.displayName)虚着"
+            }
             currentHints = []
             persistCurrentGame()
+            recordCurrentWinRate()
             refreshEvaluation()
             triggerAIMoveIfNeeded()
         } catch {
@@ -173,13 +208,16 @@ final class GameViewModel {
         reviewMoveIndex = nil
         errorMessage = nil
         // In human vs AI, undo back to the human's previous turn when possible
-        let steps = (game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
+        let steps = (gameMode == .humanVsAI && game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
         _ = game.undo(steps: steps)
+        if winRateHistory.count > game.history.count + 1 {
+            winRateHistory = Array(winRateHistory.prefix(game.history.count + 1))
+        }
         statusBanner = "已悔棋"
         persistCurrentGame()
         refreshEvaluation()
         refreshHints()
-        if game.currentTurn == aiColor {
+        if gameMode == .humanVsAI && game.currentTurn == aiColor {
             triggerAIMove()
         }
     }
@@ -227,6 +265,11 @@ final class GameViewModel {
     func toggleDeadStone(at point: BoardPoint) {
         guard case .scoring = game.status else { return }
         game.toggleDeadStone(at: point)
+    }
+
+    func autoMarkDeadStones() {
+        game.autoMarkDeadStones()
+        statusBanner = "已自动标记死子，可继续点击棋盘微调"
     }
 
     func finalizeScoring() {
@@ -341,7 +384,7 @@ final class GameViewModel {
             return
         }
         let gameSnapshot = game
-        let color = humanColor
+        let color = activeHumanColor
         let gen = moveGeneration
         let difficulty = aiDifficulty
         isThinkingHints = true
@@ -355,6 +398,23 @@ final class GameViewModel {
                   self.isHumanTurn else { return }
             self.isThinkingHints = false
             self.currentHints = suggestions
+        }
+    }
+
+    private func recordCurrentWinRate() {
+        let boardSnapshot = game.board
+        let komi = game.komi
+        let moveIdx = game.history.count
+        let gen = moveGeneration
+        Task { [weak self] in
+            let eval = await Task.detached(priority: .utility) {
+                boardSnapshot.estimatePosition(komi: komi, simulations: 16)
+            }.value
+            guard let self, !Task.isCancelled, self.moveGeneration == gen else { return }
+            while self.winRateHistory.count <= moveIdx {
+                self.winRateHistory.append(0.5)
+            }
+            self.winRateHistory[moveIdx] = eval.blackWinRate
         }
     }
 
@@ -382,7 +442,7 @@ final class GameViewModel {
     }
 
     private func triggerAIMoveIfNeeded() {
-        guard case .playing = game.status, game.currentTurn == aiColor else { return }
+        guard gameMode == .humanVsAI, case .playing = game.status, game.currentTurn == aiColor else { return }
         triggerAIMove()
     }
 
@@ -401,13 +461,23 @@ final class GameViewModel {
                 self.isAIThinking = false
                 try self.game.play(move: move)
                 self.persistCurrentGame()
+                self.recordCurrentWinRate()
                 self.refreshEvaluation()
                 self.refreshHints()
                 switch move {
                 case .play:
-                    if self.soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
+                    let captured = self.game.history.last?.capturedCount ?? 0
+                    if self.soundEnabled {
+                        if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
+                        else { SoundEffectPlayer.shared.playStoneSound() }
+                    }
                 case .pass:
-                    self.statusBanner = "\(turnColor.displayName)（AI）虚着"
+                    if case .scoring = self.game.status {
+                        self.game.autoMarkDeadStones()
+                        self.statusBanner = "双方连续虚着，已自动标记死子，请确认终局"
+                    } else {
+                        self.statusBanner = "\(turnColor.displayName)（AI）虚着"
+                    }
                 case .resign:
                     if case .finished(_, let reason) = self.game.status {
                         self.statusBanner = reason

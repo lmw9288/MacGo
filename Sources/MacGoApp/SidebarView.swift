@@ -63,15 +63,15 @@ struct SidebarView: View {
         VStack(spacing: 8) {
             playerCard(
                 color: .black,
-                title: viewModel.humanColor == .black ? "玩家（执黑）" : "AI（执黑）",
-                subtitle: viewModel.humanColor == .black ? "先手" : engineLabel,
+                title: viewModel.gameMode == .humanVsHuman ? "黑方（玩家）" : (viewModel.humanColor == .black ? "玩家（执黑）" : "AI（执黑）"),
+                subtitle: viewModel.gameMode == .humanVsHuman ? "本地对弈" : (viewModel.humanColor == .black ? "先手" : engineLabel),
                 captures: viewModel.game.board.blackCaptures,
                 isActive: isTurn(.black)
             )
             playerCard(
                 color: .white,
-                title: viewModel.humanColor == .white ? "玩家（执白）" : "AI（执白）",
-                subtitle: viewModel.humanColor == .white ? "后手" : engineLabel,
+                title: viewModel.gameMode == .humanVsHuman ? "白方（玩家）" : (viewModel.humanColor == .white ? "玩家（执白）" : "AI（执白）"),
+                subtitle: viewModel.gameMode == .humanVsHuman ? "本地对弈" : (viewModel.humanColor == .white ? "后手" : engineLabel),
                 captures: viewModel.game.board.whiteCaptures,
                 isActive: isTurn(.white)
             )
@@ -272,10 +272,10 @@ struct SidebarView: View {
             .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
 
             HStack(spacing: 8) {
-                Button("确认终局") {
-                    viewModel.finalizeScoring()
+                Button("自动标死子") {
+                    viewModel.autoMarkDeadStones()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity)
 
                 Button("继续对局") {
@@ -284,6 +284,12 @@ struct SidebarView: View {
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity)
             }
+
+            Button("确认终局") {
+                viewModel.finalizeScoring()
+            }
+            .buttonStyle(.borderedProminent)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -335,6 +341,7 @@ struct SidebarView: View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle("AI 指导（推荐落点）", isOn: $viewModel.showHints)
             Toggle("形势判断", isOn: $viewModel.showEvaluation)
+            Toggle("叫吃提醒", isOn: $viewModel.showAtariAlert)
             Toggle("显示坐标", isOn: $viewModel.showCoordinates)
             Toggle("显示手数", isOn: $viewModel.showMoveNumbers)
             Toggle("落子音效", isOn: $viewModel.soundEnabled)

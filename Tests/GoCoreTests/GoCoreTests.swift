@@ -203,4 +203,22 @@ final class GoCoreTests: XCTestCase {
             XCTAssertTrue(game.board.isLegalMove(at: s.point, color: .black))
         }
     }
+
+    func testHandicapGamePlacesBlackStonesAndWhiteMovesFirst() {
+        let game = GoGame(boardSize: .standard, handicap: 4)
+        XCTAssertEqual(game.handicap, 4)
+        XCTAssertEqual(game.komi, 0.5)
+        XCTAssertEqual(game.currentTurn, .white)
+        XCTAssertEqual(game.board[BoardPoint(x: 3, y: 3)], .black)
+        XCTAssertEqual(game.board[BoardPoint(x: 15, y: 15)], .black)
+    }
+
+    func testAtariPointsDetectsSingleLibertyGroup() throws {
+        var board = GoBoard(size: 9)
+        try board.play(at: BoardPoint(x: 0, y: 0), color: .white)
+        try board.play(at: BoardPoint(x: 1, y: 0), color: .black)
+        let atari = board.atariPoints()
+        XCTAssertTrue(atari.contains(BoardPoint(x: 0, y: 0)))
+        XCTAssertFalse(atari.contains(BoardPoint(x: 1, y: 0)))
+    }
 }

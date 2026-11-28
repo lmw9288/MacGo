@@ -6,14 +6,20 @@ struct NewGameSheet: View {
     @Bindable var viewModel: GameViewModel
 
     @State private var selectedSize: BoardSize
+    @State private var selectedMode: GameMode
     @State private var selectedColor: StoneColor
     @State private var selectedDifficulty: AIDifficulty
+    @State private var selectedHandicap: Int
+
+    private let handicapOptions = [0, 2, 3, 4, 5, 6, 9]
 
     init(viewModel: GameViewModel) {
         self.viewModel = viewModel
         _selectedSize = State(initialValue: viewModel.game.boardSize)
+        _selectedMode = State(initialValue: viewModel.gameMode)
         _selectedColor = State(initialValue: viewModel.humanColor)
         _selectedDifficulty = State(initialValue: viewModel.aiDifficulty)
+        _selectedHandicap = State(initialValue: viewModel.game.handicap)
     }
 
     var body: some View {
@@ -22,6 +28,13 @@ struct NewGameSheet: View {
                 .font(.title3.bold())
 
             Form {
+                Picker("对局模式", selection: $selectedMode) {
+                    ForEach(GameMode.allCases) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+
                 Picker("棋盘规格", selection: $selectedSize) {
                     ForEach(BoardSize.allCases) { size in
                         Text(size.displayName).tag(size)
@@ -29,19 +42,27 @@ struct NewGameSheet: View {
                 }
                 .pickerStyle(.segmented)
 
-                Picker("玩家执子", selection: $selectedColor) {
-                    Text("执黑（先手）").tag(StoneColor.black)
-                    Text("执白（后手）").tag(StoneColor.white)
-                }
-                .pickerStyle(.segmented)
-
-                Picker("AI 难度", selection: $selectedDifficulty) {
-                    ForEach(AIDifficulty.allCases) { diff in
-                        Text(diff.rawValue).tag(diff)
+                Picker("让子设置", selection: $selectedHandicap) {
+                    ForEach(handicapOptions, id: \.self) { h in
+                        Text(h == 0 ? "分先（不让子）" : "让 \(h) 子").tag(h)
                     }
                 }
-                .pickerStyle(.segmented)
-                .disabled(viewModel.useGTPEngine)
+
+                if selectedMode == .humanVsAI {
+                    Picker("玩家执子", selection: $selectedColor) {
+                        Text("执黑（先手）").tag(StoneColor.black)
+                        Text("执白（后手）").tag(StoneColor.white)
+                    }
+                    .pickerStyle(.segmented)
+
+                    Picker("AI 难度", selection: $selectedDifficulty) {
+                        ForEach(AIDifficulty.allCases) { diff in
+                            Text(diff.rawValue).tag(diff)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(viewModel.useGTPEngine)
+                }
             }
             .formStyle(.grouped)
 
@@ -53,7 +74,9 @@ struct NewGameSheet: View {
                     viewModel.startNewGame(
                         size: selectedSize,
                         humanColor: selectedColor,
-                        difficulty: selectedDifficulty
+                        difficulty: selectedDifficulty,
+                        mode: selectedMode,
+                        handicap: selectedHandicap
                     )
                     dismiss()
                 }
@@ -62,7 +85,7 @@ struct NewGameSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 400)
+        .frame(width: 420)
     }
 }
 

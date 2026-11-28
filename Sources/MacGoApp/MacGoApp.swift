@@ -37,6 +37,14 @@ struct MacGoApp: App {
             .sheet(isPresented: $viewModel.showHistorySheet) {
                 GameHistorySheet(viewModel: viewModel)
             }
+            .onKeyPress(.leftArrow) {
+                viewModel.stepBackward()
+                return .handled
+            }
+            .onKeyPress(.rightArrow) {
+                viewModel.stepForward()
+                return .handled
+            }
         }
         .defaultSize(width: 1000, height: 720)
         .commands {

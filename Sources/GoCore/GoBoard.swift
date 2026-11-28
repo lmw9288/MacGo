@@ -217,6 +217,28 @@ public struct GoBoard: Equatable, Sendable {
         koPoint = nil
     }
 
+    public mutating func placeHandicapStone(at point: BoardPoint) {
+        guard isValid(point) else { return }
+        grid[index(for: point)] = .black
+    }
+
+    /// Returns all points belonging to groups currently in atari (1 liberty).
+    public func atariPoints() -> Set<BoardPoint> {
+        let total = size * size
+        var checked = Array(repeating: false, count: total)
+        var result = Set<BoardPoint>()
+        for i in 0..<total where grid[i] != nil && !checked[i] {
+            let (stones, libs) = groupAndLiberties(at: i)
+            for s in stones { checked[s] = true }
+            if libs.count == 1 {
+                for s in stones {
+                    result.insert(point(for: s))
+                }
+            }
+        }
+        return result
+    }
+
     public func legalMoves(for color: StoneColor) -> [BoardPoint] {
         var moves: [BoardPoint] = []
         moves.reserveCapacity(size * size / 2)
