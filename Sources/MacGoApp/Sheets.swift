@@ -228,3 +228,79 @@ struct GameHistorySheet: View {
         .frame(width: 560)
     }
 }
+
+struct ClassicGamesSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var viewModel: GameViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("经典名局棋谱库")
+                    .font(.title3.bold())
+                Text("载入后可通过棋盘下方进度条或键盘 ← / → 方向键按步赏析")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            List {
+                ForEach(ClassicGamesLibrary.all) { classic in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(classic.year)
+                                .font(.caption.bold())
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.accentColor.opacity(0.15), in: Capsule())
+
+                            Text(classic.title)
+                                .font(.headline)
+
+                            Spacer()
+
+                            Text(classic.boardSize.displayName)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Text(classic.players)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+
+                        Text(classic.summary)
+                            .font(.caption)
+                            .foregroundStyle(.primary.opacity(0.85))
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        HStack(spacing: 8) {
+                            Button("从第 1 手赏析") {
+                                viewModel.loadClassicGame(classic, startAtMove: 0)
+                                dismiss()
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+
+                            Button("直达\(classic.highlightLabel)") {
+                                viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
+                                dismiss()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                        }
+                        .padding(.top, 2)
+                    }
+                    .padding(.vertical, 6)
+                }
+            }
+            .frame(minHeight: 340, maxHeight: 420)
+
+            HStack {
+                Spacer()
+                Button("关闭") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 580)
+    }
+}

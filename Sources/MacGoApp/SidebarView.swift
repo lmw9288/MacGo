@@ -376,11 +376,20 @@ struct SidebarView: View {
 
     private var fileAndEngineSection: some View {
         VStack(spacing: 8) {
-            Button {
-                viewModel.showHistorySheet = true
-            } label: {
-                Label("历史对局记录（\(viewModel.historyStore.records.count)）", systemImage: "clock.arrow.circlepath")
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 8) {
+                Button {
+                    viewModel.showHistorySheet = true
+                } label: {
+                    Label("历史对局（\(viewModel.historyStore.records.count)）", systemImage: "clock.arrow.circlepath")
+                        .frame(maxWidth: .infinity)
+                }
+
+                Button {
+                    viewModel.showClassicGamesSheet = true
+                } label: {
+                    Label("经典棋谱", systemImage: "books.vertical")
+                        .frame(maxWidth: .infinity)
+                }
             }
             .buttonStyle(.bordered)
 

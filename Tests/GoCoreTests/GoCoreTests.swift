@@ -237,4 +237,14 @@ final class GoCoreTests: XCTestCase {
         let info = OpeningBook.identifyCurrentJoseki(board: board, lastMove: BoardPoint(x: 2, y: 2), moveCount: 2)
         XCTAssertEqual(info?.title, "星位点三三")
     }
+
+    func testAllClassicGamesParseCleanly() throws {
+        XCTAssertFalse(ClassicGamesLibrary.all.isEmpty)
+        for classic in ClassicGamesLibrary.all {
+            let parsed = try SGFParser.parse(classic.sgf)
+            XCTAssertEqual(parsed.boardSize, classic.boardSize)
+            XCTAssertGreaterThan(parsed.history.count, 10)
+            XCTAssertLessThanOrEqual(classic.highlightMove, parsed.history.count)
+        }
+    }
 }

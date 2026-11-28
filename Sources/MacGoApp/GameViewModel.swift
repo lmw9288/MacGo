@@ -60,6 +60,7 @@ final class GameViewModel {
     var showNewGameSheet: Bool = false
     var showSettingsSheet: Bool = false
     var showHistorySheet: Bool = false
+    var showClassicGamesSheet: Bool = false
 
     let historyStore = GameHistoryStore()
     private var currentGameID: UUID = UUID()
@@ -333,6 +334,25 @@ final class GameViewModel {
             refreshHints()
         } catch {
             self.errorMessage = "载入历史对局失败：\(error.localizedDescription)"
+        }
+    }
+
+    func loadClassicGame(_ classic: ClassicGame, startAtMove: Int) {
+        do {
+            let loaded = try SGFParser.parse(classic.sgf)
+            cancelAI()
+            self.currentGameID = UUID()
+            self.gameMode = .humanVsHuman
+            self.game = loaded
+            self.winRateHistory = [0.5]
+            let clamped = max(0, min(startAtMove, loaded.history.count))
+            self.reviewMoveIndex = clamped
+            self.errorMessage = nil
+            self.statusBanner = "经典名局：《\(classic.title)》（可用 ←/→ 或进度条赏析）"
+            refreshEvaluation()
+            refreshHints()
+        } catch {
+            self.errorMessage = "载入经典棋谱失败：\(error.localizedDescription)"
         }
     }
 

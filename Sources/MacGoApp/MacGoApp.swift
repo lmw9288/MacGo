@@ -37,6 +37,9 @@ struct MacGoApp: App {
             .sheet(isPresented: $viewModel.showHistorySheet) {
                 GameHistorySheet(viewModel: viewModel)
             }
+            .sheet(isPresented: $viewModel.showClassicGamesSheet) {
+                ClassicGamesSheet(viewModel: viewModel)
+            }
             .onKeyPress(.leftArrow) {
                 viewModel.stepBackward()
                 return .handled
