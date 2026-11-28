@@ -1,0 +1,264 @@
+import GoCore
+import SwiftUI
+
+struct GoBoardView: View {
+    let viewModel: GameViewModel
+    @State private var hoveredPoint: BoardPoint?
+
+    private static let coordLetters = Array("ABCDEFGHJKLMNOPQRST")
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let boardLength = max(side - 24, 240)
+            let size = viewModel.game.boardSize.rawValue
+            let marginRatio: CGFloat = viewModel.showCoordinates ? 0.068 : 0.045
+            let margin = boardLength * marginRatio
+            let gridSpan = boardLength - margin * 2
+            let cellSize = gridSpan / CGFloat(max(size - 1, 1))
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.87, green: 0.72, blue: 0.48),
+                                Color(red: 0.82, green: 0.65, blue: 0.40),
+                                Color(red: 0.85, green: 0.69, blue: 0.44)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .shadow(color: .black.opacity(0.32), radius: 14, x: 0, y: 8)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(Color(red: 0.45, green: 0.30, blue: 0.14).opacity(0.6), lineWidth: 2)
+                    )
+
+                Canvas { context, canvasSize in
+                    drawWoodGrain(in: &context, size: canvasSize)
+                    drawGrid(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
+                    drawStarPoints(in: &context, margin: margin, cellSize: cellSize)
+                    if viewModel.showCoordinates {
+                        drawCoordinates(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
+                    }
+                    drawStones(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
+                    drawHoverPreview(in: &context, margin: margin, cellSize: cellSize)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .frame(width: boardLength, height: boardLength)
+            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let location):
+                    let originX = (geo.size.width - boardLength) / 2
+                    let originY = (geo.size.height - boardLength) / 2
+                    let local = CGPoint(x: location.x - originX, y: location.y - originY)
+                    hoveredPoint = nearestPoint(to: local, boardCount: size, margin: margin, cellSize: cellSize)
+                case .ended:
+                    hoveredPoint = nil
+                }
+            }
+            .gesture(
+                SpatialTapGesture()
+                    .onEnded { value in
+                        let originX = (geo.size.width - boardLength) / 2
+                        let originY = (geo.size.height - boardLength) / 2
+                        let local = CGPoint(x: value.location.x - originX, y: value.location.y - originY)
+                        guard let pt = nearestPoint(to: local, boardCount: size, margin: margin, cellSize: cellSize) else {
+                            return
+                        }
+                        if case .scoring = viewModel.game.status {
+                            viewModel.toggleDeadStone(at: pt)
+                        } else {
+                            viewModel.playHuman(at: pt)
+                        }
+                    }
+            )
+        }
+    }
+
+    private func nearestPoint(to location: CGPoint, boardCount: Int, margin: CGFloat, cellSize: CGFloat) -> BoardPoint? {
+        let gx = Int(round((location.x - margin) / cellSize))
+        let gy = Int(round((location.y - margin) / cellSize))
+        guard gx >= 0, gx < boardCount, gy >= 0, gy < boardCount else { return nil }
+        let px = margin + CGFloat(gx) * cellSize
+        let py = margin + CGFloat(gy) * cellSize
+        let dist = hypot(location.x - px, location.y - py)
+        guard dist <= cellSize * 0.48 else { return nil }
+        return BoardPoint(x: gx, y: gy)
+    }
+
+    private func drawWoodGrain(in context: inout GraphicsContext, size: CGSize) {
+        let grainColor = Color(red: 0.62, green: 0.43, blue: 0.21).opacity(0.08)
+        let step: CGFloat = 10
+        var y: CGFloat = 0
+        while y < size.height {
+            var path = Path()
+            path.move(to: CGPoint(x: 0, y: y))
+            path.addCurve(
+                to: CGPoint(x: size.width, y: y + sin(y * 0.05) * 3),
+                control1: CGPoint(x: size.width * 0.33, y: y + cos(y * 0.03) * 4),
+                control2: CGPoint(x: size.width * 0.66, y: y - sin(y * 0.04) * 3)
+            )
+            context.stroke(path, with: .color(grainColor), lineWidth: 1)
+            y += step
+        }
+    }
+
+    private func drawGrid(in context: inout GraphicsContext, boardCount: Int, margin: CGFloat, cellSize: CGFloat) {
+        let lineColor = Color(red: 0.22, green: 0.14, blue: 0.06).opacity(0.85)
+        let end = margin + CGFloat(boardCount - 1) * cellSize
+
+        for i in 0..<boardCount {
+            let pos = margin + CGFloat(i) * cellSize
+            let isBorder = (i == 0 || i == boardCount - 1)
+            let width: CGFloat = isBorder ? 1.6 : 0.9
+
+            var hPath = Path()
+            hPath.move(to: CGPoint(x: margin, y: pos))
+            hPath.addLine(to: CGPoint(x: end, y: pos))
+            context.stroke(hPath, with: .color(lineColor), lineWidth: width)
+
+            var vPath = Path()
+            vPath.move(to: CGPoint(x: pos, y: margin))
+            vPath.addLine(to: CGPoint(x: pos, y: end))
+            context.stroke(vPath, with: .color(lineColor), lineWidth: width)
+        }
+    }
+
+    private func drawStarPoints(in context: inout GraphicsContext, margin: CGFloat, cellSize: CGFloat) {
+        let radius = max(2.8, cellSize * 0.095)
+        let color = Color(red: 0.18, green: 0.11, blue: 0.05)
+        for pt in viewModel.game.boardSize.starPoints {
+            let cx = margin + CGFloat(pt.x) * cellSize
+            let cy = margin + CGFloat(pt.y) * cellSize
+            let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
+            context.fill(Path(ellipseIn: rect), with: .color(color))
+        }
+    }
+
+    private func drawCoordinates(in context: inout GraphicsContext, boardCount: Int, margin: CGFloat, cellSize: CGFloat) {
+        let fontSize = max(9, min(12, cellSize * 0.32))
+        let textColor = Color(red: 0.25, green: 0.16, blue: 0.07).opacity(0.85)
+        let end = margin + CGFloat(boardCount - 1) * cellSize
+
+        for i in 0..<boardCount {
+            let pos = margin + CGFloat(i) * cellSize
+            let colStr = String(Self.coordLetters[i])
+            let rowStr = "\(boardCount - i)"
+
+            let colText = Text(colStr).font(.system(size: fontSize, weight: .medium, design: .rounded)).foregroundColor(textColor)
+            context.draw(colText, at: CGPoint(x: pos, y: margin * 0.45))
+            context.draw(colText, at: CGPoint(x: pos, y: end + margin * 0.55))
+
+            let rowText = Text(rowStr).font(.system(size: fontSize, weight: .medium, design: .rounded)).foregroundColor(textColor)
+            context.draw(rowText, at: CGPoint(x: margin * 0.45, y: pos))
+            context.draw(rowText, at: CGPoint(x: end + margin * 0.55, y: pos))
+        }
+    }
+
+    private func drawStones(in context: inout GraphicsContext, boardCount: Int, margin: CGFloat, cellSize: CGFloat) {
+        let radius = cellSize * 0.465
+        let lastPt = viewModel.game.lastMovePoint
+
+        for y in 0..<boardCount {
+            for x in 0..<boardCount {
+                let pt = BoardPoint(x: x, y: y)
+                guard let color = viewModel.game.board[pt] else { continue }
+                let cx = margin + CGFloat(x) * cellSize
+                let cy = margin + CGFloat(y) * cellSize
+                let isDead = viewModel.game.deadStones.contains(pt)
+
+                let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
+                let shadowRect = rect.offsetBy(dx: cellSize * 0.04, dy: cellSize * 0.06)
+                context.fill(Path(ellipseIn: shadowRect), with: .color(.black.opacity(isDead ? 0.12 : 0.34)))
+
+                let stoneOpacity: Double = isDead ? 0.42 : 1.0
+                if color == .black {
+                    let grad = Gradient(colors: [
+                        Color(white: 0.34).opacity(stoneOpacity),
+                        Color(white: 0.11).opacity(stoneOpacity),
+                        Color(white: 0.04).opacity(stoneOpacity)
+                    ])
+                    context.fill(
+                        Path(ellipseIn: rect),
+                        with: .radialGradient(
+                            grad,
+                            center: CGPoint(x: cx - radius * 0.32, y: cy - radius * 0.32),
+                            startRadius: radius * 0.05,
+                            endRadius: radius * 1.15
+                        )
+                    )
+                } else {
+                    let grad = Gradient(colors: [
+                        Color.white.opacity(stoneOpacity),
+                        Color(white: 0.93).opacity(stoneOpacity),
+                        Color(white: 0.80).opacity(stoneOpacity)
+                    ])
+                    context.fill(
+                        Path(ellipseIn: rect),
+                        with: .radialGradient(
+                            grad,
+                            center: CGPoint(x: cx - radius * 0.3, y: cy - radius * 0.3),
+                            startRadius: radius * 0.05,
+                            endRadius: radius * 1.15
+                        )
+                    )
+                    context.stroke(Path(ellipseIn: rect), with: .color(.black.opacity(0.18 * stoneOpacity)), lineWidth: 0.7)
+                }
+
+                if isDead {
+                    let d = radius * 0.45
+                    var cross = Path()
+                    cross.move(to: CGPoint(x: cx - d, y: cy - d))
+                    cross.addLine(to: CGPoint(x: cx + d, y: cy + d))
+                    cross.move(to: CGPoint(x: cx + d, y: cy - d))
+                    cross.addLine(to: CGPoint(x: cx - d, y: cy + d))
+                    context.stroke(cross, with: .color(.red.opacity(0.85)), lineWidth: 2)
+                } else if viewModel.showMoveNumbers,
+                          let num = viewModel.game.moveNumberGrid[viewModel.game.board.index(for: pt)] {
+                    let numColor: Color = color == .black ? .white.opacity(0.92) : .black.opacity(0.85)
+                    let fontSize = max(8, cellSize * 0.34)
+                    let text = Text("\(num)").font(.system(size: fontSize, weight: .semibold, design: .rounded)).foregroundColor(numColor)
+                    context.draw(text, at: CGPoint(x: cx, y: cy))
+                } else if lastPt == pt {
+                    let ringRadius = radius * 0.36
+                    let ringRect = CGRect(x: cx - ringRadius, y: cy - ringRadius, width: ringRadius * 2, height: ringRadius * 2)
+                    let ringColor: Color = color == .black ? Color.white.opacity(0.88) : Color.red.opacity(0.82)
+                    context.stroke(Path(ellipseIn: ringRect), with: .color(ringColor), lineWidth: 2)
+                }
+            }
+        }
+    }
+
+    private func drawHoverPreview(in context: inout GraphicsContext, margin: CGFloat, cellSize: CGFloat) {
+        guard viewModel.isHumanTurn, let pt = hoveredPoint, viewModel.game.board[pt] == nil else {
+            return
+        }
+        let cx = margin + CGFloat(pt.x) * cellSize
+        let cy = margin + CGFloat(pt.y) * cellSize
+        let radius = cellSize * 0.45
+        let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
+
+        if viewModel.game.board.isLegalMove(at: pt, color: viewModel.humanColor) {
+            let previewColor: Color = viewModel.humanColor == .black
+                ? .black.opacity(0.38)
+                : .white.opacity(0.55)
+            context.fill(Path(ellipseIn: rect), with: .color(previewColor))
+            if viewModel.humanColor == .white {
+                context.stroke(Path(ellipseIn: rect), with: .color(.black.opacity(0.25)), lineWidth: 0.8)
+            }
+        } else {
+            let d = radius * 0.38
+            var xPath = Path()
+            xPath.move(to: CGPoint(x: cx - d, y: cy - d))
+            xPath.addLine(to: CGPoint(x: cx + d, y: cy + d))
+            xPath.move(to: CGPoint(x: cx + d, y: cy - d))
+            xPath.addLine(to: CGPoint(x: cx - d, y: cy + d))
+            context.stroke(xPath, with: .color(.red.opacity(0.7)), lineWidth: 2)
+        }
+    }
+}

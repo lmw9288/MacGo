@@ -1,0 +1,333 @@
+import Foundation
+
+public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
+    public let difficulty: AIDifficulty
+    public var name: String { "内置 AI (\(difficulty.rawValue))" }
+
+    public init(difficulty: AIDifficulty = .intermediate) {
+        self.difficulty = difficulty
+    }
+
+    public func generateMove(for game: GoGame, color: StoneColor) async throws -> Move {
+        let board = game.board
+        let komi = game.komi
+        let lastPoint = game.lastMovePoint
+        let moveCount = game.history.count
+        let consecutivePasses = game.consecutivePasses
+
+        return await Task.detached(priority: .userInitiated) { [difficulty] in
+            if Task.isCancelled { return .pass }
+
+            // If opponent just passed and we are ahead in Chinese score with no obvious urgent captures, pass too
+            if consecutivePasses == 1 && moveCount > board.size * 2 {
+                let score = board.chineseScore(komi: komi)
+                let margin = color == .black ? (score.blackTotal - score.whiteTotal) : (score.whiteTotal - score.blackTotal)
+                if margin > 2.5 {
+                    return .pass
+                }
+            }
+
+            let candidates = Self.selectCandidates(
+                board: board,
+                color: color,
+                lastPoint: lastPoint,
+                moveCount: moveCount,
+                limit: board.size == 19 ? 28 : 36
+            )
+
+            if candidates.isEmpty {
+                return .pass
+            }
+
+            if candidates.count == 1 && moveCount > board.size * board.size / 2 {
+                return .play(candidates[0].point)
+            }
+
+            // Immediate tactical check for beginner/all: if a move captures >= 2 stones or saves a 1-liberty group of >= 2 stones, boost prior
+            let root = MCTSNode(
+                board: board,
+                turn: color,
+                move: nil,
+                prior: 0,
+                untriedMoves: candidates
+            )
+
+            let start = Date()
+            let maxSims = difficulty.maxSimulations
+            let budget = difficulty.timeBudgetSeconds
+            let rolloutDepth = difficulty.rolloutDepth
+
+            var sims = 0
+            while sims < maxSims {
+                if sims & 15 == 0 {
+                    if Task.isCancelled { break }
+                    if Date().timeIntervalSince(start) >= budget { break }
+                }
+
+                // 1. Selection
+                var node = root
+                while node.untriedMoves.isEmpty && !node.children.isEmpty {
+                    node = node.selectChild(exploration: 1.15)
+                }
+
+                // 2. Expansion
+                if let nextCandidate = node.popUntriedMove() {
+                    var nextBoard = node.board
+                    _ = try? nextBoard.play(at: nextCandidate.point, color: node.turn)
+                    let nextTurn = node.turn.opposite
+                    let childCandidates = Self.selectCandidates(
+                        board: nextBoard,
+                        color: nextTurn,
+                        lastPoint: nextCandidate.point,
+                        moveCount: moveCount + node.depth + 1,
+                        limit: board.size == 19 ? 16 : 22
+                    )
+                    let child = MCTSNode(
+                        board: nextBoard,
+                        turn: nextTurn,
+                        move: nextCandidate.point,
+                        prior: nextCandidate.prior,
+                        parent: node,
+                        untriedMoves: childCandidates,
+                        depth: node.depth + 1
+                    )
+                    node.children.append(child)
+                    node = child
+                }
+
+                // 3. Simulation (Rollout)
+                let winner = Self.rollout(
+                    from: node.board,
+                    turn: node.turn,
+                    komi: komi,
+                    maxSteps: rolloutDepth
+                )
+
+                // 4. Backpropagation
+                var current: MCTSNode? = node
+                while let curr = current {
+                    curr.visits += 1
+                    // Reward from perspective of parent's turn (the player who made curr.move)
+                    if let parentTurn = curr.parent?.turn {
+                        if winner == parentTurn {
+                            curr.wins += 1.0
+                        }
+                    } else if winner == color {
+                        curr.wins += 1.0
+                    }
+                    current = curr.parent
+                }
+
+                sims += 1
+            }
+
+            guard let best = root.children.max(by: { $0.visits < $1.visits }),
+                  let bestMove = best.move else {
+                return .play(candidates[0].point)
+            }
+            return .play(bestMove)
+        }.value
+    }
+
+    // MARK: - Heuristic Candidate Selection
+
+    private static func selectCandidates(
+        board: GoBoard,
+        color: StoneColor,
+        lastPoint: BoardPoint?,
+        moveCount: Int,
+        limit: Int
+    ) -> [(point: BoardPoint, prior: Double)] {
+        let size = board.size
+        let total = size * size
+        var scored: [(point: BoardPoint, score: Double)] = []
+        scored.reserveCapacity(total / 2)
+
+        let opp = color.opposite
+        let isOpening = moveCount < (size == 19 ? 16 : 8)
+
+        for idx in 0..<total where board.grid[idx] == nil {
+            let p = board.point(for: idx)
+            guard board.isLegalMove(at: p, color: color) else { continue }
+            if board.isTrueEye(at: p, for: color) { continue }
+
+            var score = Double.random(in: 0...0.35)
+
+            // Check capture / atari / self-atari
+            var test = board
+            if let captured = try? test.play(at: p, color: color) {
+                if captured > 0 {
+                    score += 8.0 + Double(captured) * 4.5
+                }
+                let (selfGroup, selfLibs) = test.groupAndLiberties(at: idx)
+                if selfLibs.count == 1 {
+                    // Self-atari penalty unless capturing
+                    if captured == 0 {
+                        score -= 6.0 + Double(selfGroup.count) * 1.5
+                    }
+                } else if selfLibs.count == 2 {
+                    score += 0.8
+                }
+            }
+
+            // Check if adjacent to a friendly group in atari (1 liberty) -> save it!
+            for nb in board.neighbors(of: idx) {
+                if board.grid[nb] == color {
+                    let (grp, libs) = board.groupAndLiberties(at: nb)
+                    if libs.count == 1 {
+                        score += 6.5 + Double(grp.count) * 2.5
+                    } else if libs.count == 2 {
+                        score += 1.2
+                    }
+                } else if board.grid[nb] == opp {
+                    let (grp, libs) = board.groupAndLiberties(at: nb)
+                    if libs.count == 2 {
+                        // Put opponent in atari
+                        score += 3.0 + Double(grp.count) * 1.0
+                    }
+                }
+            }
+
+            // Local proximity to last move
+            if let last = lastPoint {
+                let dist = abs(p.x - last.x) + abs(p.y - last.y)
+                if dist <= 2 { score += 2.6 }
+                else if dist <= 4 { score += 1.3 }
+            }
+
+            // Opening: favor 3rd/4th line and star points, avoid 1st line
+            let edgeDist = min(p.x, p.y, size - 1 - p.x, size - 1 - p.y)
+            if edgeDist == 0 {
+                score -= isOpening ? 5.0 : 1.8
+            } else if edgeDist == 1 {
+                score -= isOpening ? 2.2 : 0.4
+            } else if edgeDist == 2 || edgeDist == 3 {
+                score += isOpening ? 3.0 : 0.8
+            }
+
+            if isOpening, let boardSize = BoardSize(rawValue: size), boardSize.starPoints.contains(p) {
+                score += 2.8
+            }
+
+            scored.append((p, score))
+        }
+
+        scored.sort { $0.score > $1.score }
+        let limited = scored.count > limit ? Array(scored.prefix(limit)) : scored
+        let maxScore = max(limited.first?.score ?? 1.0, 1.0)
+        return limited.map { (point: $0.point, prior: max(0.05, $0.score / maxScore)) }
+    }
+
+    // MARK: - Fast Heuristic Rollout
+
+    private static func rollout(
+        from initialBoard: GoBoard,
+        turn initialTurn: StoneColor,
+        komi: Double,
+        maxSteps: Int
+    ) -> StoneColor {
+        var board = initialBoard
+        var turn = initialTurn
+        let total = board.size * board.size
+        var consecutivePasses = 0
+
+        for _ in 0..<maxSteps {
+            var chosen: BoardPoint?
+
+            // Sample up to 16 random empty intersections to find a good non-eye legal move
+            let startOffset = Int.random(in: 0..<total)
+            var fallback: BoardPoint?
+
+            for k in 0..<min(total, 24) {
+                let idx = (startOffset + k * 7) % total
+                if board.grid[idx] != nil { continue }
+                let p = board.point(for: idx)
+                if !board.isLegalMove(at: p, color: turn) { continue }
+                if board.isTrueEye(at: p, for: turn) { continue }
+
+                if fallback == nil { fallback = p }
+
+                // Prefer tactical captures or neighbor of opponent stones
+                var isCapture = false
+                for nb in board.neighbors(of: idx) where board.grid[nb] == turn.opposite {
+                    if board.groupAndLiberties(at: nb).liberties.count == 1 {
+                        isCapture = true
+                        break
+                    }
+                }
+                if isCapture {
+                    chosen = p
+                    break
+                }
+            }
+
+            let movePoint = chosen ?? fallback
+            if let p = movePoint {
+                _ = try? board.play(at: p, color: turn)
+                consecutivePasses = 0
+            } else {
+                board.clearKo()
+                consecutivePasses += 1
+                if consecutivePasses >= 2 { break }
+            }
+            turn = turn.opposite
+        }
+
+        return board.chineseScore(komi: komi).winner
+    }
+}
+
+private final class MCTSNode {
+    let board: GoBoard
+    let turn: StoneColor
+    let move: BoardPoint?
+    let prior: Double
+    weak var parent: MCTSNode?
+    var children: [MCTSNode] = []
+    var untriedMoves: [(point: BoardPoint, prior: Double)]
+    let depth: Int
+    var visits: Int = 0
+    var wins: Double = 0.0
+
+    init(
+        board: GoBoard,
+        turn: StoneColor,
+        move: BoardPoint?,
+        prior: Double,
+        parent: MCTSNode? = nil,
+        untriedMoves: [(point: BoardPoint, prior: Double)],
+        depth: Int = 0
+    ) {
+        self.board = board
+        self.turn = turn
+        self.move = move
+        self.prior = prior
+        self.parent = parent
+        self.untriedMoves = untriedMoves
+        self.depth = depth
+    }
+
+    func popUntriedMove() -> (point: BoardPoint, prior: Double)? {
+        guard !untriedMoves.isEmpty else { return nil }
+        return untriedMoves.removeFirst()
+    }
+
+    func selectChild(exploration: Double) -> MCTSNode {
+        let sqrtParent = sqrt(Double(max(visits, 1)))
+        var bestChild = children[0]
+        var bestValue = -Double.infinity
+
+        for child in children {
+            let v = Double(child.visits)
+            if v == 0 { return child }
+            let q = child.wins / v
+            let puct = exploration * child.prior * (sqrtParent / (1.0 + v))
+            let score = q + puct
+            if score > bestValue {
+                bestValue = score
+                bestChild = child
+            }
+        }
+        return bestChild
+    }
+}

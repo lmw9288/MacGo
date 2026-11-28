@@ -1,0 +1,57 @@
+import AVFoundation
+import Foundation
+
+@MainActor
+final class SoundEffectPlayer {
+    static let shared = SoundEffectPlayer()
+
+    private let engine = AVAudioEngine()
+    private let playerNode = AVAudioPlayerNode()
+    private let format: AVAudioFormat
+    private var clackBuffer: AVAudioPCMBuffer?
+    private var isStarted = false
+
+    private init() {
+        let sampleRate: Double = 44100
+        self.format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
+        self.clackBuffer = Self.makeWoodClackBuffer(format: format)
+        engine.attach(playerNode)
+        engine.connect(playerNode, to: engine.mainMixerNode, format: format)
+    }
+
+    func playStoneSound() {
+        guard let buffer = clackBuffer else { return }
+        if !isStarted {
+            do {
+                try engine.start()
+                isStarted = true
+            } catch {
+                return
+            }
+        }
+        playerNode.stop()
+        playerNode.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+        playerNode.play()
+    }
+
+    private static func makeWoodClackBuffer(format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let sampleRate = format.sampleRate
+        let duration = 0.065
+        let frameCount = AVAudioFrameCount(sampleRate * duration)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else {
+            return nil
+        }
+        buffer.frameLength = frameCount
+        guard let channelData = buffer.floatChannelData?[0] else { return nil }
+
+        for i in 0..<Int(frameCount) {
+            let t = Double(i) / sampleRate
+            let env = exp(-t * 95.0)
+            let body = sin(2.0 * .pi * 420.0 * t) * 0.55
+            let click = sin(2.0 * .pi * 1380.0 * t) * exp(-t * 180.0) * 0.45
+            let noise = Double.random(in: -0.15...0.15) * exp(-t * 240.0)
+            channelData[i] = Float((body + click + noise) * env * 0.65)
+        }
+        return buffer
+    }
+}

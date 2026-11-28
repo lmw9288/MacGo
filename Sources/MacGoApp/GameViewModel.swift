@@ -1,0 +1,215 @@
+import AppKit
+import Foundation
+import GoCore
+import Observation
+import UniformTypeIdentifiers
+
+@MainActor
+@Observable
+final class GameViewModel {
+    var game: GoGame
+    var humanColor: StoneColor = .black
+    var aiDifficulty: AIDifficulty = .intermediate
+
+    var useGTPEngine: Bool = false
+    var gtpExecutablePath: String = "/opt/homebrew/bin/katago"
+    var gtpArguments: String = "gtp"
+
+    var showCoordinates: Bool = true
+    var showMoveNumbers: Bool = false
+    var soundEnabled: Bool = true
+
+    var isAIThinking: Bool = false
+    var statusBanner: String?
+    var errorMessage: String?
+
+    var showNewGameSheet: Bool = false
+    var showSettingsSheet: Bool = false
+
+    private var moveGeneration: Int = 0
+    private var aiTask: Task<Void, Never>?
+
+    var aiColor: StoneColor { humanColor.opposite }
+
+    var isHumanTurn: Bool {
+        if case .playing = game.status {
+            return game.currentTurn == humanColor && !isAIThinking
+        }
+        return false
+    }
+
+    init() {
+        self.game = GoGame(boardSize: .standard, komi: 7.5)
+    }
+
+    func startNewGame(size: BoardSize, humanColor: StoneColor, difficulty: AIDifficulty) {
+        cancelAI()
+        self.humanColor = humanColor
+        self.aiDifficulty = difficulty
+        self.game = GoGame(boardSize: size, komi: 7.5)
+        self.statusBanner = nil
+        self.errorMessage = nil
+
+        if game.currentTurn == aiColor {
+            triggerAIMove()
+        }
+    }
+
+    func playHuman(at point: BoardPoint) {
+        guard isHumanTurn else { return }
+        errorMessage = nil
+        do {
+            try game.play(move: .play(point))
+            if soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
+            statusBanner = nil
+            triggerAIMoveIfNeeded()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func passTurn() {
+        guard isHumanTurn else { return }
+        errorMessage = nil
+        do {
+            try game.play(move: .pass)
+            statusBanner = "\(humanColor.displayName)虚着"
+            triggerAIMoveIfNeeded()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func resignGame() {
+        guard case .playing = game.status else { return }
+        cancelAI()
+        try? game.play(move: .resign)
+        if case .finished(_, let reason) = game.status {
+            statusBanner = reason
+        }
+    }
+
+    func undoMove() {
+        guard game.canUndo else { return }
+        cancelAI()
+        errorMessage = nil
+        // In human vs AI, undo back to the human's previous turn when possible
+        let steps = (game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
+        _ = game.undo(steps: steps)
+        statusBanner = "已悔棋"
+        if game.currentTurn == aiColor {
+            triggerAIMove()
+        }
+    }
+
+    func toggleDeadStone(at point: BoardPoint) {
+        guard case .scoring = game.status else { return }
+        game.toggleDeadStone(at: point)
+    }
+
+    func finalizeScoring() {
+        game.finalizeScoring()
+        if case .finished(_, let reason) = game.status {
+            statusBanner = reason
+        }
+    }
+
+    func resumeFromScoring() {
+        game.resumeFromScoring()
+        statusBanner = "继续对局"
+        triggerAIMoveIfNeeded()
+    }
+
+    func importSGF() {
+        let panel = NSOpenPanel()
+        panel.title = "导入 SGF 棋谱"
+        panel.allowedContentTypes = [UTType(filenameExtension: "sgf") ?? .plainText]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        do {
+            let content = try String(contentsOf: url, encoding: .utf8)
+            let loaded = try SGFParser.parse(content)
+            cancelAI()
+            self.game = loaded
+            self.errorMessage = nil
+            self.statusBanner = "已导入棋谱（共 \(loaded.history.count) 手）"
+            triggerAIMoveIfNeeded()
+        } catch {
+            self.errorMessage = error.localizedDescription
+        }
+    }
+
+    func exportSGF() {
+        let panel = NSSavePanel()
+        panel.title = "导出 SGF 棋谱"
+        panel.nameFieldStringValue = "MacGo-\(game.boardSize.rawValue)x\(game.boardSize.rawValue).sgf"
+        panel.allowedContentTypes = [UTType(filenameExtension: "sgf") ?? .plainText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let blackName = humanColor == .black ? "玩家" : currentEngine().name
+        let whiteName = humanColor == .white ? "玩家" : currentEngine().name
+        let sgf = SGFParser.export(game: game, blackName: blackName, whiteName: whiteName)
+
+        do {
+            try sgf.write(to: url, atomically: true, encoding: .utf8)
+            statusBanner = "棋谱已导出"
+        } catch {
+            errorMessage = "导出失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func currentEngine() -> any GoEngine {
+        if useGTPEngine {
+            let args = gtpArguments
+                .split(separator: " ")
+                .map(String.init)
+            return GTPEngine(executablePath: gtpExecutablePath, arguments: args)
+        }
+        return MCTSGoEngine(difficulty: aiDifficulty)
+    }
+
+    private func cancelAI() {
+        moveGeneration += 1
+        aiTask?.cancel()
+        aiTask = nil
+        isAIThinking = false
+    }
+
+    private func triggerAIMoveIfNeeded() {
+        guard case .playing = game.status, game.currentTurn == aiColor else { return }
+        triggerAIMove()
+    }
+
+    private func triggerAIMove() {
+        cancelAI()
+        let gen = moveGeneration
+        let snapshotGame = game
+        let turnColor = aiColor
+        let engine = currentEngine()
+
+        isAIThinking = true
+        aiTask = Task { [weak self] in
+            do {
+                let move = try await engine.generateMove(for: snapshotGame, color: turnColor)
+                guard let self, !Task.isCancelled, self.moveGeneration == gen else { return }
+                self.isAIThinking = false
+                try self.game.play(move: move)
+                switch move {
+                case .play:
+                    if self.soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
+                case .pass:
+                    self.statusBanner = "\(turnColor.displayName)（AI）虚着"
+                case .resign:
+                    if case .finished(_, let reason) = self.game.status {
+                        self.statusBanner = reason
+                    }
+                }
+            } catch {
+                guard let self, !Task.isCancelled, self.moveGeneration == gen else { return }
+                self.isAIThinking = false
+                self.errorMessage = "AI 思考出错：\(error.localizedDescription)"
+            }
+        }
+    }
+}

@@ -1,0 +1,63 @@
+import AppKit
+import SwiftUI
+
+@main
+struct MacGoApp: App {
+    @State private var viewModel = GameViewModel()
+
+    init() {
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    var body: some Scene {
+        WindowGroup("MacGo 围棋") {
+            HStack(spacing: 0) {
+                GoBoardView(viewModel: viewModel)
+                    .padding(18)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(nsColor: .windowBackgroundColor))
+
+                Divider()
+
+                SidebarView(viewModel: viewModel)
+            }
+            .frame(minWidth: 860, minHeight: 620)
+            .sheet(isPresented: $viewModel.showNewGameSheet) {
+                NewGameSheet(viewModel: viewModel)
+            }
+            .sheet(isPresented: $viewModel.showSettingsSheet) {
+                GTPSettingsSheet(viewModel: viewModel)
+            }
+        }
+        .defaultSize(width: 1000, height: 720)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("新建对局...") {
+                    viewModel.showNewGameSheet = true
+                }
+                .keyboardShortcut("n", modifiers: .command)
+
+                Divider()
+
+                Button("导入 SGF 棋谱...") {
+                    viewModel.importSGF()
+                }
+                .keyboardShortcut("o", modifiers: .command)
+
+                Button("导出 SGF 棋谱...") {
+                    viewModel.exportSGF()
+                }
+                .keyboardShortcut("s", modifiers: .command)
+            }
+
+            CommandGroup(after: .undoRedo) {
+                Button("悔棋") {
+                    viewModel.undoMove()
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!viewModel.game.canUndo)
+            }
+        }
+    }
+}

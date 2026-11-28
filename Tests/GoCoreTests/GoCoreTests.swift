@@ -1,0 +1,131 @@
+import XCTest
+@testable import GoCore
+
+final class GoCoreTests: XCTestCase {
+    func testCaptureAndLibertyCount() throws {
+        var board = GoBoard(size: 9)
+        try board.play(at: BoardPoint(x: 1, y: 0), color: .black)
+        try board.play(at: BoardPoint(x: 0, y: 0), color: .white)
+        XCTAssertEqual(board.libertyCount(at: BoardPoint(x: 0, y: 0)), 1)
+
+        let captured = try board.play(at: BoardPoint(x: 0, y: 1), color: .black)
+        XCTAssertEqual(captured, 1)
+        XCTAssertNil(board[BoardPoint(x: 0, y: 0)])
+        XCTAssertEqual(board.blackCaptures, 1)
+    }
+
+    func testSuicideForbiddenButCapturingMoveAllowed() throws {
+        var board = GoBoard(size: 9)
+        try board.play(at: BoardPoint(x: 1, y: 0), color: .black)
+        try board.play(at: BoardPoint(x: 0, y: 1), color: .black)
+
+        // White playing at (0,0) has 0 liberties and captures nothing -> suicide
+        XCTAssertThrowsError(try board.play(at: BoardPoint(x: 0, y: 0), color: .white)) { err in
+            XCTAssertEqual(err as? GoRuleError, .suicide)
+        }
+    }
+
+    func testKoRulePreventsImmediateRecapture() throws {
+        var board = GoBoard(size: 9)
+        // Setup standard Ko shape around (1,1) / (2,1)
+        // Black: (1,0), (0,1), (1,2)
+        // White: (2,0), (3,1), (2,2), (1,1)
+        try board.play(at: BoardPoint(x: 1, y: 0), color: .black)
+        try board.play(at: BoardPoint(x: 2, y: 0), color: .white)
+        try board.play(at: BoardPoint(x: 0, y: 1), color: .black)
+        try board.play(at: BoardPoint(x: 3, y: 1), color: .white)
+        try board.play(at: BoardPoint(x: 1, y: 2), color: .black)
+        try board.play(at: BoardPoint(x: 2, y: 2), color: .white)
+        try board.play(at: BoardPoint(x: 1, y: 1), color: .white)
+
+        // Black captures (1,1) by playing (2,1)
+        let cap = try board.play(at: BoardPoint(x: 2, y: 1), color: .black)
+        XCTAssertEqual(cap, 1)
+        XCTAssertEqual(board.koPoint, BoardPoint(x: 1, y: 1))
+
+        // White cannot immediately recapture at (1,1)
+        XCTAssertThrowsError(try board.play(at: BoardPoint(x: 1, y: 1), color: .white)) { err in
+            XCTAssertEqual(err as? GoRuleError, .koViolation)
+        }
+
+        // White plays elsewhere, then Black plays elsewhere, now White can recapture
+        try board.play(at: BoardPoint(x: 8, y: 8), color: .white)
+        try board.play(at: BoardPoint(x: 8, y: 7), color: .black)
+        let recap = try board.play(at: BoardPoint(x: 1, y: 1), color: .white)
+        XCTAssertEqual(recap, 1)
+    }
+
+    func testConsecutivePassEntersScoringAndChineseScore() throws {
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        // Black surrounds top-left corner (0,0) with (1,0) and (0,1)
+        try game.play(move: .play(BoardPoint(x: 1, y: 0)))
+        try game.play(move: .pass)
+        try game.play(move: .play(BoardPoint(x: 0, y: 1)))
+        XCTAssertEqual(game.status, .playing)
+
+        // Two consecutive passes -> scoring
+        try game.play(move: .pass)
+        try game.play(move: .pass)
+        XCTAssertEqual(game.status, .scoring)
+
+        let summary = game.currentScoreSummary()
+        // All empty intersections on board touch only black -> black gets 81, white gets 0 + 7.5 komi
+        XCTAssertEqual(summary.blackTotal, 81.0)
+        XCTAssertEqual(summary.whiteTotal, 7.5)
+        XCTAssertEqual(summary.winner, .black)
+
+        game.finalizeScoring()
+        if case .finished(let winner, _) = game.status {
+            XCTAssertEqual(winner, .black)
+        } else {
+            XCTFail("Expected finished status")
+        }
+    }
+
+    func testUndoRestoresBoardAndTurn() throws {
+        var game = GoGame(boardSize: .small)
+        try game.play(move: .play(BoardPoint(x: 4, y: 4)))
+        try game.play(move: .play(BoardPoint(x: 2, y: 2)))
+        XCTAssertEqual(game.history.count, 2)
+        XCTAssertEqual(game.currentTurn, .black)
+
+        XCTAssertTrue(game.undo(steps: 2))
+        XCTAssertEqual(game.history.count, 0)
+        XCTAssertEqual(game.currentTurn, .black)
+        XCTAssertNil(game.board[BoardPoint(x: 4, y: 4)])
+    }
+
+    func testSGFRoundTrip() throws {
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        try game.play(move: .play(BoardPoint(x: 4, y: 4)))
+        try game.play(move: .play(BoardPoint(x: 2, y: 2)))
+        try game.play(move: .pass)
+
+        let sgf = SGFParser.export(game: game, blackName: "玩家", whiteName: "AI")
+        let parsed = try SGFParser.parse(sgf)
+
+        XCTAssertEqual(parsed.boardSize, .small)
+        XCTAssertEqual(parsed.history.count, 3)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 4, y: 4)], .black)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 2, y: 2)], .white)
+        XCTAssertEqual(parsed.history[2].move, .pass)
+    }
+
+    func testMCTSGeneratesLegalMoveAndCapturesAtari() async throws {
+        var game = GoGame(boardSize: .small)
+        // Put white stone at (0,0) in atari by black at (1,0); black to play (0,1) captures!
+        try game.play(move: .play(BoardPoint(x: 1, y: 0))) // B
+        try game.play(move: .play(BoardPoint(x: 0, y: 0))) // W
+
+        let engine = MCTSGoEngine(difficulty: .beginner)
+        let move = try await engine.generateMove(for: game, color: .black)
+
+        switch move {
+        case .play(let p):
+            XCTAssertTrue(game.board.isLegalMove(at: p, color: .black))
+            XCTAssertEqual(p, BoardPoint(x: 0, y: 1))
+        case .pass, .resign:
+            XCTFail("Expected AI to play a capturing move")
+        }
+    }
+}
