@@ -1,8 +1,15 @@
 import AppKit
 import SwiftUI
 
+final class MacGoAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+}
+
 @main
 struct MacGoApp: App {
+    @NSApplicationDelegateAdaptor(MacGoAppDelegate.self) private var appDelegate
     @State private var viewModel = GameViewModel()
 
     init() {
