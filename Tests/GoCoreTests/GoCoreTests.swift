@@ -221,4 +221,17 @@ final class GoCoreTests: XCTestCase {
         XCTAssertTrue(atari.contains(BoardPoint(x: 0, y: 0)))
         XCTAssertFalse(atari.contains(BoardPoint(x: 1, y: 0)))
     }
+
+    func testOpeningBookSuggestsStarPointAndThreeThreeBlock() throws {
+        var board = GoBoard(size: 19)
+        let emptyBonuses = OpeningBook.josekiBonuses(board: board, color: .black, moveCount: 0)
+        XCTAssertGreaterThan(emptyBonuses[BoardPoint(x: 3, y: 3)] ?? 0, 4.0)
+
+        // Black at star point (3,3), White invades 3-3 at (2,2) -> Black should strongly favor blocking at (3,2) or (2,3)
+        try board.play(at: BoardPoint(x: 3, y: 3), color: .black)
+        try board.play(at: BoardPoint(x: 2, y: 2), color: .white)
+        let blockBonuses = OpeningBook.josekiBonuses(board: board, color: .black, moveCount: 2)
+        XCTAssertGreaterThan(blockBonuses[BoardPoint(x: 3, y: 2)] ?? 0, 6.0)
+        XCTAssertGreaterThan(blockBonuses[BoardPoint(x: 2, y: 3)] ?? 0, 6.0)
+    }
 }

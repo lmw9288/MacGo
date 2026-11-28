@@ -303,6 +303,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
         let opp = color.opposite
         let isOpening = moveCount < (size == 19 ? 16 : 8)
+        let joseki = OpeningBook.josekiBonuses(board: board, color: color, moveCount: moveCount)
 
         for idx in 0..<total where board.grid[idx] == nil {
             let p = board.point(for: idx)
@@ -313,7 +314,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             var test = board
             guard let captured = try? test.play(at: p, color: color) else { continue }
 
-            var score = Double.random(in: 0...0.35)
+            var score = Double.random(in: 0...0.35) + (joseki[p] ?? 0.0)
             let capturedCount = captured
             if captured > 0 {
                 score += 9.0 + Double(captured) * 5.0
