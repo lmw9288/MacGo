@@ -28,6 +28,8 @@ if [ ! -w "$INSTALL_DIR" ]; then
 fi
 
 TARGET_APP="$INSTALL_DIR/MacGo.app"
+pkill -x MacGoApp >/dev/null 2>&1 || true
+sleep 0.3
 rm -rf "$TARGET_APP"
 cp -R "$APP_DIR" "$TARGET_APP"
 echo "Installed: $TARGET_APP"
