@@ -46,26 +46,92 @@ public struct GoBoard: Equatable, Sendable {
 
     public func groupAndLiberties(at startIndex: Int) -> (stones: [Int], liberties: Set<Int>) {
         guard let color = grid[startIndex] else { return ([], []) }
-        var visited = Set<Int>()
+        let total = size * size
+        var visited = Array(repeating: false, count: total)
+        var libSeen = Array(repeating: false, count: total)
         var stones: [Int] = []
+        stones.reserveCapacity(16)
         var liberties = Set<Int>()
         var stack: [Int] = [startIndex]
-        visited.insert(startIndex)
+        stack.reserveCapacity(16)
+        visited[startIndex] = true
 
         while let current = stack.popLast() {
             stones.append(current)
-            for nb in neighbors(of: current) {
+            let x = current % size
+            let y = current / size
+
+            if x > 0 {
+                let nb = current - 1
                 if let nbColor = grid[nb] {
-                    if nbColor == color && !visited.contains(nb) {
-                        visited.insert(nb)
-                        stack.append(nb)
-                    }
-                } else {
-                    liberties.insert(nb)
+                    if nbColor == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                } else if !libSeen[nb] {
+                    libSeen[nb] = true; liberties.insert(nb)
+                }
+            }
+            if x + 1 < size {
+                let nb = current + 1
+                if let nbColor = grid[nb] {
+                    if nbColor == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                } else if !libSeen[nb] {
+                    libSeen[nb] = true; liberties.insert(nb)
+                }
+            }
+            if y > 0 {
+                let nb = current - size
+                if let nbColor = grid[nb] {
+                    if nbColor == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                } else if !libSeen[nb] {
+                    libSeen[nb] = true; liberties.insert(nb)
+                }
+            }
+            if y + 1 < size {
+                let nb = current + size
+                if let nbColor = grid[nb] {
+                    if nbColor == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                } else if !libSeen[nb] {
+                    libSeen[nb] = true; liberties.insert(nb)
                 }
             }
         }
         return (stones, liberties)
+    }
+
+    /// Fast boolean liberty check without allocating a Set.
+    @inline(__always)
+    public func hasAnyLiberty(at startIndex: Int) -> Bool {
+        guard let color = grid[startIndex] else { return false }
+        let total = size * size
+        var visited = Array(repeating: false, count: total)
+        var stack: [Int] = [startIndex]
+        stack.reserveCapacity(16)
+        visited[startIndex] = true
+
+        while let current = stack.popLast() {
+            let x = current % size
+            let y = current / size
+            if x > 0 {
+                let nb = current - 1
+                if grid[nb] == nil { return true }
+                if grid[nb] == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+            }
+            if x + 1 < size {
+                let nb = current + 1
+                if grid[nb] == nil { return true }
+                if grid[nb] == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+            }
+            if y > 0 {
+                let nb = current - size
+                if grid[nb] == nil { return true }
+                if grid[nb] == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+            }
+            if y + 1 < size {
+                let nb = current + size
+                if grid[nb] == nil { return true }
+                if grid[nb] == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+            }
+        }
+        return false
     }
 
     public func libertyCount(at point: BoardPoint) -> Int {
@@ -89,16 +155,14 @@ public struct GoBoard: Equatable, Sendable {
         let opp = color.opposite
         var capturedAny = false
         for nb in testBoard.neighbors(of: idx) where testBoard.grid[nb] == opp {
-            let (_, libs) = testBoard.groupAndLiberties(at: nb)
-            if libs.isEmpty {
+            if !testBoard.hasAnyLiberty(at: nb) {
                 capturedAny = true
                 break
             }
         }
 
         if !capturedAny {
-            let (_, selfLibs) = testBoard.groupAndLiberties(at: idx)
-            if selfLibs.isEmpty {
+            if !testBoard.hasAnyLiberty(at: idx) {
                 return .suicide
             }
         }

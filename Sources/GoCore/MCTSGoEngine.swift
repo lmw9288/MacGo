@@ -27,7 +27,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 }
             }
 
-            let searchResult = Self.runSearch(
+            let searchResult = await Self.runParallelSearch(
                 board: board,
                 color: color,
                 komi: komi,
@@ -38,8 +38,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 rolloutDepth: difficulty.rolloutDepth
             )
 
-            guard let best = searchResult.rankedChildren.first,
-                  let bestMove = best.move else {
+            guard let best = searchResult.rankedStats.first else {
                 if let fallback = searchResult.fallbackPoint {
                     return .play(fallback)
                 }
@@ -61,7 +60,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 }
             }
 
-            return .play(bestMove)
+            return .play(best.point)
         }.value
     }
 
@@ -71,34 +70,114 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         let lastPoint = game.lastMovePoint
         let moveCount = game.history.count
 
-        return await Task.detached(priority: .userInitiated) {
-            if Task.isCancelled { return [] }
-            let searchResult = Self.runSearch(
+        if Task.isCancelled { return [] }
+        let searchResult = await Self.runParallelSearch(
+            board: board,
+            color: color,
+            komi: komi,
+            lastPoint: lastPoint,
+            moveCount: moveCount,
+            maxSims: 2200,
+            budget: 0.45,
+            rolloutDepth: board.size == 19 ? 48 : 40
+        )
+
+        var suggestions: [MoveSuggestion] = []
+        for (idx, stat) in searchResult.rankedStats.prefix(count).enumerated() {
+            let wr = stat.visits > 0 ? (stat.wins / Double(stat.visits)) : 0.5
+            suggestions.append(
+                MoveSuggestion(
+                    rank: idx + 1,
+                    point: stat.point,
+                    winRate: max(0.01, min(0.99, wr)),
+                    visits: stat.visits
+                )
+            )
+        }
+        return suggestions
+    }
+
+    private struct RootMoveStat: Sendable {
+        let point: BoardPoint
+        var visits: Int
+        var wins: Double
+    }
+
+    private static func runParallelSearch(
+        board: GoBoard,
+        color: StoneColor,
+        komi: Double,
+        lastPoint: BoardPoint?,
+        moveCount: Int,
+        maxSims: Int,
+        budget: TimeInterval,
+        rolloutDepth: Int
+    ) async -> (rankedStats: [RootMoveStat], fallbackPoint: BoardPoint?) {
+        let workerCount = maxSims >= 400 ? 4 : 1
+        let simsPerWorker = max(1, maxSims / workerCount)
+
+        if workerCount == 1 {
+            let single = runSearch(
                 board: board,
                 color: color,
                 komi: komi,
                 lastPoint: lastPoint,
                 moveCount: moveCount,
-                maxSims: 2200,
-                budget: 1.15,
-                rolloutDepth: board.size == 19 ? 52 : 44
+                maxSims: maxSims,
+                budget: budget,
+                rolloutDepth: rolloutDepth
             )
+            return (
+                single.rankedChildren.compactMap {
+                    guard let pt = $0.move else { return nil }
+                    return RootMoveStat(point: pt, visits: $0.visits, wins: $0.wins)
+                },
+                single.fallbackPoint
+            )
+        }
 
-            var suggestions: [MoveSuggestion] = []
-            for (idx, child) in searchResult.rankedChildren.prefix(count).enumerated() {
-                guard let pt = child.move else { continue }
-                let wr = child.visits > 0 ? (child.wins / Double(child.visits)) : 0.5
-                suggestions.append(
-                    MoveSuggestion(
-                        rank: idx + 1,
-                        point: pt,
-                        winRate: max(0.01, min(0.99, wr)),
-                        visits: child.visits
+        let results = await withTaskGroup(of: ([RootMoveStat], BoardPoint?).self) { group in
+            for _ in 0..<workerCount {
+                group.addTask(priority: .userInitiated) {
+                    let single = runSearch(
+                        board: board,
+                        color: color,
+                        komi: komi,
+                        lastPoint: lastPoint,
+                        moveCount: moveCount,
+                        maxSims: simsPerWorker,
+                        budget: budget,
+                        rolloutDepth: rolloutDepth
                     )
-                )
+                    let stats = single.rankedChildren.compactMap { node -> RootMoveStat? in
+                        guard let pt = node.move else { return nil }
+                        return RootMoveStat(point: pt, visits: node.visits, wins: node.wins)
+                    }
+                    return (stats, single.fallbackPoint)
+                }
             }
-            return suggestions
-        }.value
+
+            var merged: [BoardPoint: RootMoveStat] = [:]
+            var fallback: BoardPoint?
+            for await (stats, fb) in group {
+                if fallback == nil { fallback = fb }
+                for s in stats {
+                    if var existing = merged[s.point] {
+                        existing.visits += s.visits
+                        existing.wins += s.wins
+                        merged[s.point] = existing
+                    } else {
+                        merged[s.point] = s
+                    }
+                }
+            }
+            let ranked = merged.values.sorted {
+                if $0.visits == $1.visits { return $0.wins > $1.wins }
+                return $0.visits > $1.visits
+            }
+            return (ranked, fallback)
+        }
+        return results
     }
 
     private static func runSearch(
@@ -227,28 +306,25 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
         for idx in 0..<total where board.grid[idx] == nil {
             let p = board.point(for: idx)
-            guard board.isLegalMove(at: p, color: color) else { continue }
+            if board.koPoint == p { continue }
             if board.isTrueEye(at: p, for: color) { continue }
 
-            var score = Double.random(in: 0...0.35)
-
-            // Check capture / atari / self-atari
+            // Try playing directly instead of calling isLegalMove + play (cuts board copies in half)
             var test = board
-            var capturedCount = 0
-            var resultingLibs = 0
-            if let captured = try? test.play(at: p, color: color) {
-                capturedCount = captured
-                if captured > 0 {
-                    score += 9.0 + Double(captured) * 5.0
-                }
-                let (selfGroup, selfLibs) = test.groupAndLiberties(at: idx)
-                resultingLibs = selfLibs.count
-                if selfLibs.count == 1 && captured == 0 {
-                    // Self-atari or failed escape that still has 1 liberty -> heavily penalize!
-                    score -= 12.0 + Double(selfGroup.count) * 2.5
-                } else if selfLibs.count == 2 {
-                    score += 0.8
-                }
+            guard let captured = try? test.play(at: p, color: color) else { continue }
+
+            var score = Double.random(in: 0...0.35)
+            let capturedCount = captured
+            if captured > 0 {
+                score += 9.0 + Double(captured) * 5.0
+            }
+            let (selfGroup, selfLibs) = test.groupAndLiberties(at: idx)
+            let resultingLibs = selfLibs.count
+            if resultingLibs == 1 && captured == 0 {
+                // Self-atari or failed escape that still has 1 liberty -> heavily penalize!
+                score -= 12.0 + Double(selfGroup.count) * 2.5
+            } else if resultingLibs == 2 {
+                score += 0.8
             }
 
             // Check if adjacent to a friendly group in atari (1 liberty) -> only reward if escape actually gains >= 2 liberties!
@@ -313,40 +389,22 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         var consecutivePasses = 0
 
         for _ in 0..<maxSteps {
-            var chosen: BoardPoint?
-
-            // Sample up to 16 random empty intersections to find a good non-eye legal move
+            var played = false
             let startOffset = Int.random(in: 0..<total)
-            var fallback: BoardPoint?
 
-            for k in 0..<min(total, 24) {
+            for k in 0..<min(total, 20) {
                 let idx = (startOffset + k * 7) % total
                 if board.grid[idx] != nil { continue }
                 let p = board.point(for: idx)
-                if !board.isLegalMove(at: p, color: turn) { continue }
-                if board.isTrueEye(at: p, for: turn) { continue }
-
-                if fallback == nil { fallback = p }
-
-                // Prefer tactical captures or neighbor of opponent stones
-                var isCapture = false
-                for nb in board.neighbors(of: idx) where board.grid[nb] == turn.opposite {
-                    if board.groupAndLiberties(at: nb).liberties.count == 1 {
-                        isCapture = true
-                        break
-                    }
-                }
-                if isCapture {
-                    chosen = p
+                if board.koPoint == p || board.isTrueEye(at: p, for: turn) { continue }
+                if (try? board.play(at: p, color: turn)) != nil {
+                    played = true
+                    consecutivePasses = 0
                     break
                 }
             }
 
-            let movePoint = chosen ?? fallback
-            if let p = movePoint {
-                _ = try? board.play(at: p, color: turn)
-                consecutivePasses = 0
-            } else {
+            if !played {
                 board.clearKo()
                 consecutivePasses += 1
                 if consecutivePasses >= 2 { break }
