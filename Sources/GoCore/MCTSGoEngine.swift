@@ -77,9 +77,9 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             komi: komi,
             lastPoint: lastPoint,
             moveCount: moveCount,
-            maxSims: 2200,
-            budget: 0.45,
-            rolloutDepth: board.size == 19 ? 48 : 40
+            maxSims: 4800,
+            budget: 0.40,
+            rolloutDepth: board.size == 19 ? 54 : 44
         )
 
         var suggestions: [MoveSuggestion] = []
@@ -195,7 +195,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             color: color,
             lastPoint: lastPoint,
             moveCount: moveCount,
-            limit: board.size == 19 ? 28 : 36
+            limit: board.size == 9 ? 22 : 20
         )
 
         if candidates.isEmpty {
@@ -375,7 +375,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         return limited.map { (point: $0.point, prior: max(0.05, $0.score / maxScore)) }
     }
 
-    // MARK: - Fast Heuristic Rollout
+    // MARK: - Fast Tactical Rollout
 
     private static func rollout(
         from initialBoard: GoBoard,
@@ -387,24 +387,46 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         var turn = initialTurn
         let total = board.size * board.size
         var consecutivePasses = 0
+        var lastIdx: Int?
 
         for _ in 0..<maxSteps {
             var played = false
-            let startOffset = Int.random(in: 0..<total)
 
-            for k in 0..<min(total, 20) {
-                let idx = (startOffset + k * 7) % total
-                if board.grid[idx] != nil { continue }
-                let p = board.point(for: idx)
-                if board.koPoint == p || board.isTrueEye(at: p, for: turn) { continue }
-                if (try? board.play(at: p, color: turn)) != nil {
-                    played = true
-                    consecutivePasses = 0
-                    break
+            // O(1) local tactical response: if previous move put a friendly group in atari, save or counter-capture
+            if let prev = lastIdx {
+                for nb in board.neighbors(of: prev) where board.grid[nb] == turn {
+                    let (_, libs) = board.groupAndLiberties(at: nb)
+                    if libs.count == 1, let libIdx = libs.first {
+                        let libPt = board.point(for: libIdx)
+                        if !board.isTrueEye(at: libPt, for: turn),
+                           (try? board.play(at: libPt, color: turn)) != nil {
+                            lastIdx = libIdx
+                            played = true
+                            consecutivePasses = 0
+                            break
+                        }
+                    }
                 }
             }
 
             if !played {
+                let startOffset = Int.random(in: 0..<total)
+                for k in 0..<min(total, 20) {
+                    let idx = (startOffset + k * 7) % total
+                    if board.grid[idx] != nil { continue }
+                    let p = board.point(for: idx)
+                    if board.koPoint == p || board.isTrueEye(at: p, for: turn) { continue }
+                    if (try? board.play(at: p, color: turn)) != nil {
+                        lastIdx = idx
+                        played = true
+                        consecutivePasses = 0
+                        break
+                    }
+                }
+            }
+
+            if !played {
+                lastIdx = nil
                 board.clearKo()
                 consecutivePasses += 1
                 if consecutivePasses >= 2 { break }
