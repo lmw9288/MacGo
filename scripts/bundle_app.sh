@@ -15,4 +15,16 @@ cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/MacGoApp"
 chmod +x "$APP_DIR/Contents/MacOS/MacGoApp"
 cp "$ROOT_DIR/Resources/Info.plist" "$APP_DIR/Contents/Info.plist"
 
+codesign --force --deep --sign - "$APP_DIR"
 echo "Bundled: $APP_DIR"
+
+INSTALL_DIR="/Applications"
+if [ ! -w "$INSTALL_DIR" ]; then
+    INSTALL_DIR="$HOME/Applications"
+    mkdir -p "$INSTALL_DIR"
+fi
+
+TARGET_APP="$INSTALL_DIR/MacGo.app"
+rm -rf "$TARGET_APP"
+cp -R "$APP_DIR" "$TARGET_APP"
+echo "Installed: $TARGET_APP"
