@@ -37,13 +37,49 @@ final class GameViewModel {
     var showNewGameSheet: Bool = false
     var showSettingsSheet: Bool = false
 
+    /// `nil` means viewing live board; `0...game.history.count` means reviewing that move index.
+    var reviewMoveIndex: Int?
+
     private var moveGeneration: Int = 0
     private var aiTask: Task<Void, Never>?
     private var evalTask: Task<Void, Never>?
 
     var aiColor: StoneColor { humanColor.opposite }
 
+    var isReviewing: Bool {
+        guard let idx = reviewMoveIndex else { return false }
+        return idx < game.history.count
+    }
+
+    var displayedMoveIndex: Int {
+        min(reviewMoveIndex ?? game.history.count, game.history.count)
+    }
+
+    var displayedSnapshot: GoGameSnapshot {
+        game.snapshot(atMoveIndex: displayedMoveIndex) ?? GoGameSnapshot(
+            board: game.board,
+            currentTurn: game.currentTurn,
+            consecutivePasses: game.consecutivePasses,
+            lastMove: game.history.last?.move,
+            lastMovePoint: game.lastMovePoint,
+            moveNumberGrid: game.moveNumberGrid
+        )
+    }
+
+    var displayedBoard: GoBoard {
+        displayedSnapshot.board
+    }
+
+    var displayedLastMovePoint: BoardPoint? {
+        displayedSnapshot.lastMovePoint
+    }
+
+    var displayedMoveNumberGrid: [Int?] {
+        displayedSnapshot.moveNumberGrid
+    }
+
     var isHumanTurn: Bool {
+        guard !isReviewing else { return false }
         if case .playing = game.status {
             return game.currentTurn == humanColor && !isAIThinking
         }
@@ -56,6 +92,7 @@ final class GameViewModel {
 
     func startNewGame(size: BoardSize, humanColor: StoneColor, difficulty: AIDifficulty) {
         cancelAI()
+        self.reviewMoveIndex = nil
         self.humanColor = humanColor
         self.aiDifficulty = difficulty
         self.game = GoGame(boardSize: size, komi: 7.5)
@@ -107,11 +144,50 @@ final class GameViewModel {
     func undoMove() {
         guard game.canUndo else { return }
         cancelAI()
+        reviewMoveIndex = nil
         errorMessage = nil
         // In human vs AI, undo back to the human's previous turn when possible
         let steps = (game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
         _ = game.undo(steps: steps)
         statusBanner = "已悔棋"
+        refreshEvaluation()
+        if game.currentTurn == aiColor {
+            triggerAIMove()
+        }
+    }
+
+    // MARK: - Step-by-step Replay
+
+    func jumpToMove(_ index: Int) {
+        let clamped = max(0, min(index, game.history.count))
+        reviewMoveIndex = (clamped == game.history.count) ? nil : clamped
+        refreshEvaluation()
+    }
+
+    func stepBackward() {
+        jumpToMove(displayedMoveIndex - 1)
+    }
+
+    func stepForward() {
+        jumpToMove(displayedMoveIndex + 1)
+    }
+
+    func jumpToStart() {
+        jumpToMove(0)
+    }
+
+    func jumpToEnd() {
+        jumpToMove(game.history.count)
+    }
+
+    func resumeFromReviewedMove() {
+        guard isReviewing, let idx = reviewMoveIndex else { return }
+        let stepsToUndo = game.history.count - idx
+        guard stepsToUndo > 0 else { return }
+        cancelAI()
+        reviewMoveIndex = nil
+        _ = game.undo(steps: stepsToUndo)
+        statusBanner = "从第 \(idx) 手继续对局"
         refreshEvaluation()
         if game.currentTurn == aiColor {
             triggerAIMove()
@@ -147,6 +223,7 @@ final class GameViewModel {
             let content = try String(contentsOf: url, encoding: .utf8)
             let loaded = try SGFParser.parse(content)
             cancelAI()
+            self.reviewMoveIndex = nil
             self.game = loaded
             self.errorMessage = nil
             self.statusBanner = "已导入棋谱（共 \(loaded.history.count) 手）"
@@ -199,14 +276,19 @@ final class GameViewModel {
             currentEvaluation = nil
             return
         }
-        let boardSnapshot = game.board
+        let boardSnapshot = displayedBoard
         let komi = game.komi
         let gen = moveGeneration
+        let targetIdx = displayedMoveIndex
         evalTask = Task { [weak self] in
             let evaluation = await Task.detached(priority: .utility) {
                 boardSnapshot.estimatePosition(komi: komi, simulations: 24)
             }.value
-            guard let self, !Task.isCancelled, self.moveGeneration == gen, self.showEvaluation else { return }
+            guard let self,
+                  !Task.isCancelled,
+                  self.moveGeneration == gen,
+                  self.displayedMoveIndex == targetIdx,
+                  self.showEvaluation else { return }
             self.currentEvaluation = evaluation
         }
     }

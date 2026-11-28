@@ -57,6 +57,20 @@ struct MacGoApp: App {
                 }
                 .keyboardShortcut("z", modifiers: .command)
                 .disabled(!viewModel.game.canUndo)
+
+                Divider()
+
+                Button("复盘上一步") {
+                    viewModel.stepBackward()
+                }
+                .keyboardShortcut("[", modifiers: .command)
+                .disabled(viewModel.displayedMoveIndex == 0)
+
+                Button("复盘下一步") {
+                    viewModel.stepForward()
+                }
+                .keyboardShortcut("]", modifiers: .command)
+                .disabled(viewModel.displayedMoveIndex >= viewModel.game.history.count)
             }
         }
     }

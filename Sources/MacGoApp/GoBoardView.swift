@@ -73,7 +73,7 @@ struct GoBoardView: View {
                         guard let pt = nearestPoint(to: local, boardCount: size, margin: margin, cellSize: cellSize) else {
                             return
                         }
-                        if case .scoring = viewModel.game.status {
+                        if !viewModel.isReviewing, case .scoring = viewModel.game.status {
                             viewModel.toggleDeadStone(at: pt)
                         } else {
                             viewModel.playHuman(at: pt)
@@ -165,15 +165,17 @@ struct GoBoardView: View {
 
     private func drawStones(in context: inout GraphicsContext, boardCount: Int, margin: CGFloat, cellSize: CGFloat) {
         let radius = cellSize * 0.465
-        let lastPt = viewModel.game.lastMovePoint
+        let board = viewModel.displayedBoard
+        let lastPt = viewModel.displayedLastMovePoint
+        let moveNums = viewModel.displayedMoveNumberGrid
 
         for y in 0..<boardCount {
             for x in 0..<boardCount {
                 let pt = BoardPoint(x: x, y: y)
-                guard let color = viewModel.game.board[pt] else { continue }
+                guard let color = board[pt] else { continue }
                 let cx = margin + CGFloat(x) * cellSize
                 let cy = margin + CGFloat(y) * cellSize
-                let isDead = viewModel.game.deadStones.contains(pt)
+                let isDead = !viewModel.isReviewing && viewModel.game.deadStones.contains(pt)
 
                 let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
                 let shadowRect = rect.offsetBy(dx: cellSize * 0.04, dy: cellSize * 0.06)
@@ -222,7 +224,7 @@ struct GoBoardView: View {
                     cross.addLine(to: CGPoint(x: cx - d, y: cy + d))
                     context.stroke(cross, with: .color(.red.opacity(0.85)), lineWidth: 2)
                 } else if viewModel.showMoveNumbers,
-                          let num = viewModel.game.moveNumberGrid[viewModel.game.board.index(for: pt)] {
+                          let num = moveNums[board.index(for: pt)] {
                     let numColor: Color = color == .black ? .white.opacity(0.92) : .black.opacity(0.85)
                     let fontSize = max(8, cellSize * 0.34)
                     let text = Text("\(num)").font(.system(size: fontSize, weight: .semibold, design: .rounded)).foregroundColor(numColor)
@@ -244,7 +246,7 @@ struct GoBoardView: View {
         margin: CGFloat,
         cellSize: CGFloat
     ) {
-        let board = viewModel.game.board
+        let board = viewModel.displayedBoard
         for y in 0..<boardCount {
             for x in 0..<boardCount {
                 let pt = BoardPoint(x: x, y: y)
@@ -273,7 +275,7 @@ struct GoBoardView: View {
     }
 
     private func drawHoverPreview(in context: inout GraphicsContext, margin: CGFloat, cellSize: CGFloat) {
-        guard viewModel.isHumanTurn, let pt = hoveredPoint, viewModel.game.board[pt] == nil else {
+        guard viewModel.isHumanTurn, let pt = hoveredPoint, viewModel.displayedBoard[pt] == nil else {
             return
         }
         let cx = margin + CGFloat(pt.x) * cellSize
@@ -281,7 +283,7 @@ struct GoBoardView: View {
         let radius = cellSize * 0.45
         let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
 
-        if viewModel.game.board.isLegalMove(at: pt, color: viewModel.humanColor) {
+        if viewModel.displayedBoard.isLegalMove(at: pt, color: viewModel.humanColor) {
             let previewColor: Color = viewModel.humanColor == .black
                 ? .black.opacity(0.38)
                 : .white.opacity(0.55)

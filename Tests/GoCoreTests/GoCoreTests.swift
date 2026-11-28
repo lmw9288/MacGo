@@ -95,6 +95,28 @@ final class GoCoreTests: XCTestCase {
         XCTAssertNil(game.board[BoardPoint(x: 4, y: 4)])
     }
 
+    func testReplaySnapshotsAtEachMoveIndex() throws {
+        var game = GoGame(boardSize: .small)
+        let p1 = BoardPoint(x: 4, y: 4)
+        let p2 = BoardPoint(x: 2, y: 2)
+        try game.play(move: .play(p1))
+        try game.play(move: .play(p2))
+
+        let s0 = try XCTUnwrap(game.snapshot(atMoveIndex: 0))
+        XCTAssertNil(s0.board[p1])
+        XCTAssertEqual(s0.currentTurn, .black)
+
+        let s1 = try XCTUnwrap(game.snapshot(atMoveIndex: 1))
+        XCTAssertEqual(s1.board[p1], .black)
+        XCTAssertNil(s1.board[p2])
+        XCTAssertEqual(s1.lastMovePoint, p1)
+
+        let s2 = try XCTUnwrap(game.snapshot(atMoveIndex: 2))
+        XCTAssertEqual(s2.board[p1], .black)
+        XCTAssertEqual(s2.board[p2], .white)
+        XCTAssertEqual(s2.lastMovePoint, p2)
+    }
+
     func testSGFRoundTrip() throws {
         var game = GoGame(boardSize: .small, komi: 7.5)
         try game.play(move: .play(BoardPoint(x: 4, y: 4)))

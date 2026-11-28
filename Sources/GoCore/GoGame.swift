@@ -7,6 +7,22 @@ public struct GoGameSnapshot: Equatable, Sendable {
     public let lastMove: Move?
     public let lastMovePoint: BoardPoint?
     public let moveNumberGrid: [Int?]
+
+    public init(
+        board: GoBoard,
+        currentTurn: StoneColor,
+        consecutivePasses: Int,
+        lastMove: Move?,
+        lastMovePoint: BoardPoint?,
+        moveNumberGrid: [Int?]
+    ) {
+        self.board = board
+        self.currentTurn = currentTurn
+        self.consecutivePasses = consecutivePasses
+        self.lastMove = lastMove
+        self.lastMovePoint = lastMovePoint
+        self.moveNumberGrid = moveNumberGrid
+    }
 }
 
 public struct GoGame: Sendable {
@@ -40,6 +56,22 @@ public struct GoGame: Sendable {
 
     public var canUndo: Bool {
         !snapshots.isEmpty
+    }
+
+    /// Returns the board snapshot after `moveIndex` moves (`0` = empty board, `history.count` = current board).
+    public func snapshot(atMoveIndex moveIndex: Int) -> GoGameSnapshot? {
+        guard moveIndex >= 0, moveIndex <= history.count else { return nil }
+        if moveIndex == history.count {
+            return GoGameSnapshot(
+                board: board,
+                currentTurn: currentTurn,
+                consecutivePasses: consecutivePasses,
+                lastMove: history.last?.move,
+                lastMovePoint: lastMovePoint,
+                moveNumberGrid: moveNumberGrid
+            )
+        }
+        return snapshots[moveIndex]
     }
 
     public mutating func play(move: Move) throws {
