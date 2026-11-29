@@ -46,10 +46,14 @@ public extension GoBoard {
             }
         }
 
-        // 2. Fast mini-rollouts starting from `nextTurn` with odd step count
-        // so the side to move gets the tempo move, eliminating ply-to-ply sawtooth oscillation.
-        let sims = max(simulations, 8)
-        let rolloutSteps = size == 19 ? 41 : 29
+        // 2. Fast mini-rollouts starting from `nextTurn`.
+        // Balance stone-count parity: when White is to move, Black has +1 stone on board,
+        // so use an odd step count (White gets 1 extra move). When Black is to move, use an even step count.
+        let sims = max(simulations, 12)
+        let baseSteps = size == 19 ? 40 : 28
+        let rolloutSteps = (nextTurn == .white) ? (baseSteps + 1) : baseSteps
+        var leadSum = 0.0
+
         for _ in 0..<sims {
             var simBoard = self
             var turn: StoneColor = nextTurn
@@ -62,7 +66,7 @@ public extension GoBoard {
                     let idx = (start + k * 5) % total
                     if simBoard.grid[idx] != nil { continue }
                     let p = simBoard.point(for: idx)
-                    if simBoard.isLegalMove(at: p, color: turn) && !simBoard.isTrueEye(at: p, for: turn) {
+                    if !simBoard.isTrueEye(at: p, for: turn) && simBoard.isLegalMove(at: p, color: turn) {
                         chosen = p
                         break
                     }
@@ -78,7 +82,10 @@ public extension GoBoard {
                 turn = turn.opposite
             }
 
-            // Flood-fill final simBoard ownership
+            let simScore = simBoard.chineseScore(komi: komi)
+            leadSum += (simScore.blackTotal - simScore.whiteTotal)
+
+            // Flood-fill final simBoard ownership for visual overlay
             var visited = Array(repeating: false, count: total)
             for i in 0..<total {
                 if let c = simBoard.grid[i] {
@@ -110,38 +117,38 @@ public extension GoBoard {
             }
         }
 
-        // Blend rollout ownership (85%) + spatial influence (15%)
+        // Blend rollout ownership (85%) + spatial influence (15%) for board overlay
         var finalOwnership = Array(repeating: 0.0, count: total)
-        var blackArea = 0.0
-        var whiteArea = 0.0
+        var overlayBlack = 0.0
+        var overlayWhite = 0.0
 
         for i in 0..<total {
             if let stone = grid[i] {
                 let val = stone == .black ? 1.0 : -1.0
                 finalOwnership[i] = val
-                if stone == .black { blackArea += 1.0 } else { whiteArea += 1.0 }
+                if stone == .black { overlayBlack += 1.0 } else { overlayWhite += 1.0 }
             } else {
                 let simOwn = ownershipAccum[i] / Double(sims)
                 let infOwn = max(-1.0, min(1.0, influence[i] * 0.65))
                 let blended = max(-1.0, min(1.0, simOwn * 0.85 + infOwn * 0.15))
                 finalOwnership[i] = blended
                 if blended > 0.25 {
-                    blackArea += blended
+                    overlayBlack += blended
                 } else if blended < -0.25 {
-                    whiteArea += -blended
+                    overlayWhite += -blended
                 }
             }
         }
 
-        let whiteTotal = whiteArea + komi
-        let lead = blackArea - whiteTotal
+        // Use unbiased rollout score lead so ply-to-ply stone count alternation never causes sawtooth oscillation
+        let avgLead = leadSum / Double(sims)
         let scale = size == 19 ? 8.0 : 5.0
-        let winRate = 1.0 / (1.0 + exp(-lead / scale))
+        let winRate = 1.0 / (1.0 + exp(-avgLead / scale))
 
         return PositionEvaluation(
             ownership: finalOwnership,
-            blackEstimate: blackArea,
-            whiteEstimate: whiteTotal,
+            blackEstimate: overlayBlack,
+            whiteEstimate: overlayWhite + komi,
             komi: komi,
             blackWinRate: max(0.02, min(0.98, winRate))
         )
