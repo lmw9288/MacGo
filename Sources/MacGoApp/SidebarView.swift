@@ -454,6 +454,14 @@ struct SidebarView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+
+            Button {
+                viewModel.showAcademySheet = true
+            } label: {
+                Label("围棋教学中心（规则·定式·名局）", systemImage: "graduationcap.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
         }
     }
 }

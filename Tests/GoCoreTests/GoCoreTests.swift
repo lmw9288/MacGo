@@ -286,4 +286,17 @@ final class GoCoreTests: XCTestCase {
             }
         }
     }
+
+    func testAcademyDemosAndClassicLinksAreValid() throws {
+        XCTAssertFalse(GoAcademyLibrary.lessons.isEmpty)
+        for lesson in GoAcademyLibrary.lessons {
+            if let sgf = lesson.demoSGF {
+                let parsed = try SGFParser.parse(sgf)
+                XCTAssertGreaterThan(parsed.history.count, 0)
+            }
+            if let cid = lesson.classicGameID {
+                XCTAssertTrue(ClassicGamesLibrary.all.contains(where: { $0.id == cid }))
+            }
+        }
+    }
 }

@@ -67,6 +67,7 @@ final class GameViewModel {
     var showSettingsSheet: Bool = false
     var showHistorySheet: Bool = false
     var showClassicGamesSheet: Bool = false
+    var showAcademySheet: Bool = false
 
     var customBlackName: String?
     var customWhiteName: String?
@@ -423,6 +424,28 @@ final class GameViewModel {
             refreshHints()
         } catch {
             self.errorMessage = "载入经典棋谱失败：\(error.localizedDescription)"
+        }
+    }
+
+    func loadAcademyDemo(title: String, sgf: String, startAtMove: Int) {
+        do {
+            let parsed = try SGFParser.parseWithMetadata(sgf)
+            cancelAI()
+            stopAutoPlay()
+            self.currentGameID = UUID()
+            self.gameMode = .humanVsHuman
+            self.customBlackName = parsed.blackName ?? "黑方示例"
+            self.customWhiteName = parsed.whiteName ?? "白方示例"
+            self.game = parsed.game
+            self.winRateHistory = [0.5]
+            let clamped = max(0, min(startAtMove, parsed.game.history.count))
+            self.reviewMoveIndex = clamped
+            self.errorMessage = nil
+            self.statusBanner = "教学演示：《\(title)》（可按 ←/→ 回看或点击棋盘试下）"
+            refreshEvaluation()
+            refreshHints()
+        } catch {
+            self.errorMessage = "载入教学示例失败：\(error.localizedDescription)"
         }
     }
 
