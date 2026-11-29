@@ -32,8 +32,14 @@ struct GoAcademySheet: View {
 
             ScrollView {
                 VStack(spacing: 10) {
-                    ForEach(filteredLessons) { lesson in
-                        lessonCard(lesson)
+                    if selectedCategory == .puzzles {
+                        ForEach(TsumegoLibrary.all) { puzzle in
+                            puzzleCard(puzzle)
+                        }
+                    } else {
+                        ForEach(filteredLessons) { lesson in
+                            lessonCard(lesson)
+                        }
                     }
                 }
                 .padding(.vertical, 4)
@@ -94,6 +100,39 @@ struct GoAcademySheet: View {
                     .controlSize(.small)
                 }
             }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+        )
+    }
+
+    private func puzzleCard(_ puzzle: TsumegoPuzzle) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(puzzle.difficulty)
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(puzzle.difficulty == "入门" ? Color.green.opacity(0.18) : Color.orange.opacity(0.18), in: Capsule())
+                    Text(puzzle.title)
+                        .font(.headline)
+                }
+                Text("\(puzzle.goal) · \(puzzle.hint)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("开始挑战") {
+                viewModel.startPuzzle(puzzle)
+                dismiss()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

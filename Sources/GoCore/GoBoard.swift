@@ -233,6 +233,11 @@ public struct GoBoard: Equatable, Sendable {
         grid[index(for: point)] = .black
     }
 
+    public mutating func placeSetupStone(at point: BoardPoint, color: StoneColor) {
+        guard isValid(point) else { return }
+        grid[index(for: point)] = color
+    }
+
     /// Returns all points belonging to groups currently in atari (1 liberty).
     public func atariPoints() -> Set<BoardPoint> {
         let total = size * size

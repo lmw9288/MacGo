@@ -12,6 +12,10 @@ struct SidebarView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
+                    if let puzzle = viewModel.activePuzzle {
+                        puzzleSection(puzzle)
+                    }
+
                     if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
                         evaluationSection(eval)
                     }
@@ -258,6 +262,47 @@ struct SidebarView: View {
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
+    private func puzzleSection(_ puzzle: TsumegoPuzzle) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("死活闯关：\(puzzle.title)")
+                    .font(.caption.weight(.bold))
+                Spacer()
+                Text(puzzle.goal)
+                    .font(.caption2)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.accentColor.opacity(0.15), in: Capsule())
+            }
+
+            switch viewModel.puzzleStatus {
+            case .solved:
+                Text("解答正确！已掌握本题要点。")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.green)
+            case .failed(let msg):
+                Text(msg)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            default:
+                Text("提示：\(puzzle.hint)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 6) {
+                Button("重试本题") { viewModel.retryPuzzle() }
+                    .buttonStyle(.bordered)
+                Button("退出闯关") { viewModel.exitPuzzleMode() }
+                    .buttonStyle(.bordered)
+            }
+            .controlSize(.small)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.indigo.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
     private func josekiSection(_ joseki: JosekiInfo) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
@@ -419,7 +464,16 @@ struct SidebarView: View {
                 toggleChip(title: "棋盘坐标", icon: "number.square", isOn: $viewModel.showCoordinates)
                 toggleChip(title: "显示手数", icon: "list.number", isOn: $viewModel.showMoveNumbers)
                 toggleChip(title: "落子音效", icon: "speaker.wave.2", isOn: $viewModel.soundEnabled)
+                toggleChip(title: "防手滑", icon: "hand.tap", isOn: $viewModel.confirmBeforePlay)
             }
+
+            Picker("棋盘主题", selection: $viewModel.boardTheme) {
+                ForEach(BoardTheme.allCases) { theme in
+                    Text(theme.rawValue).tag(theme)
+                }
+            }
+            .pickerStyle(.segmented)
+            .controlSize(.small)
         }
     }
 

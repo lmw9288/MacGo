@@ -215,4 +215,15 @@ public struct GoGame: Sendable {
         }
         deadStones = detected
     }
+
+    public mutating func loadSetupBoard(_ setupBoard: GoBoard, nextTurn: StoneColor) {
+        self.board = setupBoard
+        self.currentTurn = nextTurn
+        self.consecutivePasses = 0
+        self.status = .playing
+        self.history.removeAll()
+        self.deadStones.removeAll()
+        self.snapshots.removeAll()
+        self.moveNumberGrid = Array(repeating: nil, count: boardSize.rawValue * boardSize.rawValue)
+    }
 }

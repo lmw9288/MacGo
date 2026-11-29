@@ -11,6 +11,21 @@ enum GameMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum BoardTheme: String, CaseIterable, Identifiable {
+    case kaya = "经典榧木"
+    case bamboo = "清雅竹青"
+    case slate = "护眼深色"
+
+    var id: String { rawValue }
+}
+
+enum PuzzleStatus: Equatable {
+    case none
+    case solving
+    case solved
+    case failed(String)
+}
+
 @MainActor
 @Observable
 final class GameViewModel {
@@ -30,6 +45,13 @@ final class GameViewModel {
     var showAtariAlert: Bool = true
     var showLibertyOverlay: Bool = true
     var showWinRateCurve: Bool = false
+    var confirmBeforePlay: Bool = false
+    var boardTheme: BoardTheme = .kaya
+    var pendingConfirmPoint: BoardPoint?
+
+    var activePuzzle: TsumegoPuzzle?
+    var puzzleStepIndex: Int = 0
+    var puzzleStatus: PuzzleStatus = .none
     var showEvaluation: Bool = false {
         didSet {
             if showEvaluation {
@@ -163,6 +185,9 @@ final class GameViewModel {
         self.reviewMoveIndex = nil
         self.customBlackName = nil
         self.customWhiteName = nil
+        self.activePuzzle = nil
+        self.puzzleStatus = .none
+        self.pendingConfirmPoint = nil
         self.gameMode = mode
         self.humanColor = humanColor
         self.aiDifficulty = difficulty
@@ -183,6 +208,24 @@ final class GameViewModel {
 
     func playHuman(at point: BoardPoint) {
         guard isHumanTurn else { return }
+        if confirmBeforePlay {
+            if pendingConfirmPoint != point {
+                guard displayedBoard.isLegalMove(at: point, color: activeHumanColor) else {
+                    errorMessage = displayedBoard.validateMove(at: point, color: activeHumanColor)?.localizedDescription
+                    return
+                }
+                pendingConfirmPoint = point
+                errorMessage = nil
+                return
+            }
+            pendingConfirmPoint = nil
+        }
+
+        if let puzzle = activePuzzle {
+            playPuzzleMove(at: point, puzzle: puzzle)
+            return
+        }
+
         errorMessage = nil
         do {
             try game.play(move: .play(point))
@@ -433,6 +476,9 @@ final class GameViewModel {
             let parsed = try SGFParser.parseWithMetadata(sgf)
             cancelAI()
             stopAutoPlay()
+            self.activePuzzle = nil
+            self.puzzleStatus = .none
+            self.pendingConfirmPoint = nil
             self.currentGameID = UUID()
             self.gameMode = .humanVsHuman
             self.customBlackName = parsed.blackName ?? "黑方示例"
@@ -447,6 +493,72 @@ final class GameViewModel {
             refreshHints()
         } catch {
             self.errorMessage = "载入教学示例失败：\(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Tsumego Puzzle Mode
+
+    func startPuzzle(_ puzzle: TsumegoPuzzle) {
+        cancelAI()
+        stopAutoPlay()
+        self.activePuzzle = puzzle
+        self.puzzleStepIndex = 0
+        self.puzzleStatus = .solving
+        self.pendingConfirmPoint = nil
+        self.gameMode = .humanVsHuman
+        self.customBlackName = "黑先（挑战者）"
+        self.customWhiteName = "白方（题面）"
+        self.game = puzzle.initialGame()
+        self.reviewMoveIndex = nil
+        self.winRateHistory = [0.5]
+        self.errorMessage = nil
+        self.statusBanner = "死活闯关：\(puzzle.title)（\(puzzle.goal)）"
+    }
+
+    func retryPuzzle() {
+        guard let puzzle = activePuzzle else { return }
+        startPuzzle(puzzle)
+    }
+
+    func exitPuzzleMode() {
+        activePuzzle = nil
+        puzzleStatus = .none
+        startNewGame(size: .standard, humanColor: .black, difficulty: aiDifficulty, style: aiStyle)
+    }
+
+    private func playPuzzleMove(at point: BoardPoint, puzzle: TsumegoPuzzle) {
+        guard puzzleStatus == .solving else { return }
+        errorMessage = nil
+        do {
+            try game.play(move: .play(point))
+            let captured = game.history.last?.capturedCount ?? 0
+            if soundEnabled {
+                if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
+                else { SoundEffectPlayer.shared.playStoneSound() }
+            }
+
+            guard puzzleStepIndex < puzzle.solutionMoves.count else { return }
+            let expected = puzzle.solutionMoves[puzzleStepIndex]
+            if point == expected {
+                puzzleStepIndex += 1
+                if puzzleStepIndex >= puzzle.solutionMoves.count {
+                    puzzleStatus = .solved
+                    statusBanner = "解答正确！\(puzzle.title) 通关"
+                } else {
+                    let reply = puzzle.solutionMoves[puzzleStepIndex]
+                    puzzleStepIndex += 1
+                    try? game.play(move: .play(reply))
+                    if puzzleStepIndex >= puzzle.solutionMoves.count {
+                        puzzleStatus = .solved
+                        statusBanner = "解答正确！\(puzzle.title) 通关"
+                    }
+                }
+            } else {
+                puzzleStatus = .failed("这手不是正解，点击「重试本题」再试一次")
+                statusBanner = "提示：\(puzzle.hint)"
+            }
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 

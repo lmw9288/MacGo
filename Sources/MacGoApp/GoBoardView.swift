@@ -19,21 +19,11 @@ struct GoBoardView: View {
 
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.87, green: 0.72, blue: 0.48),
-                                Color(red: 0.82, green: 0.65, blue: 0.40),
-                                Color(red: 0.85, green: 0.69, blue: 0.44)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(boardGradient)
                     .shadow(color: .black.opacity(0.32), radius: 14, x: 0, y: 8)
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color(red: 0.45, green: 0.30, blue: 0.14).opacity(0.6), lineWidth: 2)
+                            .stroke(borderColor, lineWidth: 2)
                     )
 
                 Canvas { context, canvasSize in
@@ -55,6 +45,9 @@ struct GoBoardView: View {
                     }
                     if viewModel.showLibertyOverlay {
                         drawHoveredLibertyOverlay(in: &context, margin: margin, cellSize: cellSize)
+                    }
+                    if let pending = viewModel.pendingConfirmPoint, viewModel.confirmBeforePlay {
+                        drawPendingConfirm(in: &context, point: pending, margin: margin, cellSize: cellSize)
                     }
                     drawHoverPreview(in: &context, margin: margin, cellSize: cellSize)
                 }
@@ -92,6 +85,67 @@ struct GoBoardView: View {
         }
     }
 
+    private var boardGradient: LinearGradient {
+        switch viewModel.boardTheme {
+        case .kaya:
+            return LinearGradient(
+                colors: [
+                    Color(red: 0.87, green: 0.72, blue: 0.48),
+                    Color(red: 0.82, green: 0.65, blue: 0.40),
+                    Color(red: 0.85, green: 0.69, blue: 0.44)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        case .bamboo:
+            return LinearGradient(
+                colors: [
+                    Color(red: 0.78, green: 0.84, blue: 0.70),
+                    Color(red: 0.71, green: 0.78, blue: 0.63),
+                    Color(red: 0.75, green: 0.81, blue: 0.67)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        case .slate:
+            return LinearGradient(
+                colors: [
+                    Color(red: 0.24, green: 0.27, blue: 0.30),
+                    Color(red: 0.19, green: 0.22, blue: 0.25),
+                    Color(red: 0.22, green: 0.25, blue: 0.28)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+
+    private var borderColor: Color {
+        switch viewModel.boardTheme {
+        case .kaya: return Color(red: 0.45, green: 0.30, blue: 0.14).opacity(0.6)
+        case .bamboo: return Color(red: 0.30, green: 0.40, blue: 0.24).opacity(0.6)
+        case .slate: return Color.white.opacity(0.18)
+        }
+    }
+
+    private var gridLineColor: Color {
+        switch viewModel.boardTheme {
+        case .kaya: return Color(red: 0.22, green: 0.14, blue: 0.06).opacity(0.85)
+        case .bamboo: return Color(red: 0.16, green: 0.24, blue: 0.12).opacity(0.85)
+        case .slate: return Color.white.opacity(0.55)
+        }
+    }
+
+    private func drawPendingConfirm(in context: inout GraphicsContext, point: BoardPoint, margin: CGFloat, cellSize: CGFloat) {
+        let cx = margin + CGFloat(point.x) * cellSize
+        let cy = margin + CGFloat(point.y) * cellSize
+        let radius = cellSize * 0.46
+        let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
+        let previewColor: Color = viewModel.activeHumanColor == .black ? .black.opacity(0.65) : .white.opacity(0.82)
+        context.fill(Path(ellipseIn: rect), with: .color(previewColor))
+        context.stroke(Path(ellipseIn: rect), with: .color(.green), lineWidth: 2.5)
+    }
+
     private func nearestPoint(to location: CGPoint, boardCount: Int, margin: CGFloat, cellSize: CGFloat) -> BoardPoint? {
         let gx = Int(round((location.x - margin) / cellSize))
         let gy = Int(round((location.y - margin) / cellSize))
@@ -121,7 +175,7 @@ struct GoBoardView: View {
     }
 
     private func drawGrid(in context: inout GraphicsContext, boardCount: Int, margin: CGFloat, cellSize: CGFloat) {
-        let lineColor = Color(red: 0.22, green: 0.14, blue: 0.06).opacity(0.85)
+        let lineColor = gridLineColor
         let end = margin + CGFloat(boardCount - 1) * cellSize
 
         for i in 0..<boardCount {
@@ -143,7 +197,7 @@ struct GoBoardView: View {
 
     private func drawStarPoints(in context: inout GraphicsContext, margin: CGFloat, cellSize: CGFloat) {
         let radius = max(2.8, cellSize * 0.095)
-        let color = Color(red: 0.18, green: 0.11, blue: 0.05)
+        let color = gridLineColor
         for pt in viewModel.game.boardSize.starPoints {
             let cx = margin + CGFloat(pt.x) * cellSize
             let cy = margin + CGFloat(pt.y) * cellSize
@@ -154,7 +208,7 @@ struct GoBoardView: View {
 
     private func drawCoordinates(in context: inout GraphicsContext, boardCount: Int, margin: CGFloat, cellSize: CGFloat) {
         let fontSize = max(9, min(12, cellSize * 0.32))
-        let textColor = Color(red: 0.25, green: 0.16, blue: 0.07).opacity(0.85)
+        let textColor = gridLineColor
         let end = margin + CGFloat(boardCount - 1) * cellSize
 
         for i in 0..<boardCount {

@@ -299,4 +299,14 @@ final class GoCoreTests: XCTestCase {
             }
         }
     }
+
+    func testAllTsumegoPuzzlesHaveValidSetupAndLegalSolutions() throws {
+        XCTAssertFalse(TsumegoLibrary.all.isEmpty)
+        for puzzle in TsumegoLibrary.all {
+            var game = puzzle.initialGame()
+            for pt in puzzle.solutionMoves {
+                try game.play(move: .play(pt))
+            }
+        }
+    }
 }

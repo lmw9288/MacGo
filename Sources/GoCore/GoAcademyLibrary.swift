@@ -3,6 +3,7 @@ import Foundation
 public enum AcademyCategory: String, CaseIterable, Identifiable, Sendable {
     case rules = "规则与术语"
     case joseki = "定式详解"
+    case puzzles = "死活闯关"
     case classics = "名局精解"
     case appGuide = "软件操作"
 
