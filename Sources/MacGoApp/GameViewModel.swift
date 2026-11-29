@@ -433,9 +433,13 @@ final class GameViewModel {
     }
 
     func exportSGF() {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let timestamp = formatter.string(from: Date())
+
         let panel = NSSavePanel()
         panel.title = "导出 SGF 棋谱"
-        panel.nameFieldStringValue = "MacGo-\(game.boardSize.rawValue)x\(game.boardSize.rawValue).sgf"
+        panel.nameFieldStringValue = "MacGo-\(game.boardSize.rawValue)x\(game.boardSize.rawValue)-\(timestamp).sgf"
         panel.allowedContentTypes = [UTType(filenameExtension: "sgf") ?? .plainText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
