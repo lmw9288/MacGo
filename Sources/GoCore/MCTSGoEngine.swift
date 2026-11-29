@@ -85,7 +85,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             moveCount: moveCount,
             style: style,
             maxSims: 4800,
-            budget: 0.40,
+            budget: 1.0,
             rolloutDepth: board.size == 19 ? 54 : 44
         )
 

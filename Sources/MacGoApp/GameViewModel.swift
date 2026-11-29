@@ -489,10 +489,9 @@ final class GameViewModel {
         let color = activeHumanColor
         let gen = moveGeneration
         let difficulty = aiDifficulty
-        let style = aiStyle
         isThinkingHints = true
         hintTask = Task { [weak self] in
-            let coach = MCTSGoEngine(difficulty: difficulty, style: style)
+            let coach = MCTSGoEngine(difficulty: difficulty, style: .balanced)
             let suggestions = await coach.suggestMoves(for: gameSnapshot, color: color, count: 3)
             guard let self,
                   !Task.isCancelled,
