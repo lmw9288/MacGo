@@ -16,7 +16,7 @@ struct ReplayBarView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            if viewModel.winRateHistory.count >= 2 {
+            if viewModel.showWinRateCurve && viewModel.winRateHistory.count >= 2 {
                 winRateCurve
             }
 

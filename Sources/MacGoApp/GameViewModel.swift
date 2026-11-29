@@ -29,6 +29,7 @@ final class GameViewModel {
     var soundEnabled: Bool = true
     var showAtariAlert: Bool = true
     var showLibertyOverlay: Bool = true
+    var showWinRateCurve: Bool = true
     var showEvaluation: Bool = false {
         didSet {
             if showEvaluation {

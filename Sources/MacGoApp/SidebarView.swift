@@ -413,6 +413,7 @@ struct SidebarView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                 toggleChip(title: "AI 指导", icon: "sparkles", isOn: $viewModel.showHints)
                 toggleChip(title: "形势判断", icon: "chart.bar.xaxis", isOn: $viewModel.showEvaluation)
+                toggleChip(title: "胜率曲线", icon: "waveform.path.ecg", isOn: $viewModel.showWinRateCurve)
                 toggleChip(title: "叫吃提醒", icon: "exclamationmark.circle", isOn: $viewModel.showAtariAlert)
                 toggleChip(title: "悬停看气", icon: "eye", isOn: $viewModel.showLibertyOverlay)
                 toggleChip(title: "棋盘坐标", icon: "number.square", isOn: $viewModel.showCoordinates)
