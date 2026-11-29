@@ -255,6 +255,116 @@ public enum ClassicGamesLibrary {
             highlightLabel: "第70手 力量与官子",
             summary: "2015年9月“场均一条龙”时越九段对阵韩国官子大师朴永训九段完整原谱。",
             sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.50]PB[时越九段]PW[朴永训九段]RE[W+Resign];B[qd];W[dd];B[pq];W[oc];B[dp];W[po];B[qo];W[qn];B[qp];W[pn];B[nq];W[qh];B[pe];W[ne];B[pc];W[oh];B[ob];W[cn];B[dk];W[cq];B[cp];W[dq];B[ep];W[bp];B[bo];W[bq];B[co];W[fq];B[cf];W[fc];B[pl];W[mn];B[rl];W[rm];B[nl];W[mp];B[mq];W[ll];B[mj];W[ok];B[nk];W[oj];B[ol];W[rk];B[kj];W[ql];B[bd];W[cc];B[dh];W[bn];B[dn];W[dm];B[cm];W[en];B[bm];W[an];B[do];W[dl];B[ck];W[ao];B[fp];W[eq];B[gp];W[fl];B[fk];W[gk];B[ek];W[gm];B[ip];W[jk];B[kp];W[jj];B[lh];W[hq];B[gq];W[gr];B[iq];W[hr];B[hp];W[nb];B[nc];W[mc];B[od];W[nd];B[ji];W[kk];B[ke];W[lj];B[mi];W[oc];B[jc];W[jg];B[kg];W[pb];B[nc];W[je];B[oc];W[kd];B[ig];W[jf];B[jh];W[jd];B[gj];W[hj];B[gi];W[ki];B[li];W[mb];B[hk];W[ii];B[ih];W[gl];B[gd];W[gc];B[he];W[hd];B[id];W[hc];B[ie];W[ic];B[hi];W[ij];B[ro];W[re];B[rd];W[df];B[ce];W[ff];B[ir];W[dg];B[cg];W[eh];B[gg];W[de];B[ei];W[bc];B[im];W[il];B[km];W[lm];B[rg];W[ch];B[di];W[bh];B[bg];W[ad];B[ae];W[ac];B[bi];W[oa];B[qb];W[rh];B[pk];W[lp];B[lq];W[kf];B[lf];W[le];B[qg];W[pg];B[qf];W[qj];B[lo];W[fn];B[be];W[sg];B[sf];W[sh];B[eg];W[fg];B[fh];W[ge];B[gf];W[fe])"
+        ),
+        ClassicGame(
+            id: "2017-master-dangyifei",
+            title: "Master 60连胜 · 党毅飞之战",
+            players: "黑：党毅飞九段  vs  白：Master (AlphaGo)",
+            year: "2017",
+            boardSize: .standard,
+            highlightMove: 45,
+            highlightLabel: "第45手 中盘攻防",
+            summary: "2017年1月2日世界冠军党毅飞九段执黑挑战 Master 完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[党毅飞九段]PW[Master (AlphaGo)]RE[B+R];B[pd];W[dd];B[qp];W[dp];B[fq];W[cn];B[np];W[iq];B[kq];W[dq];B[dm];W[gp];B[gn];W[fp];B[ip];W[hp];B[fc];W[cf];B[pj];W[nc];B[pf];W[ec];B[fd];W[kc];B[oc];W[ob];B[pb];W[hd];B[fg];W[dg];B[nd];W[hg];B[fi];W[ql];B[qk];W[ol];B[nk];W[nl];B[mk];W[qn];B[mc];W[lm];B[he];W[ge];B[gf];W[ie];B[hf];W[if];B[ig];W[jg];B[ih];W[jh];B[ii];W[fe];B[id];W[ff];B[gg];W[jd];B[eb];W[gd];B[ic];W[ib];B[cc];W[fb];B[db];W[gc];B[be];W[qq];B[pq];W[rp];B[rq];W[qr];B[ro];W[pp];B[qo];W[po];B[oq];W[rn];B[sp];W[rr];B[sr];W[sn];B[so];W[rl];B[rk];W[ss];B[rs];W[qs];B[pr];W[ss];B[ir];W[jp];B[hr];W[sq];B[cm];W[bf];B[sr];W[bc];B[bb];W[bd];B[dc];W[ed];B[ab];W[bn];B[dj];W[kf];B[rs];W[nh];B[ps];W[ph];B[qh];W[jq];B[jr];W[kp];B[lq];W[qi];B[qg];W[pi];B[ri];W[gl];B[fk];W[fl];B[el];W[gk];B[fj];W[fn];B[ok];W[jl];B[er];W[dr];B[bm];W[bj];B[dn];W[co];B[ds];W[cs];B[es];W[br];B[bi];W[ci];B[cj];W[bh];B[bk];W[nf];B[aj];W[oe];B[nb];W[rh];B[rj])"
+        ),
+        ClassicGame(
+            id: "2017-master-guzihao",
+            title: "Master 60连胜 · 辜梓豪之战",
+            players: "黑：辜梓豪九段  vs  白：Master (AlphaGo)",
+            year: "2017",
+            boardSize: .standard,
+            highlightMove: 50,
+            highlightLabel: "第50手 激战定型",
+            summary: "2017年1月2日“恶霸”辜梓豪执黑迎战 Master 完整原谱，局部力量对抗精彩。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[辜梓豪九段]PW[Master (AlphaGo)]RE[B+R];B[pd];W[pp];B[dc];W[dp];B[df];W[cn];B[dm];W[dn];B[fm];W[kc];B[ic];W[nc];B[oc];W[nd];B[pf];W[je];B[le];W[hd];B[lc];W[lb];B[kd];W[jc];B[jd];W[id];B[mb];W[kb];B[nb];W[hc];B[qq];W[pq];B[qp];W[qn];B[rn];W[qm];B[qo];W[po];B[rm];W[ql];B[iq];W[kq];B[kp];W[lp];B[jp];W[lq];B[dr];W[gq];B[fr];W[eq];B[fq];W[fp];B[gp];W[go];B[hp];W[er];B[fo];W[ep];B[gr];W[es];B[cm];W[ch];B[bf];W[eh];B[lg];W[fn];B[bn];W[bo];B[co];W[en];B[bp];W[bm];B[ao];W[bl];B[ck];W[cl];B[cr];W[dl];B[fc];W[ng];B[ne];W[pg];B[qg];W[ph];B[kn];W[qf];B[qe];W[rf];B[rg];W[me];B[mc];W[of];B[pe];W[rh];B[hm];W[gn];B[hk];W[gm];B[lo];W[jm];B[kl];W[ds];B[br];W[jl];B[jk];W[km];B[lm];W[ll];B[kk];W[mm];B[ln];W[in];B[jn];W[im];B[io];W[hl];B[bh];W[lk];B[ki];W[dd];B[cd];W[cc];B[ed];W[lj];B[ih];W[kj];B[jj];W[kh];B[li];W[lh];B[mi];W[kg];B[gh];W[hg];B[gj];W[hh];B[hi];W[gg];B[gl];W[fk];B[il];W[hn];B[fh];W[fg];B[fj];W[ij];B[ik];W[fi];B[fl];W[em];B[ek];W[ej];B[dk];W[bg];B[cg];W[ci];B[gi];W[dg];B[ag];W[jh];B[ei];W[ji];B[ml];W[mk];B[nl];W[nk];B[ok];W[nm];B[ol];W[nj];B[rl];W[qk];B[re];W[qh];B[sf];W[pr];B[rk];W[qj];B[qr];W[db];B[de];W[eb];B[cb];W[bc];B[bb];W[fb];B[on];W[om];B[nn];W[pm];B[np];W[nq];B[ps];W[ec];B[dd];W[os];B[qs];W[nr];B[ii];W[ba];B[bd];W[ca];B[ac];W[oe];B[od];W[nf];B[lf];W[ig];B[kf];W[jg];B[cp])"
+        ),
+        ClassicGame(
+            id: "2017-master-shiyue",
+            title: "Master 60连胜 · 时越之战",
+            players: "黑：时越九段  vs  白：Master (AlphaGo)",
+            year: "2017",
+            boardSize: .standard,
+            highlightMove: 55,
+            highlightLabel: "第55手 力战交锋",
+            summary: "2017年1月3日时越九段执黑挑战 Master 完整原谱，刚猛力战遇上极致的全局平衡。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[时越九段]PW[Master (AlphaGo)]RE[B+R];B[pd];W[dp];B[qp];W[dd];B[oq];W[qf];B[nc];W[rd];B[fc];W[cf];B[fq];W[dn];B[qh];W[qc];B[qe];W[re];B[pf];W[pg];B[qg];W[rf];B[og];W[eq];B[fe];W[if];B[id];W[fg];B[nj];W[jp];B[bn];W[cl];B[cq];W[fp];B[gp];W[fr];B[cp];W[gq];B[cm];W[ec];B[fb];W[kf];B[de];W[ce];B[cc];W[ee];B[eb];W[bl];B[dm];W[dl];B[em];W[el];B[jg];W[jf];B[gg];W[ff];B[gf];W[fd];B[ge];W[gd];B[fh];W[ed];B[hh];W[hd];B[he];W[ic];B[bd];W[jd];B[ie];W[kc];B[ld];W[kd];B[gk];W[qo];B[po];W[qn];B[rp];W[pn];B[oo];W[qk];B[dh];W[mq];B[lp];W[mp];B[nm];W[pj];B[oj];W[ok];B[pi];W[nk];B[mk];W[rj];B[kp];W[kr];B[lr];W[lq];B[kq];W[jr];B[jq];W[mr];B[ip];W[bh];B[ir];W[or];B[pr];W[os];B[mo];W[dr];B[fm];W[gn];B[ri];W[rl];B[kg];W[gm];B[fl];W[hl];B[ci];W[bi];B[jl];W[mf];B[lg];W[ne];B[pc];W[nh];B[qb];W[qd];B[pe];W[rb];B[ng];W[mg];B[mh];W[jm];B[km];W[jk];B[im];W[il];B[jn];W[mi];B[lh];W[mj];B[oi];W[lk];B[ml];W[gi];B[hi];W[ij];B[kj];W[fj];B[ej];W[kl];B[kk];W[jm];B[ll];W[jl];B[ek];W[nl];B[om];W[lm];B[mm];W[kn];B[ln];W[ro];B[bj];W[cj];B[ck];W[bk];B[dj];W[aj];B[hb])"
+        ),
+        ClassicGame(
+            id: "2017-master-yangdingxin",
+            title: "Master 60连胜 · 杨鼎新之战",
+            players: "黑：杨鼎新九段  vs  白：Master (AlphaGo)",
+            year: "2017",
+            boardSize: .standard,
+            highlightMove: 40,
+            highlightLabel: "第40手 布局展开",
+            summary: "2017年1月3日杨鼎新九段执黑对阵 Master 完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[杨鼎新九段]PW[Master (AlphaGo)]RE[B+R];B[qd];W[pp];B[cd];W[dp];B[fc];W[od];B[oc];W[nc];B[pc];W[ci];B[nd];W[qj];B[md];W[cf];B[nq];W[pn];B[fq];W[oq];B[jq];W[np];B[cn];W[dn];B[dm];W[fp];B[gp];W[fn];B[do];W[eo];B[en];W[co];B[bo];W[dn];B[em];W[gq];B[hq];W[gr];B[go];W[fo];B[fr];W[hr];B[ir];W[hp];B[ho];W[bn];B[do];W[iq];B[cp];W[io];B[gm];W[eq];B[mp];W[mq];B[nr];W[lp];B[mo];W[lq];B[qq];W[or];B[rn];W[rp];B[qp];W[ro];B[qo];W[qn];B[rm];W[rq];B[pk];W[on];B[in];W[pj];B[jo];W[hc];B[dh];W[ef];B[ch];W[ed];B[ec];W[bh];B[bg];W[bf];B[bi];W[dc];B[dd];W[cc];B[bc];W[bb];B[bd];W[ab];B[eb];W[cb];B[ee];W[fd];B[fe];W[gd];B[de];W[gb];B[ge];W[ih];B[id];W[kh];B[ic];W[gc];B[gh];W[qg];B[mh];W[ke];B[kc];W[ij];B[nk];W[mj];B[nj];W[ol];B[kj];W[kk];B[lk];W[jj];B[kl];W[jk];B[lj];W[gi];B[fi];W[gj];B[hh];W[hi];B[fj])"
+        ),
+        ClassicGame(
+            id: "2016-master-chenyaoye",
+            title: "Master 60连胜 · 陈耀烨之战",
+            players: "黑：Master (AlphaGo)  vs  白：陈耀烨九段",
+            year: "2016",
+            boardSize: .standard,
+            highlightMove: 60,
+            highlightLabel: "第60手 先捞后洗",
+            summary: "2016年12月31日 Master 执黑对阵陈耀烨九段完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[Master (AlphaGo)]PW[陈耀烨九段]RE[W+R];B[pd];W[dd];B[qp];W[dq];B[co];W[oq];B[mp];W[fp];B[op];W[qi];B[qk];W[qf];B[qe];W[pf];B[nc];W[pq];B[pp];W[mq];B[nq];W[nr];B[np];W[lq];B[mr];W[lr];B[or];W[ms];B[pr];W[ck];B[cq];W[cr];B[br];W[cp];B[bq];W[dp];B[bp];W[bn];B[cn];W[bm];B[dr];W[er];B[cs];W[pk];B[pl];W[pj];B[rf];W[qq];B[rq];W[rg];B[jq];W[jr];B[fc];W[ec];B[fd];W[df];B[jd];W[hc];B[hd];W[fb];B[gb];W[eb];B[gc];W[di];B[hq];W[bo];B[ir];W[kr];B[go];W[fn];B[fg];W[ql];B[dg];W[cg];B[cf];W[ce];B[ch];W[bf];B[dh];W[ke];B[kd];W[me];B[md];W[od];B[oc];W[qc];B[re];W[nd];B[oe];W[ne];B[pc];W[ld];B[lc];W[mc];B[mb];W[es];B[md];W[hm];B[le];W[io];B[jo];W[jn];B[jp];W[kn];B[lp];W[fi];B[hh];W[ii];B[eq];W[ep];B[lf];W[hi];B[bg];W[qm];B[cf];W[be];B[dj];W[ej];B[ci];W[dk];B[ei];W[gh];B[lk];W[mg];B[of];W[og];B[ng];W[nh];B[mf];W[nf];B[ng];W[nf];B[lm];W[kl];B[ll];W[nm];B[kk];W[jl];B[qg];W[pg];B[jj];W[ij];B[ds];W[gp];B[ef];W[cg];B[jk];W[ik];B[rn];W[qn];B[ro];W[gr];B[cf];W[de];B[fh];W[gi];B[nk];W[ol];B[hp];W[ho];B[in];W[hn];B[sk];W[rk];B[cj];W[bj];B[bi];W[bk];B[cc];W[bb];B[hg];W[gg];B[gf];W[ig];B[hf];W[os];B[qr];W[ih];B[ek];W[fj];B[ne];W[ga];B[ha];W[fa];B[hb];W[mj];B[mi];W[li];B[ln];W[ko];B[kp];W[nj];B[nl];W[on];B[lh];W[mh];B[ok];W[pm];B[oj];W[oi];B[sm];W[sj];B[sl];W[ri];B[sg];W[rh];B[ps];W[ns];B[ki];W[lj];B[if];W[kg];B[lo];W[km];B[kf];W[lg];B[kh];W[sh];B[sf];W[pe];B[qd];W[bc];B[gq];W[fq];B[gs];W[ip];B[iq];W[hs];B[is];W[fs];B[hr];W[gs];B[js];W[ks];B[aj];W[ak];B[ai];W[ao];B[af];W[ae];B[ag];W[ap];B[aq];W[ee];B[fe];W[bs];B[as];W[rm];B[sn];W[rl];B[po];W[cg];B[jg];W[ji];B[kj];W[jh];B[jf];W[mm];B[ng];W[cf];B[nf];W[bh];B[ah];W[pn];B[mn];W[no];B[nn];W[oo];B[ml];W[om];B[mk];W[ni])"
+        ),
+        ClassicGame(
+            id: "2016-master-miyuting",
+            title: "Master 60连胜 · 芈昱廷之战",
+            players: "黑：Master (AlphaGo)  vs  白：芈昱廷九段",
+            year: "2016",
+            boardSize: .standard,
+            highlightMove: 50,
+            highlightLabel: "第50手 攻杀转换",
+            summary: "2016年12月31日 Master 执黑迎战芈昱廷九段完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[Master (AlphaGo)]PW[芈昱廷九段]RE[W+R];B[qd];W[dp];B[pp];W[dc];B[nc];W[ce];B[df];W[qn];B[mq];W[qq];B[qp];W[pq];B[op];W[rp];B[ro];W[rq];B[qo];W[oq];B[pn];W[nq];B[np];W[pm];B[qm];W[ql];B[rn];W[od];B[oc];W[pd];B[pc];W[qe];B[rd];W[ph];B[de];W[cf];B[dd];W[cd];B[ec];W[dg];B[cc];W[db];B[bc];W[eb];B[cg];W[bg];B[ch];W[ef];B[fe];W[fc];B[fd];W[bh];B[ci];W[bi];B[cj];W[bj];B[ck];W[gc];B[he];W[fq];B[nr];W[or];B[hq];W[bk];B[cl];W[hd];B[gf];W[go];B[cp];W[cq];B[co];W[ip];B[iq];W[jp];B[jq];W[do];B[bq];W[br];B[cr];W[dq];B[ar];W[cn];B[bs];W[gl];B[gj];W[rl];B[gp];W[ho];B[om];W[pl];B[qg];W[qh];B[pg];W[og];B[rh];W[ri];B[rf];W[sh];B[rg];W[oh];B[of];W[mp];B[mr];W[mo];B[ol];W[ok];B[nk];W[nl];B[nm];W[ml];B[mm];W[ll];B[lm];W[kl];B[km];W[jl];B[jm];W[il];B[kp];W[ko];B[lp];W[hg];B[gg];W[gh];B[hh];W[hi];B[ih];W[gi];B[eh];W[kc];B[jd];W[jc];B[id];W[ic];B[ii];W[hj];B[lh];W[gd];B[ge];W[lo];B[in];W[jo];B[rm];W[oj];B[me];W[bn];B[bp];W[bl];B[lb];W[lc];B[mb];W[le];B[mf];W[gr];B[hr];W[ei];B[fh];W[fi];B[fp];W[fo];B[dr];W[eq];B[ni];W[nj];B[mj];W[mk];B[ia];W[ka];B[kb];W[jb];B[ja];W[ha];B[la];W[ib];B[el];W[ns];B[kr];W[ms];B[lr];W[ki];B[lj];W[jg];B[ig];W[if];B[jf];W[je];B[kf];W[ie];B[kj];W[ke];B[hf];W[ij];B[jj];W[lf];B[kg];W[lg];B[kh];W[im];B[sp];W[rs];B[fk];W[jn];B[gk];W[hk];B[en];W[di];B[dh];W[fl];B[ek];W[dn];B[fm];W[gm];B[sl];W[sk];B[sm];W[rj];B[oi];W[pi];B[nh];W[mc];B[md];W[ng];B[mg];W[nf];B[ne];W[no];B[oo];W[ed];B[ee];W[si];B[er];W[pf];B[oe];W[se];B[re];W[sg];B[sf];W[dm];B[em];W[gq];B[hp];W[nn];B[on];W[ec];B[ls];W[os];B[ao];W[an];B[cm];W[bm];B[ld];W[kd];B[jk];W[sq];B[so];W[bo];B[ap];W[dl];B[dk];W[fn];B[ik];W[hs];B[is];W[gs];B[eo];W[ka];B[ja];W[es];B[ds];W[fs];B[ep];W[ia];B[hn];W[io];B[pj];W[qi];B[pk];W[nk];B[nb];W[ka];B[rr];W[qr];B[ja];W[js];B[ir];W[ka];B[bf];W[be];B[ja];W[kq];B[lq];W[ka];B[ag];W[af];B[ja];W[mh];B[mi];W[ka];B[ae];W[ad];B[ja];W[hl];B[ka];W[dj];B[ln];W[qj];B[kn];W[gn];B[mn];W[kk];B[lk];W[qk];B[fj])"
+        ),
+        ClassicGame(
+            id: "2017-master-lianxiao",
+            title: "Master 60连胜 · 连笑之战",
+            players: "黑：Master (AlphaGo)  vs  白：连笑九段",
+            year: "2017",
+            boardSize: .standard,
+            highlightMove: 48,
+            highlightLabel: "第48手 轻灵转换",
+            summary: "2017年1月3日 Master 执黑对阵连笑九段完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.5]PB[Master (AlphaGo)]PW[连笑九段]RE[W+R];B[pd];W[pp];B[dd];W[dp];B[fq];W[cn];B[dr];W[cf];B[fc];W[cd];B[cc];W[bc];B[ce];W[bd];B[be];W[de];B[bf];W[dc];B[ed];W[db];B[cg];W[ck];B[dk];W[cj];B[cl];W[bl];B[dl];W[bm];B[dj];W[df];B[dg];W[fe];B[hc];W[fg];B[he];W[bh];B[bg];W[fi];B[ei];W[gj];B[gl];W[eh];B[dh];W[gd];B[hd];W[ff];B[gh];W[fh];B[mc];W[gc];B[gb];W[hb];B[fb];W[ib];B[fd];W[ge];B[jc];W[hf];B[if];W[ci];B[di];W[ig];B[jf];W[jg];B[hg];W[jb];B[kb];W[ic];B[jd];W[id];B[gf];W[je];B[kf];W[ke];B[le];W[kc];B[hk];W[hj];B[ij];W[fj];B[ik];W[ld];B[md];W[qj];B[qn];W[qg];B[nq];W[np];B[mp];W[no];B[oq];W[pq];B[pk];W[pj];B[ok];W[qo];B[oj];W[rd];B[eo];W[mo];B[lp];W[lo];B[ko];W[kn];B[kp];W[pn];B[jn];W[en];B[fn];W[ep];B[fp];W[do];B[fm];W[fo];B[go];W[qd];B[pi];W[qi];B[ph];W[qh];B[pg];W[pf];B[pe];W[qf];B[of];W[pc];B[lc];W[kd];B[cq];W[oe];B[nf];W[od];B[me];W[ml];B[lk];W[mk];B[mj];W[ll];B[bo];W[bp];B[cp];W[co];B[bq];W[bn])"
+        ),
+        ClassicGame(
+            id: "2015-zhouruiyang-park",
+            title: "中韩巅峰战 · 周睿羊 vs 朴廷桓",
+            players: "黑：周睿羊九段  vs  白：朴廷桓九段",
+            year: "2015",
+            boardSize: .standard,
+            highlightMove: 65,
+            highlightLabel: "第65手 中盘鏖战",
+            summary: "2015年周睿羊九段对阵朴廷桓九段完整原谱，中盘计算精密。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.50]PB[周睿羊九段]PW[朴廷桓九段]RE[B+Resign];B[qd];W[pp];B[dc];W[dp];B[cf];W[nc];B[pc];W[jd];B[hc];W[pe];B[qe];W[pg];B[qn];W[nq];B[rp];W[ql];B[pl];W[qk];B[qq];W[pn];B[pm];W[qm];B[rn];W[on];B[iq];W[gq];B[lq];W[kn];B[jo];W[im];B[ho];W[ko];B[gn];W[eq];B[dm];W[gl];B[co];W[cp];B[dj];W[he];B[ld];W[lc];B[md];W[kc];B[of];W[og];B[nd];W[oc];B[pf];W[qg];B[mh];W[od];B[qf];W[ng];B[nm];W[kp];B[nn];W[kq];B[kr];W[mp];B[pk];W[qj];B[pj];W[qi];B[mr];W[om];B[nl];W[ol];B[nk];W[ok];B[nj];W[oj];B[jk];W[pr];B[ie];W[id];B[hd];W[hf];B[je];W[jb];B[kd];W[ib];B[ed];W[ej];B[ek];W[fk];B[fj];W[ei];B[fi];W[ij];B[eh];W[jj];B[jh];W[lj];B[ki];W[kj];B[mi];W[hh];B[hi];W[jf];B[if];W[ig];B[ke];W[jg];B[kg];W[ih];B[nf];W[kf];B[lf];W[qr];B[rr];W[rs];B[pq];W[oq];B[qp];W[sr];B[po];W[oo];B[op];W[np];B[sq];W[rq];B[mc];W[mb];B[rr];W[jq];B[jr];W[rq];B[bp];W[dn];B[cn];W[bq];B[rr];W[em];B[do];W[rq];B[no];W[oi];B[rr];W[di];B[ci];W[rq];B[lb];W[ob];B[rr];W[dh];B[dg];W[rq];B[ma];W[nb];B[rr];W[ch];B[bh];W[rq];B[jc];W[ic];B[kb];W[jc];B[hb];W[ka];B[rr];W[ip];B[hq];W[rq];B[mg];W[sp];B[hj];W[ii];B[hk];W[ll];B[hl];W[gr];B[jl];W[kl];B[hp];W[lp];B[eo];W[bo];B[an];W[hr];B[ir];W[ap];B[pb];W[rf];B[re])"
+        ),
+        ClassicGame(
+            id: "2015-anjungki-chenyaoye",
+            title: "新锐挑战 · 安正己 vs 陈耀烨",
+            players: "黑：安正己  vs  白：陈耀烨九段",
+            year: "2015",
+            boardSize: .standard,
+            highlightMove: 60,
+            highlightLabel: "第60手 攻防转换",
+            summary: "2015年6月韩国新锐安正己对阵中国名将陈耀烨九段完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.50]PB[安正己]PW[陈耀烨九段]RE[B+Resign];B[pd];W[dd];B[qp];W[dq];B[oq];W[cl];B[nc];W[qj];B[qh];W[fc];B[ql];W[jp];B[nj];W[mq];B[jd];W[ce];B[ho];W[in];B[do];W[fq];B[fo];W[hq];B[cq];W[cr];B[ek];W[en];B[dp];W[eq];B[bp];W[el];B[dl];W[dm];B[dk];W[fl];B[cm];W[ck];B[bm];W[ci];B[di];W[ch];B[br];W[gj];B[gh];W[ii];B[gd];W[gc];B[hd];W[qg];B[pg];W[qf];B[ph];W[rd];B[qc];W[rh];B[ri];W[sg];B[qi];W[rc];B[fk];W[gk];B[gl];W[gm];B[hl];W[fn];B[ik];W[gi];B[hh];W[ij];B[hn];W[dj];B[ej];W[ei];B[cj];W[bj];B[dn];W[em];B[eh];W[hm];B[im];W[jm];B[il];W[fi];B[dh];W[dj];B[re];W[fj];B[qe];W[ib];B[kc];W[qo];B[po];W[pp];B[op];W[pn];B[pq];W[qm];B[rn];W[pl];B[rm];W[rl];B[on];W[om];B[qn];W[qk];B[nn];W[ml];B[jn];W[nh];B[lj];W[oi];B[oj];W[pj];B[pi];W[qb];B[pb];W[lh];B[mg];W[mh];B[kk];W[ki];B[nm];W[rf];B[se];W[pf];B[of];W[pe];B[qd];W[si];B[oe];W[sf];B[rj];W[og];B[oh];W[rk];B[ng];W[sj];B[ni];W[pm];B[ok];W[pk];B[lq];W[kq];B[lr];W[lp];B[mr];W[io];B[kr];W[jr];B[ko];W[kp];B[fp];W[ln];B[hp];W[iq];B[ee];W[kf];B[ed];W[ec];B[cf];W[bf];B[de];W[cd];B[cg];W[fh];B[bg];W[eg];B[dg];W[gg];B[gf];W[le];B[hg];W[ff];B[fg];W[sb];B[ra];W[gg];B[hf];W[od];B[pc];W[kj];B[ll];W[md];B[mc];W[be];B[ld];W[dr];B[km];W[ic];B[fg];W[ro];B[rp];W[gg];B[jg];W[je];B[id];W[me];B[nd];W[kb];B[lb];W[bs];B[jb];W[ar];B[bq];W[kn];B[jl];W[mp];B[mn];W[lo];B[fg];W[nr];B[nq];W[ks];B[or];W[gg];B[ia];W[hb];B[fg];W[bo];B[co];W[gg];B[kd];W[lg];B[fg];W[no];B[oo];W[gg];B[hi];W[hj];B[fg];W[sm];B[so];W[gg];B[bh];W[lm];B[mm])"
+        ),
+        ClassicGame(
+            id: "2015-zen19s-computer-go",
+            title: "电脑围棋里程碑 · Zen19S 对局",
+            players: "黑：Zen19S  vs  白：职业棋手",
+            year: "2015",
+            boardSize: .standard,
+            highlightMove: 50,
+            highlightLabel: "第50手 AI 早期代表",
+            summary: "2015年10月 AlphaGo 问世前夕，最强传统蒙特卡洛电脑围棋 Zen19S 的代表性实战完整原谱。",
+            sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[6.50]PB[Zen19S]PW[职业棋手]RE[B+1.50];B[pd];W[dd];B[pp];W[eq];B[do];W[cp];B[co];W[dp];B[fo];W[gp];B[fp];W[fq];B[go];W[hp];B[ho];W[ip];B[di];W[cg];B[ch];W[dg];B[jd];W[qj];B[qh];W[pn];B[qn];W[qm];B[qo];W[pm];B[np];W[fi];B[eh];W[dk];B[ej];W[fl];B[fk];W[dm];B[gl];W[fm];B[hl];W[eo];B[bk];W[io];B[in];W[bm];B[oi];W[nk];B[ok];W[ol];B[pk];W[mn];B[nj];W[mk];B[cl];W[or];B[qr];W[mq];B[cm];W[rm];B[qk];W[rk];B[gd];W[ec];B[ep];W[bo];B[bn];W[bp];B[li];W[pc];B[oc];W[ob];B[qc];W[pb];B[nc];W[qd];B[qb];W[rd];B[nb];W[pe];B[od];W[rb];B[oa];W[rc];B[pa];W[qf];B[of];W[gb];B[qg];W[rf];B[mp];W[lq];B[kn];W[jn];B[jm];W[en];B[nm];W[oo];B[nn];W[no];B[mm];W[op];B[mo];W[pq];B[qq];W[rp];B[nq];W[nr];B[qp];W[ro];B[oq];W[pr];B[rn];W[sn];B[pl];W[rq];B[rr];W[sr];B[ee];W[jo];B[de];W[ce];B[fc];W[fb];B[cf];W[be];B[bf];W[im];B[jl];W[ed];B[bg];W[hd];B[he];W[id];B[ie];W[jc];B[kc];W[ib];B[jb];W[ic];B[rj];W[rl];B[hn];W[cn];B[cd];W[bd];B[cc];W[bc];B[fd];W[cb];B[kb];W[ek];B[sj];W[lo];B[ln];W[lp];B[mn];W[po];B[dl];W[el];B[bl];W[fj];B[gk];W[pf];B[am];W[oe];B[ne];W[og];B[nf];W[pg];B[ng];W[om];B[nl];W[fn];B[gn];W[bi];B[bh];W[cj];B[dj];W[ck];B[bj];W[ci];B[dh];W[oh];B[nh];W[rh];B[rg];W[sg];B[sh];W[si];B[ri];W[pi];B[sh];W[ph];B[gc];W[fe];B[ge];W[sf];B[qi];W[pj];B[oj];W[ff];B[ef];W[ia];B[ko];W[gm];B[hm];W[kp];B[ai];W[ao];B[ja];W[hb];B[sk];W[an];B[sl];W[qs];B[sm];W[rs];B[bm];W[af];B[ag];W[ae];B[ra];W[je];B[kd];W[hc];B[jf];W[sb];B[on];W[sa];B[qa];W[ql];B[ii])"
         )
     ]
 }

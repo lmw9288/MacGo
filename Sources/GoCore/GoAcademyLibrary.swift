@@ -84,6 +84,31 @@ public enum GoAcademyLibrary {
             subtitle: "怎么判断终局与算胜负",
             content: "棋局收官完毕、双方认为没有可争之处时，可点击「虚着」（停一手）。当双方**连续两手虚着**，即进入「终局点目」阶段。MacGo 采用中国规则数子法（分先黑贴 7.5 目，让子局黑贴 0.5 目）：计算双方活子数加上围住的空交叉点数，白方再加上贴目，多者获胜。"
         ),
+        AcademyLesson(
+            id: "rule-ladder-net",
+            category: .rules,
+            title: "征子（扭羊头）与枷吃",
+            subtitle: "最常用的追杀吃子手筋",
+            content: "「征子」是连续叫吃对方，逼迫对方只能沿着单一斜线逃跑直到撞上棋盘边线或己方接应子（引征）被全歼。「枷吃」则是从上方虚罩住对方一子，使其无论往哪边长气都会被吃。当征子不利（对方有引征）时，往往改用枷吃。",
+            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[dd];W[de];B[ee];W[df];B[ef];W[dg];B[eg])",
+            demoStartMove: 7
+        ),
+        AcademyLesson(
+            id: "rule-snapback-double-atari",
+            category: .rules,
+            title: "双打吃与扑（倒扑）",
+            subtitle: "一子两用的经典战术",
+            content: "「双打吃」指落下一子后同时使对方的两块棋各剩 1 口气，对方只能救一块而必丢另一块。「扑」则是主动送入对方虎口让对方提掉，使对方提子后形成自紧气（剩 1 气）的棋形，从而立刻反提回来，称为「倒扑」。",
+            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[cc];W[dc];B[cd];W[dd];B[be];W[ed];B[de];W[ce];B[df])",
+            demoStartMove: 8
+        ),
+        AcademyLesson(
+            id: "rule-handicap",
+            category: .rules,
+            title: "让子棋与贴目规则",
+            subtitle: "不同水平如何公平对弈",
+            content: "双方棋力有差距时，弱方执黑先在星位摆上 2～9 颗让子，之后由白方先手行棋。由于黑方开局已占先机，让子局通常采用黑贴 0.5 目（仅防止和棋），而不贴 7.5 目。在「新对局」中可直接设置让子数。"
+        ),
 
         // MARK: - 2. 定式详解
         AcademyLesson(
@@ -122,6 +147,33 @@ public enum GoAcademyLibrary {
             demoSGF: "(;GM[1]FF[4]SZ[19]KM[7.5]PB[黑方]PW[白方];B[pd];W[dd];B[pp];W[dp];B[pj])",
             demoStartMove: 5
         ),
+        AcademyLesson(
+            id: "joseki-double-wing",
+            category: .joseki,
+            title: "星位双飞燕",
+            subtitle: "两侧夹逼星位的强力布局",
+            content: "白棋在黑星位两侧同时走小飞挂（如 N17 与 R14），形成「双飞燕」阵势，压迫角上孤子。黑棋通常点入三三抢占角空，或跨出强硬分断反击。",
+            demoSGF: "(;GM[1]FF[4]SZ[19]KM[7.5]PB[黑方]PW[白方];B[pd];W[nc];B[dd];W[qf];B[qc];W[qd];B[pc];W[rc])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "joseki-komoku-totui",
+            category: .joseki,
+            title: "小目小飞挂 · 托退定式",
+            subtitle: "和平安定的边角分寸",
+            content: "白小飞挂小目后，黑在白子下方二路/三路托，白扳后黑退（或压），双方各得角空与边路发展，是最常见也最稳健的小目基础定式。",
+            demoSGF: "(;GM[1]FF[4]SZ[19]KM[7.5]PB[黑方]PW[白方];B[qd];W[oc];B[pe];W[od];B[qe])",
+            demoStartMove: 5
+        ),
+        AcademyLesson(
+            id: "joseki-chinese-fuseki",
+            category: .joseki,
+            title: "中国流布局",
+            subtitle: "兼具边空与攻击的经典阵型",
+            content: "一角星位、一角小目，中间在边路四线或三线落子呼应（如 R16、R10/Q9、Q4），称为中国流。它既能快速围出右侧大空，又能随时对打入之敌展开猛烈攻势。",
+            demoSGF: "(;GM[1]FF[4]SZ[19]KM[7.5]PB[黑方]PW[白方];B[pd];W[dd];B[qp];W[dp];B[qj])",
+            demoStartMove: 5
+        ),
 
         // MARK: - 3. 名局精解
         AcademyLesson(
@@ -155,6 +207,30 @@ public enum GoAcademyLibrary {
             subtitle: "Master vs 柯洁九段",
             content: "Master 在 60 连胜期间反复示范「序盘早早点三三」的全新理念：不惧外势、先拿实惠角空并灵活转身，彻底改变了此后全世界职业棋手的开局下法。",
             classicGameID: "2017-master-kejie"
+        ),
+        AcademyLesson(
+            id: "classic-alphago-g1-note",
+            category: .classics,
+            title: "2016 人机大战第一局 · 第 102 手胜负手",
+            subtitle: "李世石九段 vs AlphaGo",
+            content: "首局李世石执黑在右上与下边展开激烈战斗，第 102 手 AlphaGo 在右路弈出强硬打入并稳健转换，展现了远超当时人类预期的全局算路与官子判断。",
+            classicGameID: "2016-alphago-lee-g1"
+        ),
+        AcademyLesson(
+            id: "classic-takemiya-cho-note",
+            category: .classics,
+            title: "2015 大师杯决赛 · 宇宙流 vs 治勋",
+            subtitle: "武宫正树九段 vs 赵治勋九段",
+            content: "两位风格截然相反的传奇大师再度交锋：武宫正树照例经营中腹大模样，赵治勋则深入腹地精妙治孤，最终以 5 目半险胜，堪称外势与实地对抗的教科书。",
+            classicGameID: "2015-takemiya-cho"
+        ),
+        AcademyLesson(
+            id: "classic-miyuting-guli-note",
+            category: .classics,
+            title: "2013 梦百合杯决赛 · 新锐与霸主",
+            subtitle: "芈昱廷九段 vs 古力九段",
+            content: "17 岁的芈昱廷在世界大赛决赛中与古力展开正面屠龙对攻，中盘计算精准狠辣，展现了中国新一代棋手强大的局部力量。",
+            classicGameID: "2013-miyuting-guli"
         ),
 
         // MARK: - 4. 软件操作
