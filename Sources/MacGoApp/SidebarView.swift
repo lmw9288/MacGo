@@ -70,6 +70,7 @@ struct SidebarView: View {
                 title: blackTitle,
                 subtitle: blackSubtitle,
                 captures: viewModel.displayedBoard.blackCaptures,
+                elapsedSeconds: viewModel.blackElapsedSeconds,
                 isActive: isTurn(.black)
             )
             playerCard(
@@ -77,6 +78,7 @@ struct SidebarView: View {
                 title: whiteTitle,
                 subtitle: whiteSubtitle,
                 captures: viewModel.displayedBoard.whiteCaptures,
+                elapsedSeconds: viewModel.whiteElapsedSeconds,
                 isActive: isTurn(.white)
             )
         }
@@ -117,7 +119,7 @@ struct SidebarView: View {
         return false
     }
 
-    private func playerCard(color: StoneColor, title: String, subtitle: String, captures: Int, isActive: Bool) -> some View {
+    private func playerCard(color: StoneColor, title: String, subtitle: String, captures: Int, elapsedSeconds: Int, isActive: Bool) -> some View {
         HStack(spacing: 10) {
             Circle()
                 .fill(color == .black ? Color.black : Color.white)
@@ -135,9 +137,16 @@ struct SidebarView: View {
             Spacer()
 
             VStack(alignment: .trailing, spacing: 1) {
-                Text("提子 \(captures)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    if viewModel.customBlackName == nil {
+                        Text(formatClock(elapsedSeconds))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("提子 \(captures)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
                 if isActive {
                     Text(viewModel.isAIThinking && color == viewModel.aiColor ? "思考中..." : "轮次")
                         .font(.caption2.weight(.medium))
@@ -384,11 +393,16 @@ struct SidebarView: View {
         .buttonStyle(.bordered)
     }
 
+    private func formatClock(_ seconds: Int) -> String {
+        String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
     private var preferencesSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle("AI 指导（推荐落点）", isOn: $viewModel.showHints)
             Toggle("形势判断", isOn: $viewModel.showEvaluation)
             Toggle("叫吃提醒", isOn: $viewModel.showAtariAlert)
+            Toggle("悬停看气数", isOn: $viewModel.showLibertyOverlay)
             Toggle("显示坐标", isOn: $viewModel.showCoordinates)
             Toggle("显示手数", isOn: $viewModel.showMoveNumbers)
             Toggle("落子音效", isOn: $viewModel.soundEnabled)

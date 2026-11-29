@@ -53,6 +53,9 @@ struct GoBoardView: View {
                     if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
                         drawHintsOverlay(in: &context, hints: viewModel.currentHints, margin: margin, cellSize: cellSize)
                     }
+                    if viewModel.showLibertyOverlay {
+                        drawHoveredLibertyOverlay(in: &context, margin: margin, cellSize: cellSize)
+                    }
                     drawHoverPreview(in: &context, margin: margin, cellSize: cellSize)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -322,6 +325,48 @@ struct GoBoardView: View {
                 .foregroundColor(badgeColor)
             context.draw(label, at: CGPoint(x: cx, y: cy))
         }
+    }
+
+    private func drawHoveredLibertyOverlay(
+        in context: inout GraphicsContext,
+        margin: CGFloat,
+        cellSize: CGFloat
+    ) {
+        guard let pt = hoveredPoint,
+              let info = viewModel.displayedBoard.groupPointsAndLiberties(at: pt) else {
+            return
+        }
+
+        // Highlight hovered group's stones
+        let stoneR = cellSize * 0.44
+        for s in info.stones {
+            let sx = margin + CGFloat(s.x) * cellSize
+            let sy = margin + CGFloat(s.y) * cellSize
+            let rect = CGRect(x: sx - stoneR, y: sy - stoneR, width: stoneR * 2, height: stoneR * 2)
+            context.stroke(Path(ellipseIn: rect), with: .color(.cyan.opacity(0.85)), lineWidth: 1.8)
+        }
+
+        // Mark empty liberty intersections
+        let libR = max(3.5, cellSize * 0.16)
+        for lib in info.liberties {
+            let lx = margin + CGFloat(lib.x) * cellSize
+            let ly = margin + CGFloat(lib.y) * cellSize
+            let rect = CGRect(x: lx - libR, y: ly - libR, width: libR * 2, height: libR * 2)
+            context.fill(Path(ellipseIn: rect), with: .color(.cyan.opacity(0.85)))
+            context.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.9)), lineWidth: 0.8)
+        }
+
+        // Draw liberty count badge near hovered stone
+        let hx = margin + CGFloat(pt.x) * cellSize
+        let hy = margin + CGFloat(pt.y) * cellSize - cellSize * 0.62
+        let badgeY = hy < 14 ? (margin + CGFloat(pt.y) * cellSize + cellSize * 0.62) : hy
+        let badgeRect = CGRect(x: hx - 20, y: badgeY - 10, width: 40, height: 20)
+        context.fill(Path(roundedRect: badgeRect, cornerRadius: 6), with: .color(.black.opacity(0.82)))
+        context.stroke(Path(roundedRect: badgeRect, cornerRadius: 6), with: .color(.cyan.opacity(0.75)), lineWidth: 1)
+        let label = Text("\(info.liberties.count) 气")
+            .font(.system(size: 11, weight: .bold, design: .rounded))
+            .foregroundColor(.white)
+        context.draw(label, at: CGPoint(x: hx, y: badgeY))
     }
 
     private func drawHoverPreview(in context: inout GraphicsContext, margin: CGFloat, cellSize: CGFloat) {

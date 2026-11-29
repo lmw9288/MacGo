@@ -139,6 +139,17 @@ public struct GoBoard: Equatable, Sendable {
         return groupAndLiberties(at: index(for: point)).liberties.count
     }
 
+    public func groupPointsAndLiberties(at point: BoardPoint) -> (stones: [BoardPoint], liberties: [BoardPoint])? {
+        guard isValid(point) else { return nil }
+        let idx = index(for: point)
+        guard grid[idx] != nil else { return nil }
+        let (stoneIndices, libIndices) = groupAndLiberties(at: idx)
+        return (
+            stoneIndices.map { self.point(for: $0) },
+            libIndices.map { self.point(for: $0) }
+        )
+    }
+
     public func isLegalMove(at point: BoardPoint, color: StoneColor) -> Bool {
         validateMove(at: point, color: color) == nil
     }

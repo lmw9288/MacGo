@@ -232,19 +232,60 @@ struct GameHistorySheet: View {
 struct ClassicGamesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var viewModel: GameViewModel
+    @State private var searchText: String = ""
+    @State private var selectedCategory: String = "全部"
+
+    private let categories = ["全部", "AI 时代", "人类名局"]
+
+    private var filteredGames: [ClassicGame] {
+        ClassicGamesLibrary.all.filter { game in
+            let matchesCategory: Bool
+            switch selectedCategory {
+            case "AI 时代":
+                matchesCategory = game.players.contains("AlphaGo") || game.players.contains("Master")
+            case "人类名局":
+                matchesCategory = !game.players.contains("AlphaGo") && !game.players.contains("Master")
+            default:
+                matchesCategory = true
+            }
+            if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return matchesCategory
+            }
+            let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            return matchesCategory && (
+                game.title.lowercased().contains(q) ||
+                game.players.lowercased().contains(q) ||
+                game.year.lowercased().contains(q) ||
+                game.summary.lowercased().contains(q)
+            )
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("经典名局棋谱库")
+                Text("经典名局棋谱库（\(ClassicGamesLibrary.all.count) 局）")
                     .font(.title3.bold())
-                Text("载入后可通过棋盘下方进度条或键盘 ← / → 方向键按步赏析")
+                Text("载入后可通过棋盘下方进度条、自动演播 ▶ 或键盘 ← / → 按步赏析")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
+            HStack(spacing: 10) {
+                TextField("搜索棋手、年份或对局名称...", text: $searchText)
+                    .textFieldStyle(.roundedBorder)
+
+                Picker("分类", selection: $selectedCategory) {
+                    ForEach(categories, id: \.self) { cat in
+                        Text(cat).tag(cat)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 220)
+            }
+
             List {
-                ForEach(ClassicGamesLibrary.all) { classic in
+                ForEach(filteredGames) { classic in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text(classic.year)

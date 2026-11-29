@@ -27,6 +27,7 @@ final class GameViewModel {
     var showMoveNumbers: Bool = false
     var soundEnabled: Bool = true
     var showAtariAlert: Bool = true
+    var showLibertyOverlay: Bool = true
     var showEvaluation: Bool = false {
         didSet {
             if showEvaluation {
@@ -51,6 +52,10 @@ final class GameViewModel {
 
     var isAIThinking: Bool = false
     var isThinkingHints: Bool = false
+    var isAutoPlaying: Bool = false
+    var autoPlayFast: Bool = false
+    var blackElapsedSeconds: Int = 0
+    var whiteElapsedSeconds: Int = 0
     var currentEvaluation: PositionEvaluation?
     var winRateHistory: [Double] = [0.5]
     var currentHints: [MoveSuggestion] = []
@@ -75,6 +80,9 @@ final class GameViewModel {
     private var aiTask: Task<Void, Never>?
     private var evalTask: Task<Void, Never>?
     private var hintTask: Task<Void, Never>?
+    private var autoPlayTask: Task<Void, Never>?
+    private var curveTask: Task<Void, Never>?
+    private var clockTask: Task<Void, Never>?
 
     var aiColor: StoneColor { humanColor.opposite }
 
@@ -133,6 +141,7 @@ final class GameViewModel {
 
     init() {
         self.game = GoGame(boardSize: .standard, komi: 7.5)
+        startClockLoop()
     }
 
     func startNewGame(
@@ -144,6 +153,8 @@ final class GameViewModel {
     ) {
         persistCurrentGame()
         cancelAI()
+        stopAutoPlay()
+        curveTask?.cancel()
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
         self.customBlackName = nil
@@ -153,6 +164,8 @@ final class GameViewModel {
         self.aiDifficulty = difficulty
         self.game = GoGame(boardSize: size, komi: 7.5, handicap: handicap)
         self.winRateHistory = [handicap > 0 ? 0.65 : 0.5]
+        self.blackElapsedSeconds = 0
+        self.whiteElapsedSeconds = 0
         self.statusBanner = nil
         self.errorMessage = nil
 
@@ -258,7 +271,45 @@ final class GameViewModel {
     }
 
     func jumpToEnd() {
+        stopAutoPlay()
         jumpToMove(game.history.count)
+    }
+
+    func toggleAutoPlay() {
+        if isAutoPlaying {
+            stopAutoPlay()
+        } else {
+            startAutoPlay()
+        }
+    }
+
+    func stopAutoPlay() {
+        autoPlayTask?.cancel()
+        autoPlayTask = nil
+        isAutoPlaying = false
+    }
+
+    private func startAutoPlay() {
+        guard !game.history.isEmpty else { return }
+        if displayedMoveIndex >= game.history.count {
+            jumpToMove(0)
+        }
+        isAutoPlaying = true
+        autoPlayTask?.cancel()
+        autoPlayTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.isAutoPlaying else { break }
+                let delayNs: UInt64 = self.autoPlayFast ? 380_000_000 : 850_000_000
+                try? await Task.sleep(nanoseconds: delayNs)
+                guard !Task.isCancelled, self.isAutoPlaying else { break }
+                if self.displayedMoveIndex < self.game.history.count {
+                    self.stepForward()
+                } else {
+                    self.stopAutoPlay()
+                    break
+                }
+            }
+        }
     }
 
     func resumeFromReviewedMove() {
@@ -319,6 +370,7 @@ final class GameViewModel {
             self.errorMessage = nil
             self.statusBanner = "已导入棋谱（共 \(parsed.game.history.count) 手）"
             persistCurrentGame()
+            computeFullWinRateCurve()
             refreshEvaluation()
             refreshHints()
             triggerAIMoveIfNeeded()
@@ -331,6 +383,7 @@ final class GameViewModel {
         do {
             let parsed = try SGFParser.parseWithMetadata(record.sgf)
             cancelAI()
+            stopAutoPlay()
             self.currentGameID = record.id
             self.humanColor = record.humanColor
             self.customBlackName = parsed.blackName
@@ -339,6 +392,7 @@ final class GameViewModel {
             self.reviewMoveIndex = parsed.game.history.isEmpty ? nil : parsed.game.history.count
             self.errorMessage = nil
             self.statusBanner = "已载入历史对局（共 \(parsed.game.history.count) 手）"
+            computeFullWinRateCurve()
             refreshEvaluation()
             refreshHints()
         } catch {
@@ -350,6 +404,7 @@ final class GameViewModel {
         do {
             let parsed = try SGFParser.parseWithMetadata(classic.sgf)
             cancelAI()
+            stopAutoPlay()
             self.currentGameID = UUID()
             self.gameMode = .humanVsHuman
             self.customBlackName = parsed.blackName
@@ -359,7 +414,8 @@ final class GameViewModel {
             let clamped = max(0, min(startAtMove, parsed.game.history.count))
             self.reviewMoveIndex = clamped
             self.errorMessage = nil
-            self.statusBanner = "经典名局：《\(classic.title)》（可用 ←/→ 或进度条赏析）"
+            self.statusBanner = "经典名局：《\(classic.title)》（可用 ←/→ 或自动演播赏析）"
+            computeFullWinRateCurve()
             refreshEvaluation()
             refreshHints()
         } catch {
@@ -455,6 +511,58 @@ final class GameViewModel {
                 self.winRateHistory.append(0.5)
             }
             self.winRateHistory[moveIdx] = eval.blackWinRate
+        }
+    }
+
+    private func computeFullWinRateCurve() {
+        curveTask?.cancel()
+        let gameCopy = game
+        let total = gameCopy.history.count
+        guard total > 0 else {
+            winRateHistory = [0.5]
+            return
+        }
+        let gen = moveGeneration
+        curveTask = Task { [weak self] in
+            let rates = await Task.detached(priority: .utility) {
+                var result = Array(repeating: 0.5, count: total + 1)
+                let stride = total > 80 ? 3 : 1
+                var lastRate = 0.5
+                for idx in 0...total {
+                    if Task.isCancelled { break }
+                    if idx % stride == 0 || idx == total {
+                        if let snap = gameCopy.snapshot(atMoveIndex: idx) {
+                            let eval = snap.board.estimatePosition(
+                                komi: gameCopy.komi,
+                                nextTurn: snap.currentTurn,
+                                simulations: 12
+                            )
+                            lastRate = eval.blackWinRate
+                        }
+                    }
+                    result[idx] = lastRate
+                }
+                return result
+            }.value
+            guard let self, !Task.isCancelled, self.moveGeneration == gen else { return }
+            self.winRateHistory = rates
+        }
+    }
+
+    private func startClockLoop() {
+        clockTask?.cancel()
+        clockTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard let self, !Task.isCancelled else { break }
+                if case .playing = self.game.status, !self.isReviewing, self.customBlackName == nil {
+                    if self.game.currentTurn == .black {
+                        self.blackElapsedSeconds += 1
+                    } else {
+                        self.whiteElapsedSeconds += 1
+                    }
+                }
+            }
         }
     }
 

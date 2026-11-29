@@ -55,6 +55,17 @@ struct ReplayBarView: View {
                         Image(systemName: "forward.end.fill")
                     }
                     .disabled(viewModel.displayedMoveIndex >= totalMoves)
+
+                    Button { viewModel.toggleAutoPlay() } label: {
+                        Image(systemName: viewModel.isAutoPlaying ? "pause.fill" : "play.fill")
+                    }
+                    .disabled(totalMoves == 0)
+
+                    Button(viewModel.autoPlayFast ? "2x" : "1x") {
+                        viewModel.autoPlayFast.toggle()
+                    }
+                    .font(.caption2.monospacedDigit())
+                    .disabled(totalMoves == 0)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
