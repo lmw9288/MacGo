@@ -236,6 +236,13 @@ final class GoCoreTests: XCTestCase {
 
         let info = OpeningBook.identifyCurrentJoseki(board: board, lastMove: BoardPoint(x: 2, y: 2), moveCount: 2)
         XCTAssertEqual(info?.title, "星位点三三")
+
+        var fusekiBoard = GoBoard(size: 19)
+        try fusekiBoard.play(at: BoardPoint(x: 3, y: 3), color: .black)
+        try fusekiBoard.play(at: BoardPoint(x: 9, y: 3), color: .black)
+        try fusekiBoard.play(at: BoardPoint(x: 15, y: 3), color: .black)
+        let fusekiInfo = OpeningBook.identifyCurrentJoseki(board: fusekiBoard, lastMove: BoardPoint(x: 15, y: 3), moveCount: 5)
+        XCTAssertEqual(fusekiInfo?.title, "三连星布局（宇宙流）")
     }
 
     func testAllClassicGamesParseCleanly() throws {
