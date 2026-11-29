@@ -109,7 +109,10 @@ struct SidebarView: View {
     }
 
     private var engineLabel: String {
-        viewModel.useGTPEngine ? "GTP 引擎" : "内置 \(viewModel.aiDifficulty.rawValue)"
+        if viewModel.useGTPEngine { return "GTP 引擎" }
+        return viewModel.aiStyle == .balanced
+            ? "内置 \(viewModel.aiDifficulty.rawValue)"
+            : "\(viewModel.aiDifficulty.rawValue) · \(viewModel.aiStyle.shortName)"
     }
 
     private func isTurn(_ color: StoneColor) -> Bool {

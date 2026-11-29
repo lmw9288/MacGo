@@ -9,6 +9,7 @@ struct NewGameSheet: View {
     @State private var selectedMode: GameMode
     @State private var selectedColor: StoneColor
     @State private var selectedDifficulty: AIDifficulty
+    @State private var selectedStyle: AIStyle
     @State private var selectedHandicap: Int
 
     private let handicapOptions = [0, 2, 3, 4, 5, 6, 9]
@@ -19,6 +20,7 @@ struct NewGameSheet: View {
         _selectedMode = State(initialValue: viewModel.gameMode)
         _selectedColor = State(initialValue: viewModel.humanColor)
         _selectedDifficulty = State(initialValue: viewModel.aiDifficulty)
+        _selectedStyle = State(initialValue: viewModel.aiStyle)
         _selectedHandicap = State(initialValue: viewModel.game.handicap)
     }
 
@@ -62,6 +64,17 @@ struct NewGameSheet: View {
                     }
                     .pickerStyle(.segmented)
                     .disabled(viewModel.useGTPEngine)
+
+                    Picker("AI 名人棋风", selection: $selectedStyle) {
+                        ForEach(AIStyle.allCases) { style in
+                            Text(style.rawValue).tag(style)
+                        }
+                    }
+                    .disabled(viewModel.useGTPEngine)
+
+                    Text(selectedStyle.summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
             .formStyle(.grouped)
@@ -75,6 +88,7 @@ struct NewGameSheet: View {
                         size: selectedSize,
                         humanColor: selectedColor,
                         difficulty: selectedDifficulty,
+                        style: selectedStyle,
                         mode: selectedMode,
                         handicap: selectedHandicap
                     )
@@ -99,13 +113,23 @@ struct GTPSettingsSheet: View {
                 .font(.title3.bold())
 
             Form {
-                Section("内置 AI 难度") {
+                Section("内置 AI 难度与棋风") {
                     Picker("默认难度", selection: $viewModel.aiDifficulty) {
                         ForEach(AIDifficulty.allCases) { diff in
                             Text(diff.rawValue).tag(diff)
                         }
                     }
                     .pickerStyle(.segmented)
+
+                    Picker("名人棋风", selection: $viewModel.aiStyle) {
+                        ForEach(AIStyle.allCases) { style in
+                            Text(style.rawValue).tag(style)
+                        }
+                    }
+
+                    Text(viewModel.aiStyle.summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("外部 GTP 引擎（如 KataGo / GNU Go）") {

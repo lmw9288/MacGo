@@ -254,4 +254,17 @@ final class GoCoreTests: XCTestCase {
             XCTAssertLessThanOrEqual(classic.highlightMove, parsed.history.count)
         }
     }
+
+    func testAIStyleEnginesGenerateLegalMoves() async throws {
+        let game = GoGame(boardSize: .standard)
+        for style in AIStyle.allCases {
+            let engine = MCTSGoEngine(difficulty: .beginner, style: style)
+            let mv = try await engine.generateMove(for: game, color: .black)
+            if case .play(let pt) = mv {
+                XCTAssertTrue(game.board.isLegalMove(at: pt, color: .black))
+            } else {
+                XCTFail("Expected legal opening move for style \(style.rawValue)")
+            }
+        }
+    }
 }

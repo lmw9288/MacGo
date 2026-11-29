@@ -18,6 +18,7 @@ final class GameViewModel {
     var gameMode: GameMode = .humanVsAI
     var humanColor: StoneColor = .black
     var aiDifficulty: AIDifficulty = .intermediate
+    var aiStyle: AIStyle = .balanced
 
     var useGTPEngine: Bool = false
     var gtpExecutablePath: String = "/opt/homebrew/bin/katago"
@@ -148,6 +149,7 @@ final class GameViewModel {
         size: BoardSize,
         humanColor: StoneColor,
         difficulty: AIDifficulty,
+        style: AIStyle = .balanced,
         mode: GameMode = .humanVsAI,
         handicap: Int = 0
     ) {
@@ -162,6 +164,7 @@ final class GameViewModel {
         self.gameMode = mode
         self.humanColor = humanColor
         self.aiDifficulty = difficulty
+        self.aiStyle = style
         self.game = GoGame(boardSize: size, komi: 7.5, handicap: handicap)
         self.winRateHistory = [handicap > 0 ? 0.65 : 0.5]
         self.blackElapsedSeconds = 0
@@ -462,7 +465,7 @@ final class GameViewModel {
                 .map(String.init)
             return GTPEngine(executablePath: gtpExecutablePath, arguments: args)
         }
-        return MCTSGoEngine(difficulty: aiDifficulty)
+        return MCTSGoEngine(difficulty: aiDifficulty, style: aiStyle)
     }
 
     private func cancelAI() {
@@ -486,9 +489,10 @@ final class GameViewModel {
         let color = activeHumanColor
         let gen = moveGeneration
         let difficulty = aiDifficulty
+        let style = aiStyle
         isThinkingHints = true
         hintTask = Task { [weak self] in
-            let coach = MCTSGoEngine(difficulty: difficulty)
+            let coach = MCTSGoEngine(difficulty: difficulty, style: style)
             let suggestions = await coach.suggestMoves(for: gameSnapshot, color: color, count: 3)
             guard let self,
                   !Task.isCancelled,

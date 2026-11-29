@@ -2,10 +2,14 @@ import Foundation
 
 public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
     public let difficulty: AIDifficulty
-    public var name: String { "内置 AI (\(difficulty.rawValue))" }
+    public let style: AIStyle
+    public var name: String {
+        style == .balanced ? "内置 AI (\(difficulty.rawValue))" : "内置 AI (\(difficulty.rawValue)·\(style.shortName))"
+    }
 
-    public init(difficulty: AIDifficulty = .intermediate) {
+    public init(difficulty: AIDifficulty = .intermediate, style: AIStyle = .balanced) {
         self.difficulty = difficulty
+        self.style = style
     }
 
     public func generateMove(for game: GoGame, color: StoneColor) async throws -> Move {
@@ -14,6 +18,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         let lastPoint = game.lastMovePoint
         let moveCount = game.history.count
         let consecutivePasses = game.consecutivePasses
+        let activeStyle = style
 
         return await Task.detached(priority: .userInitiated) { [difficulty] in
             if Task.isCancelled { return .pass }
@@ -33,6 +38,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 komi: komi,
                 lastPoint: lastPoint,
                 moveCount: moveCount,
+                style: activeStyle,
                 maxSims: difficulty.maxSimulations,
                 budget: difficulty.timeBudgetSeconds,
                 rolloutDepth: difficulty.rolloutDepth
@@ -77,6 +83,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             komi: komi,
             lastPoint: lastPoint,
             moveCount: moveCount,
+            style: style,
             maxSims: 4800,
             budget: 0.40,
             rolloutDepth: board.size == 19 ? 54 : 44
@@ -109,6 +116,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         komi: Double,
         lastPoint: BoardPoint?,
         moveCount: Int,
+        style: AIStyle,
         maxSims: Int,
         budget: TimeInterval,
         rolloutDepth: Int
@@ -123,6 +131,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 komi: komi,
                 lastPoint: lastPoint,
                 moveCount: moveCount,
+                style: style,
                 maxSims: maxSims,
                 budget: budget,
                 rolloutDepth: rolloutDepth
@@ -145,6 +154,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         komi: komi,
                         lastPoint: lastPoint,
                         moveCount: moveCount,
+                        style: style,
                         maxSims: simsPerWorker,
                         budget: budget,
                         rolloutDepth: rolloutDepth
@@ -186,6 +196,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         komi: Double,
         lastPoint: BoardPoint?,
         moveCount: Int,
+        style: AIStyle,
         maxSims: Int,
         budget: TimeInterval,
         rolloutDepth: Int
@@ -195,6 +206,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             color: color,
             lastPoint: lastPoint,
             moveCount: moveCount,
+            style: style,
             limit: board.size == 9 ? 22 : 20
         )
 
@@ -238,7 +250,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     color: nextTurn,
                     lastPoint: nextCandidate.point,
                     moveCount: moveCount + node.depth + 1,
-                    limit: board.size == 19 ? 16 : 22
+                    style: style,
+                    limit: 12
                 )
                 let child = MCTSNode(
                     board: nextBoard,
@@ -316,6 +329,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         color: StoneColor,
         lastPoint: BoardPoint?,
         moveCount: Int,
+        style: AIStyle,
         limit: Int
     ) -> [(point: BoardPoint, prior: Double)] {
         let size = board.size
@@ -389,6 +403,42 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
             if isOpening, let boardSize = BoardSize(rawValue: size), boardSize.starPoints.contains(p) {
                 score += 2.8
+            }
+
+            // Apply famous Go master playstyle preferences
+            switch style {
+            case .balanced:
+                break
+            case .takemiya:
+                // Cosmic Style: favor 4th+ line, center influence, star points & side stars
+                if edgeDist >= 3 { score += 2.2 }
+                if let boardSize = BoardSize(rawValue: size), boardSize.starPoints.contains(p) {
+                    score += 3.0
+                }
+                if isOpening && edgeDist <= 1 { score -= 1.8 }
+            case .leesedol:
+                // Fighting Style: close-quarters contact, cuts, and sharp invasions
+                if let last = lastPoint {
+                    let dist = abs(p.x - last.x) + abs(p.y - last.y)
+                    if dist <= 2 { score += 2.4 }
+                }
+                for nb in board.neighbors(of: idx) where board.grid[nb] == opp {
+                    score += 1.6
+                    break
+                }
+            case .leechangho:
+                // Stone Buddha: solid 3rd-line territory, safe liberties, and calm defense
+                if edgeDist == 2 { score += 1.8 }
+                if resultingLibs >= 3 { score += 1.2 }
+                for nb in board.neighbors(of: idx) where board.grid[nb] == color {
+                    score += 0.9
+                    break
+                }
+            case .goseigen:
+                // Shin-Fuseki: 3-3, star points, Tengen, and light speedy extensions
+                if isOpening && (edgeDist == 2 || edgeDist == 3) { score += 1.8 }
+                let center = size / 2
+                if isOpening && p == BoardPoint(x: center, y: center) { score += 2.6 }
             }
 
             scored.append((p, score))
