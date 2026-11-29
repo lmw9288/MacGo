@@ -517,7 +517,8 @@ final class GameViewModel {
             while self.winRateHistory.count <= moveIdx {
                 self.winRateHistory.append(0.5)
             }
-            self.winRateHistory[moveIdx] = eval.blackWinRate
+            let prev = moveIdx > 0 ? self.winRateHistory[moveIdx - 1] : 0.5
+            self.winRateHistory[moveIdx] = prev * 0.35 + eval.blackWinRate * 0.65
         }
     }
 
@@ -533,21 +534,17 @@ final class GameViewModel {
         curveTask = Task { [weak self] in
             let rates = await Task.detached(priority: .utility) {
                 var result = Array(repeating: 0.5, count: total + 1)
-                let stride = total > 80 ? 3 : 1
-                var lastRate = 0.5
+                var smoothed = 0.5
                 for idx in 0...total {
                     if Task.isCancelled { break }
-                    if idx % stride == 0 || idx == total {
-                        if let snap = gameCopy.snapshot(atMoveIndex: idx) {
-                            let eval = snap.board.estimatePosition(
-                                komi: gameCopy.komi,
-                                nextTurn: snap.currentTurn,
-                                simulations: 12
-                            )
-                            lastRate = eval.blackWinRate
-                        }
+                    if let snap = gameCopy.snapshot(atMoveIndex: idx) {
+                        let eval = snap.board.estimatePosition(
+                            komi: gameCopy.komi,
+                            nextTurn: snap.currentTurn
+                        )
+                        smoothed = idx == 0 ? eval.blackWinRate : (smoothed * 0.35 + eval.blackWinRate * 0.65)
                     }
-                    result[idx] = lastRate
+                    result[idx] = smoothed
                 }
                 return result
             }.value

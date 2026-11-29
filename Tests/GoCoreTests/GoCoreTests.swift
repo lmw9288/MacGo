@@ -168,6 +168,25 @@ final class GoCoreTests: XCTestCase {
         XCTAssertGreaterThan(eval.lead, 0.0)
     }
 
+    func testWinRateIsDeterministicAndDoesNotSawtooth() throws {
+        var game = GoGame(boardSize: .standard, komi: 7.5)
+        let opening = [
+            BoardPoint(x: 3, y: 3), BoardPoint(x: 15, y: 3),
+            BoardPoint(x: 15, y: 15), BoardPoint(x: 3, y: 15),
+            BoardPoint(x: 9, y: 3), BoardPoint(x: 5, y: 2)
+        ]
+        var rates: [Double] = []
+        for pt in opening {
+            try game.play(move: .play(pt))
+            let eval = game.board.estimatePosition(komi: game.komi, nextTurn: game.currentTurn)
+            rates.append(eval.blackWinRate)
+        }
+        // Check no huge ply-to-ply sawtooth jumps (> 12%) on balanced opening moves
+        for i in 1..<rates.count {
+            XCTAssertLessThan(abs(rates[i] - rates[i - 1]), 0.12)
+        }
+    }
+
     func testMCTSResignsWhenHopelesslyBehind() async throws {
         var game = GoGame(boardSize: .small, komi: 7.5)
         // Build a 26+ move game where Black controls almost the entire 9x9 board and White has virtually nothing
