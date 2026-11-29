@@ -5,43 +5,47 @@ struct SidebarView: View {
     @Bindable var viewModel: GameViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             headerSection
-
-            Divider()
 
             playersSection
 
-            if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
-                evaluationSection(eval)
-            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
+                        evaluationSection(eval)
+                    }
 
-            if viewModel.showHints && viewModel.isHumanTurn {
-                hintsSection
-            }
+                    if viewModel.showHints && viewModel.isHumanTurn {
+                        hintsSection
+                    }
 
-            if let joseki = viewModel.currentJoseki {
-                josekiSection(joseki)
-            }
+                    if let joseki = viewModel.currentJoseki {
+                        josekiSection(joseki)
+                    }
 
-            statusSection
+                    statusSection
 
-            if case .scoring = viewModel.game.status {
-                scoringSection
-            } else {
-                controlsSection
+                    if case .scoring = viewModel.game.status {
+                        scoringSection
+                    } else {
+                        controlsSection
+                    }
+
+                    Divider()
+
+                    preferencesSection
+                }
+                .padding(.vertical, 2)
             }
+            .scrollIndicators(.hidden)
 
             Divider()
 
-            preferencesSection
-
-            Spacer(minLength: 8)
-
             fileAndEngineSection
         }
-        .padding(16)
-        .frame(width: 280)
+        .padding(14)
+        .frame(width: 300)
         .background(.regularMaterial)
     }
 
@@ -401,67 +405,92 @@ struct SidebarView: View {
     }
 
     private var preferencesSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Toggle("AI 指导（推荐落点）", isOn: $viewModel.showHints)
-            Toggle("形势判断", isOn: $viewModel.showEvaluation)
-            Toggle("叫吃提醒", isOn: $viewModel.showAtariAlert)
-            Toggle("悬停看气数", isOn: $viewModel.showLibertyOverlay)
-            Toggle("显示坐标", isOn: $viewModel.showCoordinates)
-            Toggle("显示手数", isOn: $viewModel.showMoveNumbers)
-            Toggle("落子音效", isOn: $viewModel.soundEnabled)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("辅助与显示")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                toggleChip(title: "AI 指导", icon: "sparkles", isOn: $viewModel.showHints)
+                toggleChip(title: "形势判断", icon: "chart.bar.xaxis", isOn: $viewModel.showEvaluation)
+                toggleChip(title: "叫吃提醒", icon: "exclamationmark.circle", isOn: $viewModel.showAtariAlert)
+                toggleChip(title: "悬停看气", icon: "eye", isOn: $viewModel.showLibertyOverlay)
+                toggleChip(title: "棋盘坐标", icon: "number.square", isOn: $viewModel.showCoordinates)
+                toggleChip(title: "显示手数", icon: "list.number", isOn: $viewModel.showMoveNumbers)
+                toggleChip(title: "落子音效", icon: "speaker.wave.2", isOn: $viewModel.soundEnabled)
+            }
         }
-        .font(.subheadline)
-        .toggleStyle(.switch)
-        .controlSize(.small)
+    }
+
+    private func toggleChip(title: String, icon: String, isOn: Binding<Bool>) -> some View {
+        Button {
+            isOn.wrappedValue.toggle()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.caption2)
+                Text(title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isOn.wrappedValue ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.05))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(isOn.wrappedValue ? Color.accentColor.opacity(0.65) : Color.clear, lineWidth: 1)
+            )
+            .foregroundStyle(isOn.wrappedValue ? Color.accentColor : Color.primary.opacity(0.8))
+        }
+        .buttonStyle(.plain)
     }
 
     private var fileAndEngineSection: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Button {
-                    viewModel.showHistorySheet = true
-                } label: {
-                    Label("历史对局（\(viewModel.historyStore.records.count)）", systemImage: "clock.arrow.circlepath")
-                        .frame(maxWidth: .infinity)
-                }
-
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
                 Button {
                     viewModel.showClassicGamesSheet = true
                 } label: {
                     Label("经典棋谱", systemImage: "books.vertical")
                         .frame(maxWidth: .infinity)
                 }
-            }
-            .buttonStyle(.bordered)
 
-            HStack(spacing: 8) {
-                Button("导入 SGF") {
-                    viewModel.importSGF()
+                Button {
+                    viewModel.showHistorySheet = true
+                } label: {
+                    Label("历史(\(viewModel.historyStore.records.count))", systemImage: "clock.arrow.circlepath")
+                        .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
 
-                Button("导出 SGF") {
-                    viewModel.exportSGF()
+            HStack(spacing: 6) {
+                Button {
+                    viewModel.showAcademySheet = true
+                } label: {
+                    Label("围棋教学", systemImage: "graduationcap.fill")
+                        .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
+                .buttonStyle(.borderedProminent)
+                .tint(.indigo)
 
-            Button {
-                viewModel.showSettingsSheet = true
-            } label: {
-                Label("AI 与 GTP 引擎设置", systemImage: "cpu")
-                    .frame(maxWidth: .infinity)
+                Menu {
+                    Button("导入 SGF 棋谱...") { viewModel.importSGF() }
+                    Button("导出 SGF 棋谱...") { viewModel.exportSGF() }
+                    Divider()
+                    Button("AI 与 GTP 引擎设置...") { viewModel.showSettingsSheet = true }
+                } label: {
+                    Label("更多", systemImage: "ellipsis.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.bordered)
-
-            Button {
-                viewModel.showAcademySheet = true
-            } label: {
-                Label("围棋教学中心（规则·定式·名局）", systemImage: "graduationcap.fill")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
+            .controlSize(.small)
         }
     }
 }

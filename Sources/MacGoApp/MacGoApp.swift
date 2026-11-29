@@ -26,7 +26,7 @@ struct MacGoApp: App {
 
                     ReplayBarView(viewModel: viewModel)
                 }
-                .padding(18)
+                .padding(14)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(nsColor: .windowBackgroundColor))
 
@@ -34,7 +34,7 @@ struct MacGoApp: App {
 
                 SidebarView(viewModel: viewModel)
             }
-            .frame(minWidth: 860, minHeight: 660)
+            .frame(minWidth: 900, minHeight: 660)
             .sheet(isPresented: $viewModel.showNewGameSheet) {
                 NewGameSheet(viewModel: viewModel)
             }
@@ -59,7 +59,7 @@ struct MacGoApp: App {
                 return .handled
             }
         }
-        .defaultSize(width: 1000, height: 720)
+        .defaultSize(width: 1040, height: 740)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("新建对局...") {
