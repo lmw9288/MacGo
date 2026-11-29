@@ -30,6 +30,9 @@ fi
 TARGET_APP="$INSTALL_DIR/MacGo.app"
 pkill -x MacGoApp >/dev/null 2>&1 || true
 sleep 0.3
+if [ "$INSTALL_DIR" = "/Applications" ] && [ -d "$HOME/Applications/MacGo.app" ]; then
+    rm -rf "$HOME/Applications/MacGo.app"
+fi
 rm -rf "$TARGET_APP"
 cp -R "$APP_DIR" "$TARGET_APP"
 echo "Installed: $TARGET_APP"
