@@ -9,25 +9,25 @@ public enum AIDifficulty: String, Codable, CaseIterable, Identifiable, Sendable 
 
     public var maxSimulations: Int {
         switch self {
-        case .beginner: return 220
-        case .intermediate: return 800
-        case .advanced: return 2000
+        case .beginner: return 600
+        case .intermediate: return 2200
+        case .advanced: return 5600
         }
     }
 
     public var timeBudgetSeconds: TimeInterval {
         switch self {
         case .beginner: return 0.35
-        case .intermediate: return 0.85
-        case .advanced: return 1.65
+        case .intermediate: return 0.90
+        case .advanced: return 1.80
         }
     }
 
     public var rolloutDepth: Int {
         switch self {
-        case .beginner: return 24
-        case .intermediate: return 42
-        case .advanced: return 64
+        case .beginner: return 32
+        case .intermediate: return 48
+        case .advanced: return 68
         }
     }
 }

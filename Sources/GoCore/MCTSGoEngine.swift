@@ -253,21 +253,43 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 node = child
             }
 
-            // 3. Simulation (Rollout)
+            // 3. Simulation (Rollout with AMAF tracking for RAVE)
+            var blackPlayed = Set<Int>()
+            var whitePlayed = Set<Int>()
+            var trace: MCTSNode? = node
+            while let curr = trace, let mv = curr.move {
+                let ptIdx = curr.board.index(for: mv)
+                if curr.parent?.turn == .black { blackPlayed.insert(ptIdx) }
+                else { whitePlayed.insert(ptIdx) }
+                trace = curr.parent
+            }
+
             let winner = Self.rollout(
                 from: node.board,
                 turn: node.turn,
                 komi: komi,
-                maxSteps: rolloutDepth
+                maxSteps: rolloutDepth,
+                blackPlayed: &blackPlayed,
+                whitePlayed: &whitePlayed
             )
 
-            // 4. Backpropagation
+            // 4. Backpropagation (UCB + RAVE/AMAF)
             var current: MCTSNode? = node
             while let curr = current {
                 curr.visits += 1
                 if let parentTurn = curr.parent?.turn {
                     if winner == parentTurn {
                         curr.wins += 1.0
+                    }
+                    // Update RAVE stats on sibling/child moves seen in this simulation
+                    let playedSet = (curr.turn == .black) ? blackPlayed : whitePlayed
+                    for child in curr.children {
+                        if let mv = child.move, playedSet.contains(curr.board.index(for: mv)) {
+                            child.raveVisits += 1
+                            if winner == curr.turn {
+                                child.raveWins += 1.0
+                            }
+                        }
                     }
                 } else if winner == color {
                     curr.wins += 1.0
@@ -328,20 +350,22 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 score += 0.8
             }
 
-            // Check if adjacent to a friendly group in atari (1 liberty) -> only reward if escape actually gains >= 2 liberties!
+            // Check if adjacent to a friendly group in atari (1 liberty) or low-liberty big dragon (2 liberties)
             for nb in board.neighbors(of: idx) {
                 if board.grid[nb] == color {
                     let (grp, libs) = board.groupAndLiberties(at: nb)
                     if libs.count == 1 && (resultingLibs >= 2 || capturedCount > 0) {
-                        score += 7.5 + Double(grp.count) * 2.5
-                    } else if libs.count == 2 && resultingLibs >= 2 {
-                        score += 1.4
+                        score += 8.5 + Double(grp.count) * 3.0
+                    } else if libs.count == 2 && resultingLibs > 2 {
+                        score += 2.2 + Double(grp.count) * 0.9
                     }
                 } else if board.grid[nb] == opp {
                     let (grp, libs) = board.groupAndLiberties(at: nb)
                     if libs.count == 2 && resultingLibs >= 2 {
                         // Put opponent in atari safely
-                        score += 3.2 + Double(grp.count) * 1.2
+                        score += 3.5 + Double(grp.count) * 1.4
+                    } else if libs.count == 3 && resultingLibs >= 2 && grp.count >= 3 {
+                        score += 1.4
                     }
                 }
             }
@@ -382,7 +406,9 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         from initialBoard: GoBoard,
         turn initialTurn: StoneColor,
         komi: Double,
-        maxSteps: Int
+        maxSteps: Int,
+        blackPlayed: inout Set<Int>,
+        whitePlayed: inout Set<Int>
     ) -> StoneColor {
         var board = initialBoard
         var turn = initialTurn
@@ -401,6 +427,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         let libPt = board.point(for: libIdx)
                         if !board.isTrueEye(at: libPt, for: turn),
                            (try? board.play(at: libPt, color: turn)) != nil {
+                            if turn == .black { blackPlayed.insert(libIdx) } else { whitePlayed.insert(libIdx) }
                             lastIdx = libIdx
                             played = true
                             consecutivePasses = 0
@@ -418,6 +445,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     let p = board.point(for: idx)
                     if board.koPoint == p || board.isTrueEye(at: p, for: turn) { continue }
                     if (try? board.play(at: p, color: turn)) != nil {
+                        if turn == .black { blackPlayed.insert(idx) } else { whitePlayed.insert(idx) }
                         lastIdx = idx
                         played = true
                         consecutivePasses = 0
@@ -435,6 +463,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             turn = turn.opposite
         }
 
+        // Fast area score ignoring 1-liberty dead stones
         return board.chineseScore(komi: komi).winner
     }
 }
@@ -450,6 +479,8 @@ private final class MCTSNode {
     let depth: Int
     var visits: Int = 0
     var wins: Double = 0.0
+    var raveVisits: Int = 0
+    var raveWins: Double = 0.0
 
     init(
         board: GoBoard,
@@ -476,6 +507,7 @@ private final class MCTSNode {
 
     func selectChild(exploration: Double) -> MCTSNode {
         let sqrtParent = sqrt(Double(max(visits, 1)))
+        let raveEquiv = 300.0
         var bestChild = children[0]
         var bestValue = -Double.infinity
 
@@ -483,8 +515,17 @@ private final class MCTSNode {
             let v = Double(child.visits)
             if v == 0 { return child }
             let q = child.wins / v
+            let rv = Double(child.raveVisits)
+            let blendedQ: Double
+            if rv > 0 {
+                let raveQ = child.raveWins / rv
+                let beta = rv / (v + rv + v * rv / raveEquiv)
+                blendedQ = (1.0 - beta) * q + beta * raveQ
+            } else {
+                blendedQ = q
+            }
             let puct = exploration * child.prior * (sqrtParent / (1.0 + v))
-            let score = q + puct
+            let score = blendedQ + puct
             if score > bestValue {
                 bestValue = score
                 bestChild = child
