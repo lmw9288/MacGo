@@ -1,3 +1,8 @@
 .build/
 dist/
+DerivedData/
+.swiftpm/
 .DS_Store
+*.ipa
+*.xcuserstate
+xcuserdata/
