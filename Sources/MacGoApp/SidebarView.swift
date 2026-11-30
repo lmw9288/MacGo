@@ -3,6 +3,8 @@ import SwiftUI
 
 struct SidebarView: View {
     @Bindable var viewModel: GameViewModel
+    var panelWidth: CGFloat? = 300
+    @State private var showResignConfirm = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -20,7 +22,7 @@ struct SidebarView: View {
                         evaluationSection(eval)
                     }
 
-                    if viewModel.showHints && viewModel.isHumanTurn {
+                    if viewModel.showHints && (viewModel.isHumanTurn || viewModel.isLANMatchActive) {
                         hintsSection
                     }
 
@@ -49,25 +51,52 @@ struct SidebarView: View {
             fileAndEngineSection
         }
         .padding(14)
-        .frame(width: 300)
+        .frame(width: panelWidth)
         .background(.regularMaterial)
+        .confirmationDialog("确定要认输吗？", isPresented: $showResignConfirm, titleVisibility: .visible) {
+            Button("确定认输", role: .destructive) {
+                viewModel.resignGame()
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            let mover = viewModel.isLANMatchActive
+                ? viewModel.lanLocalColor
+                : (viewModel.gameMode == .humanVsAI ? viewModel.humanColor : viewModel.game.currentTurn)
+            Text("将判定\(mover.displayName)认输并立即结束本局。")
+        }
     }
 
     private var headerSection: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("MacGo 围棋")
-                    .font(.title2.bold())
-                Text("\(viewModel.game.boardSize.displayName) · 贴 \(String(format: "%.1f", viewModel.game.komi)) 目")
-                    .font(.caption)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("MacGo 围棋")
+                        .font(.title2.bold())
+                    Text("\(viewModel.game.boardSize.displayName) · 贴 \(String(format: "%.1f", viewModel.game.komi)) 目")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button {
+                    viewModel.isShowingHome = true
+                } label: {
+                    Image(systemName: "house")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("返回玄关首页")
+
+                Text("第 \(viewModel.game.history.count) 手")
+                    .font(.subheadline.monospacedDigit().weight(.medium))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.secondary.opacity(0.14), in: Capsule())
+            }
+            if let lastLabel = viewModel.displayedLastMoveLabel {
+                Text("最新落点：\(lastLabel)")
+                    .font(.caption2.monospaced())
                     .foregroundStyle(.secondary)
             }
-            Spacer()
-            Text("第 \(viewModel.game.history.count) 手")
-                .font(.subheadline.monospacedDigit().weight(.medium))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.secondary.opacity(0.14), in: Capsule())
         }
     }
 
@@ -107,11 +136,17 @@ struct SidebarView: View {
     }
 
     private var blackSubtitle: String {
+        if viewModel.isLANMatchActive {
+            return viewModel.lanLocalColor == .black ? "我方（内网联机）" : "对手（内网联机）"
+        }
         if viewModel.customBlackName != nil { return "棋谱执黑" }
         return viewModel.gameMode == .humanVsHuman ? "本地对弈" : (viewModel.humanColor == .black ? "先手" : engineLabel)
     }
 
     private var whiteSubtitle: String {
+        if viewModel.isLANMatchActive {
+            return viewModel.lanLocalColor == .white ? "我方（内网联机）" : "对手（内网联机）"
+        }
         if viewModel.customWhiteName != nil { return "棋谱执白" }
         return viewModel.gameMode == .humanVsHuman ? "本地对弈" : (viewModel.humanColor == .white ? "后手" : engineLabel)
     }
@@ -206,6 +241,9 @@ struct SidebarView: View {
             HStack {
                 Text("黑 \(blackPct)%")
                 Spacer()
+                Text(String(format: "估值 %.1f : %.1f", eval.blackEstimate, eval.whiteEstimate))
+                    .foregroundStyle(.tertiary)
+                Spacer()
                 Text("白 \(whitePct)%")
             }
             .font(.caption2.monospacedDigit())
@@ -227,7 +265,11 @@ struct SidebarView: View {
                 }
             }
 
-            if viewModel.currentHints.isEmpty {
+            if !viewModel.isHumanTurn {
+                Text("等待对方落子，轮到你时将自动给出 AI 推荐选点。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if viewModel.currentHints.isEmpty {
                 Text("正在分析最佳落点...")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -268,6 +310,17 @@ struct SidebarView: View {
                 Text("死活闯关：\(puzzle.title)")
                     .font(.caption.weight(.bold))
                 Spacer()
+                if viewModel.mistakePuzzleIDs.contains(puzzle.id) {
+                    Text("错题")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(Color.orange.opacity(0.18), in: Capsule())
+                        .foregroundStyle(.orange)
+                }
+                Text("\(viewModel.solvedPuzzleIDs.count)/\(TsumegoLibrary.all.count)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 Text(puzzle.goal)
                     .font(.caption2)
                     .padding(.horizontal, 6)
@@ -280,23 +333,96 @@ struct SidebarView: View {
                 Text("解答正确！已掌握本题要点。")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.green)
+            case .demonstrating(let msg):
+                Text(msg)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
             case .failed(let msg):
                 Text(msg)
                     .font(.caption)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.orange)
             default:
-                Text("提示：\(puzzle.hint)")
+                Text("提示：\(puzzle.readableHint)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+            }
+
+            if let note = viewModel.puzzleWalkthroughNote {
+                Text(note)
+                    .font(.caption2)
+                    .foregroundStyle(.primary)
+                    .padding(7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+            }
+
+            if !viewModel.puzzleWalkthroughSteps.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("演练手顺（点击任意一手定位棋盘）：")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.secondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) {
+                            ForEach(viewModel.puzzleWalkthroughSteps) { step in
+                                let isActive = viewModel.displayedMoveIndex == step.moveNumber
+                                Button("\(step.moveNumber). \(step.color.displayName)\(step.coord)") {
+                                    viewModel.selectWalkthroughStep(step)
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(isActive ? .accentColor : .secondary)
+                                .controlSize(.mini)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if let summary = viewModel.puzzleActiveSummary {
+                Text(summary)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             HStack(spacing: 6) {
                 Button("重试本题") { viewModel.retryPuzzle() }
                     .buttonStyle(.bordered)
-                Button("退出闯关") { viewModel.exitPuzzleMode() }
+                if viewModel.puzzleStatus == .solving {
+                    Button("提示一手") { viewModel.revealPuzzleHint() }
+                        .buttonStyle(.bordered)
+                }
+                Button("完整演练") { viewModel.demonstratePuzzleSolution() }
+                    .buttonStyle(.bordered)
+                if viewModel.puzzleStatus == .solved, viewModel.nextPuzzleCandidate != nil {
+                    Button("下一题 →") { viewModel.startNextPuzzle() }
+                        .buttonStyle(.borderedProminent)
+                }
+                Button("随机") { viewModel.startRandomPuzzle() }
+                    .buttonStyle(.bordered)
+                Button("退出") { viewModel.exitPuzzleMode() }
                     .buttonStyle(.bordered)
             }
             .controlSize(.small)
+
+            let branches = puzzle.readableWrongBranches
+            if !branches.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("常见误区反击演示：")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.secondary)
+                    ForEach(branches.indices, id: \.self) { idx in
+                        let branch = branches[idx]
+                        Button {
+                            viewModel.demonstrateWrongBranch(branch)
+                        } label: {
+                            Label(branch.label, systemImage: "exclamationmark.triangle")
+                                .font(.caption2)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
+                }
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -423,7 +549,27 @@ struct SidebarView: View {
 
             HStack(spacing: 8) {
                 Button {
-                    viewModel.resignGame()
+                    viewModel.enterScoringMode()
+                } label: {
+                    Label("终局点目", systemImage: "square.grid.3x3")
+                        .frame(maxWidth: .infinity)
+                }
+                .disabled({
+                    if case .playing = viewModel.game.status { return false }
+                    return true
+                }())
+
+                Button {
+                    viewModel.showPhotoBoardSheet = true
+                } label: {
+                    Label("识图数子", systemImage: "camera.viewfinder")
+                        .frame(maxWidth: .infinity)
+                }
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    showResignConfirm = true
                 } label: {
                     Label("认输", systemImage: "flag")
                         .frame(maxWidth: .infinity)
@@ -463,6 +609,9 @@ struct SidebarView: View {
                 toggleChip(title: "悬停看气", icon: "eye", isOn: $viewModel.showLibertyOverlay)
                 toggleChip(title: "棋盘坐标", icon: "number.square", isOn: $viewModel.showCoordinates)
                 toggleChip(title: "显示手数", icon: "list.number", isOn: $viewModel.showMoveNumbers)
+                if viewModel.showMoveNumbers {
+                    toggleChip(title: "仅近10手", icon: "10.square", isOn: $viewModel.showRecentMovesOnly)
+                }
                 toggleChip(title: "落子音效", icon: "speaker.wave.2", isOn: $viewModel.soundEnabled)
                 toggleChip(title: "防手滑", icon: "hand.tap", isOn: $viewModel.confirmBeforePlay)
             }
@@ -534,11 +683,28 @@ struct SidebarView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.indigo)
 
+                Button {
+                    viewModel.showLANLobbySheet = true
+                } label: {
+                    Label(viewModel.isLANMatchActive ? "已联机" : "内网联机", systemImage: "wifi")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(viewModel.isLANMatchActive ? .green : .teal)
+
                 Menu {
-                    Button("导入 SGF 棋谱...") { viewModel.importSGF() }
-                    Button("导出 SGF 棋谱...") { viewModel.exportSGF() }
+                    Button("从文件导入 SGF...") { viewModel.importSGF() }
+                    Button("从剪贴板粘贴 SGF") { viewModel.importSGFFromClipboard() }
                     Divider()
+                    Button("导出 SGF 文件...") { viewModel.exportSGF() }
+                    Button("复制当前 SGF") { viewModel.copySGFToClipboard() }
+                    Button("复制高清局面图") { viewModel.copyBoardSnapshotToClipboard() }
+                    Divider()
+                    #if os(macOS)
                     Button("AI 与 GTP 引擎设置...") { viewModel.showSettingsSheet = true }
+                    #else
+                    Button("AI 难度与棋风设置...") { viewModel.showSettingsSheet = true }
+                    #endif
                 } label: {
                     Label("更多", systemImage: "ellipsis.circle")
                         .frame(maxWidth: .infinity)

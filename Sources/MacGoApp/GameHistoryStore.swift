@@ -17,6 +17,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
 final class GameHistoryStore {
     private(set) var records: [SavedGameRecord] = []
     private let fileURL: URL
+    private let ioQueue = DispatchQueue(label: "com.macgo.history-io", qos: .utility)
 
     init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -32,7 +33,7 @@ final class GameHistoryStore {
         humanColor: StoneColor,
         opponentName: String
     ) {
-        guard !game.history.isEmpty else { return }
+        guard !game.history.isEmpty || game.initialSetupBoard != nil else { return }
 
         let blackName = humanColor == .black ? "玩家" : opponentName
         let whiteName = humanColor == .white ? "玩家" : opponentName
@@ -88,11 +89,15 @@ final class GameHistoryStore {
     }
 
     private func persist() {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        if let data = try? encoder.encode(records) {
-            try? data.write(to: fileURL, options: .atomic)
+        let snapshot = records
+        let targetURL = fileURL
+        ioQueue.async {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            encoder.dateEncodingStrategy = .iso8601
+            if let data = try? encoder.encode(snapshot) {
+                try? data.write(to: targetURL, options: .atomic)
+            }
         }
     }
 }

@@ -1,5 +1,8 @@
 import AVFoundation
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 
 @MainActor
 final class SoundEffectPlayer {
@@ -22,10 +25,16 @@ final class SoundEffectPlayer {
     }
 
     func playStoneSound() {
+        #if os(iOS)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        #endif
         playBuffer(clackBuffer)
     }
 
     func playCaptureSound() {
+        #if os(iOS)
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        #endif
         playBuffer(captureBuffer ?? clackBuffer)
     }
 

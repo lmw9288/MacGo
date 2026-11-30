@@ -19,20 +19,30 @@ struct MacGoApp: App {
 
     var body: some Scene {
         WindowGroup("MacGo 围棋") {
-            HStack(spacing: 0) {
-                VStack(spacing: 10) {
-                    GoBoardView(viewModel: viewModel)
+            Group {
+                if viewModel.isShowingHome {
+                    HomeHubView(
+                        viewModel: viewModel,
+                        onOpenPhotoBoard: { viewModel.showPhotoBoardSheet = true },
+                        onImportSGF: { viewModel.importSGF() }
+                    )
+                } else {
+                    HStack(spacing: 0) {
+                        VStack(spacing: 10) {
+                            GoBoardView(viewModel: viewModel)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                            ReplayBarView(viewModel: viewModel)
+                        }
+                        .padding(14)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color(nsColor: .windowBackgroundColor))
 
-                    ReplayBarView(viewModel: viewModel)
+                        Divider()
+
+                        SidebarView(viewModel: viewModel)
+                    }
                 }
-                .padding(14)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(nsColor: .windowBackgroundColor))
-
-                Divider()
-
-                SidebarView(viewModel: viewModel)
             }
             .frame(minWidth: 900, minHeight: 660)
             .sheet(isPresented: $viewModel.showNewGameSheet) {
@@ -50,18 +60,36 @@ struct MacGoApp: App {
             .sheet(isPresented: $viewModel.showAcademySheet) {
                 GoAcademySheet(viewModel: viewModel)
             }
+            .sheet(isPresented: $viewModel.showPhotoBoardSheet) {
+                MacPhotoBoardSheet(viewModel: viewModel)
+            }
+            .sheet(isPresented: $viewModel.showLANLobbySheet) {
+                LANLobbySheet(viewModel: viewModel)
+            }
             .onKeyPress(.leftArrow) {
+                guard !viewModel.isShowingHome else { return .ignored }
                 viewModel.stepBackward()
                 return .handled
             }
             .onKeyPress(.rightArrow) {
+                guard !viewModel.isShowingHome else { return .ignored }
                 viewModel.stepForward()
+                return .handled
+            }
+            .onKeyPress(.space) {
+                guard !viewModel.isShowingHome, !viewModel.game.history.isEmpty else { return .ignored }
+                viewModel.toggleAutoPlay()
                 return .handled
             }
         }
         .defaultSize(width: 1040, height: 740)
         .commands {
             CommandGroup(replacing: .newItem) {
+                Button("返回玄关首页") {
+                    viewModel.isShowingHome = true
+                }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+
                 Button("新建对局...") {
                     viewModel.showNewGameSheet = true
                 }
@@ -78,6 +106,28 @@ struct MacGoApp: App {
                     viewModel.exportSGF()
                 }
                 .keyboardShortcut("s", modifiers: .command)
+
+                Divider()
+
+                Button("从剪贴板粘贴 SGF") {
+                    viewModel.importSGFFromClipboard()
+                }
+                .keyboardShortcut("v", modifiers: [.command, .shift])
+
+                Button("复制当前 SGF") {
+                    viewModel.copySGFToClipboard()
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+
+                Button("拍照数子 / 识图...") {
+                    viewModel.showPhotoBoardSheet = true
+                }
+                .keyboardShortcut("p", modifiers: .command)
+
+                Button("内网双人联机...") {
+                    viewModel.showLANLobbySheet = true
+                }
+                .keyboardShortcut("l", modifiers: .command)
             }
 
             CommandGroup(after: .undoRedo) {
@@ -100,6 +150,29 @@ struct MacGoApp: App {
                 }
                 .keyboardShortcut("]", modifiers: .command)
                 .disabled(viewModel.displayedMoveIndex >= viewModel.game.history.count)
+
+                Button("后退 10 手") {
+                    viewModel.stepBackward(by: 10)
+                }
+                .keyboardShortcut("[", modifiers: [.command, .option])
+                .disabled(viewModel.displayedMoveIndex == 0)
+
+                Button("前进 10 手") {
+                    viewModel.stepForward(by: 10)
+                }
+                .keyboardShortcut("]", modifiers: [.command, .option])
+                .disabled(viewModel.displayedMoveIndex >= viewModel.game.history.count)
+
+                Button("复制高清局面图") {
+                    viewModel.copyBoardSnapshotToClipboard()
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+
+                Button("跳至胜负关键手") {
+                    viewModel.jumpToBiggestSwingMove()
+                }
+                .keyboardShortcut("k", modifiers: .command)
+                .disabled(viewModel.game.history.count < 2)
             }
         }
     }

@@ -1,4 +1,8 @@
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Foundation
 import GoCore
 import Observation
@@ -23,7 +27,38 @@ enum PuzzleStatus: Equatable {
     case none
     case solving
     case solved
+    case demonstrating(String)
     case failed(String)
+}
+
+struct PuzzleWalkthroughStep: Identifiable, Equatable {
+    let id: Int
+    let moveNumber: Int
+    let color: StoneColor
+    let coord: String
+    let explanation: String
+}
+
+struct ReviewTurningPoint: Identifiable, Equatable {
+    let id: Int
+    let moveNumber: Int
+    let color: StoneColor
+    let coord: String
+    let deltaPercent: Double
+    let title: String
+}
+
+struct ReviewDiagnosis: Equatable {
+    let totalMoves: Int
+    let finalBlackWinRatePercent: Int
+    let blackBlunderCount: Int
+    let whiteBlunderCount: Int
+    let averageSwingPercent: Double
+    let blackMaxGain: ReviewTurningPoint?
+    let blackWorstBlunder: ReviewTurningPoint?
+    let whiteMaxGain: ReviewTurningPoint?
+    let whiteWorstBlunder: ReviewTurningPoint?
+    let topTurningPoints: [ReviewTurningPoint]
 }
 
 @MainActor
@@ -41,10 +76,19 @@ final class GameViewModel {
 
     var showCoordinates: Bool = true
     var showMoveNumbers: Bool = false
+    var showRecentMovesOnly: Bool = false
     var soundEnabled: Bool = true
     var showAtariAlert: Bool = true
     var showLibertyOverlay: Bool = true
-    var showWinRateCurve: Bool = false
+    var showWinRateCurve: Bool = false {
+        didSet {
+            if showWinRateCurve {
+                computeFullWinRateCurve()
+            } else {
+                curveTask?.cancel()
+            }
+        }
+    }
     var confirmBeforePlay: Bool = false
     var boardTheme: BoardTheme = .kaya
     var pendingConfirmPoint: BoardPoint?
@@ -52,6 +96,22 @@ final class GameViewModel {
     var activePuzzle: TsumegoPuzzle?
     var puzzleStepIndex: Int = 0
     var puzzleStatus: PuzzleStatus = .none
+    var puzzleHintPoint: BoardPoint?
+    var puzzleWrongPoint: BoardPoint?
+    var puzzleWalkthroughNote: String?
+    var puzzleActiveSummary: String?
+    var puzzleWalkthroughSteps: [PuzzleWalkthroughStep] = []
+    var solvedPuzzleIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "MacGo.SolvedPuzzles") ?? [])
+    var mistakePuzzleIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "MacGo.MistakePuzzles") ?? [])
+    var studiedClassicGameIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "MacGo.StudiedClassics") ?? [])
+    var completedLessonIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "MacGo.CompletedLessons") ?? [])
+    private var puzzleHadMistakeThisAttempt: Bool = false
+
+    var isGuessMoveMode: Bool = false
+    var guessAttempts: Int = 0
+    var guessExactHits: Int = 0
+    var guessNearbyHits: Int = 0
+    var guessFeedbackPoint: BoardPoint?
     var showEvaluation: Bool = false {
         didSet {
             if showEvaluation {
@@ -91,6 +151,23 @@ final class GameViewModel {
     var showHistorySheet: Bool = false
     var showClassicGamesSheet: Bool = false
     var showAcademySheet: Bool = false
+    var showPhotoBoardSheet: Bool = false
+    var showLANLobbySheet: Bool = false
+    var showSGFImporter: Bool = false
+    var showSGFExporter: Bool = false
+    var pendingExportFilename: String = "MacGo.sgf"
+    var pendingExportSGF: String = ""
+    var isShowingHome: Bool = true
+    var hasActiveBoardSession: Bool {
+        !game.history.isEmpty || activePuzzle != nil || isLANMatchActive
+    }
+
+    var lanManager = LANMatchManager()
+    var lanHostPreferredBoardSize: BoardSize = .standard
+    var lanHostPreferredColor: StoneColor = .black
+    var lanHostColorChoice: ColorSelectionOption = .black
+    var lanLocalColor: StoneColor = .black
+    var isLANMatchActive: Bool { lanManager.state.isConnected }
 
     var customBlackName: String?
     var customWhiteName: String?
@@ -101,18 +178,36 @@ final class GameViewModel {
     /// `nil` means viewing live board; `0...game.history.count` means reviewing that move index.
     var reviewMoveIndex: Int?
 
+    private var savedMainlineGame: GoGame?
+    private var savedMainlineMoveIndex: Int = 0
+    private var savedMainlineWinRates: [Double] = []
+    private var savedMainlineBlackName: String?
+    private var savedMainlineWhiteName: String?
+    private var savedMainlineMode: GameMode = .humanVsAI
+    private var criticalMoveRankCursor: Int = 0
+
+    var isExploringVariation: Bool { savedMainlineGame != nil }
+    var variationBranchMoveIndex: Int { savedMainlineMoveIndex }
+
     private var moveGeneration: Int = 0
     private var aiTask: Task<Void, Never>?
     private var evalTask: Task<Void, Never>?
     private var hintTask: Task<Void, Never>?
     private var autoPlayTask: Task<Void, Never>?
+    private var puzzleDemoTask: Task<Void, Never>?
     private var curveTask: Task<Void, Never>?
     private var clockTask: Task<Void, Never>?
 
     var aiColor: StoneColor { humanColor.opposite }
 
     var activeHumanColor: StoneColor {
-        gameMode == .humanVsHuman ? game.currentTurn : humanColor
+        if isReviewing && isGuessMoveMode { return displayedSnapshot.currentTurn }
+        if isLANMatchActive { return lanLocalColor }
+        return gameMode == .humanVsHuman ? game.currentTurn : humanColor
+    }
+
+    var canInteractOnBoard: Bool {
+        isHumanTurn || (isReviewing && isGuessMoveMode && displayedMoveIndex < game.history.count)
     }
 
     var isReviewing: Bool {
@@ -147,17 +242,28 @@ final class GameViewModel {
         displayedSnapshot.moveNumberGrid
     }
 
-    var currentJoseki: JosekiInfo? {
-        OpeningBook.identifyCurrentJoseki(
-            board: displayedBoard,
-            lastMove: displayedLastMovePoint,
-            moveCount: displayedMoveIndex
-        )
+    private(set) var currentJoseki: JosekiInfo?
+
+    var displayedLastMoveLabel: String? {
+        let idx = displayedMoveIndex
+        guard idx >= 1, idx <= game.history.count else { return nil }
+        let rec = game.history[idx - 1]
+        switch rec.move {
+        case .play(let pt):
+            return "\(rec.color.displayName) \(pt.toGTP(boardSize: game.boardSize.rawValue))"
+        case .pass:
+            return "\(rec.color.displayName) 虚着"
+        case .resign:
+            return "\(rec.color.displayName) 认输"
+        }
     }
 
     var isHumanTurn: Bool {
         guard !isReviewing else { return false }
         if case .playing = game.status {
+            if isLANMatchActive {
+                return game.currentTurn == lanLocalColor
+            }
             if gameMode == .humanVsHuman { return true }
             return game.currentTurn == humanColor && !isAIThinking
         }
@@ -166,6 +272,7 @@ final class GameViewModel {
 
     init() {
         self.game = GoGame(boardSize: .standard, komi: 7.5)
+        configureLANCallbacks()
         startClockLoop()
     }
 
@@ -175,7 +282,9 @@ final class GameViewModel {
         difficulty: AIDifficulty,
         style: AIStyle = .balanced,
         mode: GameMode = .humanVsAI,
-        handicap: Int = 0
+        handicap: Int = 0,
+        komi: Double = 7.5,
+        nigiriOutcome: NigiriOutcome? = nil
     ) {
         persistCurrentGame()
         cancelAI()
@@ -183,20 +292,25 @@ final class GameViewModel {
         curveTask?.cancel()
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
+        clearVariationState()
         self.customBlackName = nil
         self.customWhiteName = nil
         self.activePuzzle = nil
         self.puzzleStatus = .none
+        self.puzzleHintPoint = nil
         self.pendingConfirmPoint = nil
+        self.isGuessMoveMode = false
+        self.guessFeedbackPoint = nil
+        self.isShowingHome = false
         self.gameMode = mode
         self.humanColor = humanColor
         self.aiDifficulty = difficulty
         self.aiStyle = style
-        self.game = GoGame(boardSize: size, komi: 7.5, handicap: handicap)
+        self.game = GoGame(boardSize: size, komi: komi, handicap: handicap)
         self.winRateHistory = [handicap > 0 ? 0.65 : 0.5]
         self.blackElapsedSeconds = 0
         self.whiteElapsedSeconds = 0
-        self.statusBanner = nil
+        self.statusBanner = nigiriOutcome?.summaryText
         self.errorMessage = nil
 
         if mode == .humanVsAI && game.currentTurn == aiColor {
@@ -207,6 +321,10 @@ final class GameViewModel {
     }
 
     func playHuman(at point: BoardPoint) {
+        if isGuessMoveMode, isReviewing {
+            submitGuessMove(at: point)
+            return
+        }
         guard isHumanTurn else { return }
         if confirmBeforePlay {
             if pendingConfirmPoint != point {
@@ -236,9 +354,14 @@ final class GameViewModel {
             }
             statusBanner = nil
             currentHints = []
+            if isLANMatchActive {
+                lanManager.send(.play(x: point.x, y: point.y, color: game.history.last?.color.rawValue ?? StoneColor.black.rawValue))
+                statusBanner = "已落子，等待 \(lanManager.peerName)..."
+            }
             persistCurrentGame()
             recordCurrentWinRate()
             refreshEvaluation()
+            refreshHints()
             triggerAIMoveIfNeeded()
         } catch {
             errorMessage = error.localizedDescription
@@ -251,16 +374,23 @@ final class GameViewModel {
         let mover = game.currentTurn
         do {
             try game.play(move: .pass)
+            if isLANMatchActive {
+                lanManager.send(.pass(color: mover.rawValue))
+            }
             if case .scoring = game.status {
                 game.autoMarkDeadStones()
+                if isLANMatchActive {
+                    lanManager.send(.autoMarkDead(points: Array(game.deadStones)))
+                }
                 statusBanner = "双方连续虚着，已自动标记死子，请确认终局"
             } else {
-                statusBanner = "\(mover.displayName)虚着"
+                statusBanner = isLANMatchActive ? "已虚着，等待 \(lanManager.peerName)..." : "\(mover.displayName)虚着"
             }
             currentHints = []
             persistCurrentGame()
             recordCurrentWinRate()
             refreshEvaluation()
+            refreshHints()
             triggerAIMoveIfNeeded()
         } catch {
             errorMessage = error.localizedDescription
@@ -270,7 +400,11 @@ final class GameViewModel {
     func resignGame() {
         guard case .playing = game.status else { return }
         cancelAI()
-        try? game.play(move: .resign)
+        let mover = isLANMatchActive ? lanLocalColor : (gameMode == .humanVsAI ? humanColor : game.currentTurn)
+        try? game.resign(by: mover)
+        if isLANMatchActive {
+            lanManager.send(.resign(color: mover.rawValue))
+        }
         if case .finished(_, let reason) = game.status {
             statusBanner = reason
         }
@@ -283,8 +417,11 @@ final class GameViewModel {
         reviewMoveIndex = nil
         errorMessage = nil
         // In human vs AI, undo back to the human's previous turn when possible
-        let steps = (gameMode == .humanVsAI && game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
+        let steps = (!isLANMatchActive && gameMode == .humanVsAI && game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
         _ = game.undo(steps: steps)
+        if isLANMatchActive {
+            lanManager.send(.undo(steps: steps))
+        }
         if winRateHistory.count > game.history.count + 1 {
             winRateHistory = Array(winRateHistory.prefix(game.history.count + 1))
         }
@@ -292,26 +429,114 @@ final class GameViewModel {
         persistCurrentGame()
         refreshEvaluation()
         refreshHints()
-        if gameMode == .humanVsAI && game.currentTurn == aiColor {
+        if !isLANMatchActive && gameMode == .humanVsAI && game.currentTurn == aiColor {
             triggerAIMove()
         }
     }
 
     // MARK: - Step-by-step Replay
 
-    func jumpToMove(_ index: Int) {
+    func jumpToMove(_ index: Int, clearGuessFeedback: Bool = true) {
         let clamped = max(0, min(index, game.history.count))
         reviewMoveIndex = (clamped == game.history.count) ? nil : clamped
+        if clearGuessFeedback {
+            guessFeedbackPoint = nil
+        }
         refreshEvaluation()
         refreshHints()
     }
 
-    func stepBackward() {
-        jumpToMove(displayedMoveIndex - 1)
+    func toggleGuessMoveMode() {
+        isGuessMoveMode.toggle()
+        guessFeedbackPoint = nil
+        if isGuessMoveMode {
+            guessAttempts = 0
+            guessExactHits = 0
+            guessNearbyHits = 0
+            if displayedMoveIndex >= game.history.count, !game.history.isEmpty {
+                jumpToMove(0)
+            }
+            if displayedMoveIndex < game.history.count {
+                let nextColor = displayedSnapshot.currentTurn.displayName
+                statusBanner = "猜下一手挑战：请点击棋盘预测第 \(displayedMoveIndex + 1) 手（\(nextColor)）"
+            }
+        } else {
+            statusBanner = "已关闭猜下一手模式"
+        }
     }
 
-    func stepForward() {
-        jumpToMove(displayedMoveIndex + 1)
+    func submitGuessMove(at point: BoardPoint) {
+        guard isReviewing, displayedMoveIndex < game.history.count else { return }
+        guard displayedBoard.isLegalMove(at: point, color: displayedSnapshot.currentTurn) else {
+            errorMessage = "此处不可落子"
+            return
+        }
+        errorMessage = nil
+        let targetMoveIdx = displayedMoveIndex + 1
+        let record = game.history[displayedMoveIndex]
+        let size = game.boardSize.rawValue
+
+        guard case .play(let actual) = record.move else {
+            jumpToMove(targetMoveIdx)
+            statusBanner = "第 \(targetMoveIdx) 手原谱为虚着/认输，已前进"
+            return
+        }
+
+        guessAttempts += 1
+        let maxDist = max(abs(point.x - actual.x), abs(point.y - actual.y))
+        let isExact = (point == actual)
+        if isExact {
+            guessExactHits += 1
+        } else if maxDist <= 1 {
+            guessNearbyHits += 1
+        }
+
+        jumpToMove(targetMoveIdx, clearGuessFeedback: false)
+        guessFeedbackPoint = actual
+        if soundEnabled {
+            if record.capturedCount > 0 { SoundEffectPlayer.shared.playCaptureSound() }
+            else { SoundEffectPlayer.shared.playStoneSound() }
+        }
+
+        let actualCoord = actual.toGTP(boardSize: size)
+        let guessCoord = point.toGTP(boardSize: size)
+        let pct = Int((Double(guessExactHits) / Double(max(guessAttempts, 1)) * 100.0).rounded())
+        if isExact {
+            statusBanner = "命中第 \(targetMoveIdx) 手原谱 (\(actualCoord))！累计精确率 \(pct)% (\(guessExactHits)/\(guessAttempts))"
+        } else if maxDist <= 1 {
+            statusBanner = "很接近！第 \(targetMoveIdx) 手原谱为 \(actualCoord)（你猜 \(guessCoord)），精准 \(guessExactHits)/\(guessAttempts)"
+        } else {
+            statusBanner = "第 \(targetMoveIdx) 手原谱为 \(actualCoord)（你选 \(guessCoord)），继续猜第 \(targetMoveIdx + 1) 手"
+        }
+        if targetMoveIdx >= game.history.count {
+            isGuessMoveMode = false
+        }
+    }
+
+    func markClassicGameStudied(_ id: String) {
+        studiedClassicGameIDs.insert(id)
+        UserDefaults.standard.set(Array(studiedClassicGameIDs), forKey: "MacGo.StudiedClassics")
+    }
+
+    func markLessonCompleted(_ id: String) {
+        completedLessonIDs.insert(id)
+        UserDefaults.standard.set(Array(completedLessonIDs), forKey: "MacGo.CompletedLessons")
+    }
+
+    func stepBackward(by steps: Int = 1) {
+        jumpToMove(displayedMoveIndex - max(1, steps))
+    }
+
+    func stepForward(by steps: Int = 1) {
+        jumpToMove(displayedMoveIndex + max(1, steps))
+    }
+
+    func copyBoardSnapshotToClipboard() {
+        if BoardSnapshotExporter.copyBoardImageToClipboard(viewModel: self) {
+            statusBanner = "高清局面图已复制到剪贴板，可直接粘贴分享"
+        } else {
+            errorMessage = "生成局面截图失败"
+        }
     }
 
     func jumpToStart() {
@@ -321,6 +546,209 @@ final class GameViewModel {
     func jumpToEnd() {
         stopAutoPlay()
         jumpToMove(game.history.count)
+    }
+
+    var commentedMoveIndices: [Int] {
+        var indices: [Int] = []
+        if let root = game.rootComment, !root.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            indices.append(0)
+        }
+        for (idx, record) in game.history.enumerated() {
+            if let comment = record.comment, !comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                indices.append(idx + 1)
+            }
+        }
+        return indices
+    }
+
+    func jumpToNextCommentedMove() {
+        let targets = commentedMoveIndices
+        guard !targets.isEmpty else { return }
+        let current = displayedMoveIndex
+        let next = targets.first(where: { $0 > current }) ?? targets[0]
+        jumpToMove(next)
+        statusBanner = next == 0 ? "已定位开局解说" : "已跳转至第 \(next) 手解说"
+    }
+
+    /// Cycles through the Top 3 moves with the largest win-rate swings for quick review.
+    func jumpToBiggestSwingMove() {
+        let total = game.history.count
+        guard total >= 2 else { return }
+        if winRateHistory.count <= total {
+            var rates = Array(repeating: 0.5, count: total + 1)
+            var smoothed = 0.5
+            for idx in 0...total {
+                if let snap = game.snapshot(atMoveIndex: idx) {
+                    let eval = snap.board.estimatePosition(komi: game.komi, nextTurn: snap.currentTurn)
+                    smoothed = idx == 0 ? eval.blackWinRate : (smoothed * 0.35 + eval.blackWinRate * 0.65)
+                    rates[idx] = smoothed
+                }
+            }
+            winRateHistory = rates
+        }
+
+        var swings: [(move: Int, delta: Double)] = []
+        swings.reserveCapacity(total)
+        for i in 1..<min(winRateHistory.count, total + 1) {
+            swings.append((i, abs(winRateHistory[i] - winRateHistory[i - 1])))
+        }
+        swings.sort { $0.delta > $1.delta }
+        let topSwings = Array(swings.prefix(3))
+        guard !topSwings.isEmpty else { return }
+
+        let rankIdx = criticalMoveRankCursor % topSwings.count
+        let picked = topSwings[rankIdx]
+        criticalMoveRankCursor = (rankIdx + 1) % topSwings.count
+
+        jumpToMove(picked.move)
+        let pct = Int((picked.delta * 100).rounded())
+        statusBanner = "第 \(picked.move) 手（第 \(rankIdx + 1) 大关键手 · 胜率波动 \(pct)%）"
+    }
+
+    func buildReviewDiagnosis() -> ReviewDiagnosis? {
+        let total = game.history.count
+        guard total >= 2 else { return nil }
+        if winRateHistory.count <= total {
+            var rates = Array(repeating: 0.5, count: total + 1)
+            var smoothed = 0.5
+            for idx in 0...total {
+                if let snap = game.snapshot(atMoveIndex: idx) {
+                    let eval = snap.board.estimatePosition(komi: game.komi, nextTurn: snap.currentTurn)
+                    smoothed = idx == 0 ? eval.blackWinRate : (smoothed * 0.35 + eval.blackWinRate * 0.65)
+                    rates[idx] = smoothed
+                }
+            }
+            winRateHistory = rates
+        }
+
+        let size = game.boardSize.rawValue
+        func makePoint(_ moveIdx: Int, deltaPct: Double, title: String) -> ReviewTurningPoint {
+            let rec = game.history[moveIdx - 1]
+            let coord: String
+            switch rec.move {
+            case .play(let p): coord = p.toGTP(boardSize: size)
+            case .pass: coord = "虚着"
+            case .resign: coord = "认输"
+            }
+            return ReviewTurningPoint(
+                id: moveIdx,
+                moveNumber: moveIdx,
+                color: rec.color,
+                coord: coord,
+                deltaPercent: deltaPct,
+                title: title
+            )
+        }
+
+        var blackGain: (idx: Int, val: Double)?
+        var blackDrop: (idx: Int, val: Double)?
+        var whiteGain: (idx: Int, val: Double)?
+        var whiteDrop: (idx: Int, val: Double)?
+        var blackBlunders = 0
+        var whiteBlunders = 0
+        var swingSum = 0.0
+        var allSwings: [(idx: Int, deltaPct: Double, absVal: Double)] = []
+
+        for i in 1..<min(winRateHistory.count, total + 1) {
+            let d = (winRateHistory[i] - winRateHistory[i - 1]) * 100.0
+            let rec = game.history[i - 1]
+            let absD = abs(d)
+            swingSum += absD
+            allSwings.append((i, d, absD))
+            if rec.color == .black {
+                if d > 0, (blackGain == nil || d > blackGain!.val) { blackGain = (i, d) }
+                if d < 0, (blackDrop == nil || d < blackDrop!.val) { blackDrop = (i, d) }
+                if d <= -6.0 { blackBlunders += 1 }
+            } else {
+                let wGain = -d
+                if wGain > 0, (whiteGain == nil || wGain > whiteGain!.val) { whiteGain = (i, wGain) }
+                if wGain < 0, (whiteDrop == nil || wGain < whiteDrop!.val) { whiteDrop = (i, wGain) }
+                if wGain <= -6.0 { whiteBlunders += 1 }
+            }
+        }
+
+        let avgSwing = allSwings.isEmpty ? 0.0 : (swingSum / Double(allSwings.count))
+        allSwings.sort { $0.absVal > $1.absVal }
+        let top = allSwings.prefix(5).enumerated().map { rank, item in
+            makePoint(item.idx, deltaPct: item.deltaPct, title: "第 \(rank + 1) 转折点")
+        }
+        let finalPct = Int(((winRateHistory.last ?? 0.5) * 100.0).rounded())
+
+        return ReviewDiagnosis(
+            totalMoves: total,
+            finalBlackWinRatePercent: finalPct,
+            blackBlunderCount: blackBlunders,
+            whiteBlunderCount: whiteBlunders,
+            averageSwingPercent: avgSwing,
+            blackMaxGain: blackGain.map { makePoint($0.idx, deltaPct: $0.val, title: "黑方最佳涨幅") },
+            blackWorstBlunder: blackDrop.map { makePoint($0.idx, deltaPct: $0.val, title: "黑方最大失误") },
+            whiteMaxGain: whiteGain.map { makePoint($0.idx, deltaPct: -$0.val, title: "白方最佳反击") },
+            whiteWorstBlunder: whiteDrop.map { makePoint($0.idx, deltaPct: -$0.val, title: "白方最大失误") },
+            topTurningPoints: top
+        )
+    }
+
+    func enterVariationExploration() {
+        guard isReviewing else { return }
+        let idx = displayedMoveIndex
+        if savedMainlineGame == nil {
+            savedMainlineGame = game
+            savedMainlineMoveIndex = idx
+            savedMainlineWinRates = winRateHistory
+            savedMainlineBlackName = customBlackName
+            savedMainlineWhiteName = customWhiteName
+            savedMainlineMode = gameMode
+        }
+        cancelAI()
+        stopAutoPlay()
+        let stepsToUndo = game.history.count - idx
+        if stepsToUndo > 0 {
+            _ = game.undo(steps: stepsToUndo)
+        }
+        reviewMoveIndex = nil
+        isGuessMoveMode = false
+        guessFeedbackPoint = nil
+        gameMode = .humanVsHuman
+        statusBanner = "试下分支（自第 \(idx) 手）：可自由双方落子，点击「回到原谱」恢复"
+        refreshEvaluation()
+        refreshHints()
+    }
+
+    func exitVariationExploration() {
+        guard let mainline = savedMainlineGame else { return }
+        cancelAI()
+        stopAutoPlay()
+        game = mainline
+        winRateHistory = savedMainlineWinRates
+        customBlackName = savedMainlineBlackName
+        customWhiteName = savedMainlineWhiteName
+        gameMode = savedMainlineMode
+        let targetMove = min(savedMainlineMoveIndex, game.history.count)
+        savedMainlineGame = nil
+        savedMainlineWinRates = []
+        reviewMoveIndex = targetMove < game.history.count ? targetMove : nil
+        statusBanner = "已回到原谱第 \(targetMove) 手"
+        refreshEvaluation()
+        refreshHints()
+    }
+
+    func saveCommentForDisplayedMove(_ comment: String?) {
+        game.setComment(comment, atMoveIndex: displayedMoveIndex)
+        if !isExploringVariation {
+            persistCurrentGame()
+        }
+        statusBanner = (comment?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+            ? "已清除第 \(displayedMoveIndex) 手批注"
+            : "已保存第 \(displayedMoveIndex) 手批注（导出 SGF 将保留）"
+    }
+
+    private func clearVariationState() {
+        savedMainlineGame = nil
+        savedMainlineMoveIndex = 0
+        savedMainlineWinRates = []
+        savedMainlineBlackName = nil
+        savedMainlineWhiteName = nil
+        criticalMoveRankCursor = 0
     }
 
     func toggleAutoPlay() {
@@ -375,18 +803,40 @@ final class GameViewModel {
         }
     }
 
+    func enterScoringMode() {
+        cancelAI()
+        stopAutoPlay()
+        reviewMoveIndex = nil
+        game.enterScoring()
+        game.autoMarkDeadStones()
+        if isLANMatchActive {
+            lanManager.send(.enterScoring)
+            lanManager.send(.autoMarkDead(points: Array(game.deadStones)))
+        }
+        statusBanner = "终局点目中（点击棋盘死子可切换）"
+    }
+
     func toggleDeadStone(at point: BoardPoint) {
         guard case .scoring = game.status else { return }
         game.toggleDeadStone(at: point)
+        if isLANMatchActive {
+            lanManager.send(.toggleDeadStone(x: point.x, y: point.y))
+        }
     }
 
     func autoMarkDeadStones() {
         game.autoMarkDeadStones()
+        if isLANMatchActive {
+            lanManager.send(.autoMarkDead(points: Array(game.deadStones)))
+        }
         statusBanner = "已自动标记死子，可继续点击棋盘微调"
     }
 
     func finalizeScoring() {
         game.finalizeScoring()
+        if isLANMatchActive {
+            lanManager.send(.finalizeScoring)
+        }
         if case .finished(_, let reason) = game.status {
             statusBanner = reason
         }
@@ -395,28 +845,239 @@ final class GameViewModel {
 
     func resumeFromScoring() {
         game.resumeFromScoring()
+        if isLANMatchActive {
+            lanManager.send(.resumeFromScoring)
+        }
         statusBanner = "继续对局"
         triggerAIMoveIfNeeded()
     }
 
-    func importSGF() {
-        let panel = NSOpenPanel()
-        panel.title = "导入 SGF 棋谱"
-        panel.allowedContentTypes = [UTType(filenameExtension: "sgf") ?? .plainText]
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+    // MARK: - LAN Multiplayer
 
+    func startLANMatchAsHost() {
+        guard lanManager.state.isConnected else { return }
+        let resolvedHostColor: StoneColor
+        let nigiriBanner: String?
+        switch lanHostColorChoice {
+        case .black:
+            resolvedHostColor = .black
+            nigiriBanner = nil
+        case .white:
+            resolvedHostColor = .white
+            nigiriBanner = nil
+        case .nigiri:
+            let outcome = NigiriOutcome.draw()
+            resolvedHostColor = outcome.challengerGetsBlack ? .black : .white
+            nigiriBanner = outcome.summaryText
+        }
+        lanHostPreferredColor = resolvedHostColor
+        startLocalLANBoard(
+            boardSize: lanHostPreferredBoardSize,
+            localColor: resolvedHostColor,
+            komi: 7.5
+        )
+        if let nigiriBanner {
+            statusBanner = nigiriBanner
+        }
+        lanManager.send(
+            .gameStart(
+                boardSize: lanHostPreferredBoardSize.rawValue,
+                komi: 7.5,
+                hostColor: resolvedHostColor.rawValue,
+                hostName: lanManager.localDeviceName
+            )
+        )
+        showLANLobbySheet = false
+    }
+
+    func disconnectLANMatch() {
+        lanManager.disconnect(notify: false)
+        statusBanner = "已断开内网联机"
+    }
+
+    private func startLocalLANBoard(boardSize: BoardSize, localColor: StoneColor, komi: Double) {
+        cancelAI()
+        stopAutoPlay()
+        puzzleDemoTask?.cancel()
+        clearVariationState()
+        activePuzzle = nil
+        puzzleStatus = .none
+        puzzleHintPoint = nil
+        pendingConfirmPoint = nil
+        self.reviewMoveIndex = nil
+        self.isShowingHome = false
+        currentGameID = UUID()
+        gameMode = .humanVsHuman
+        lanLocalColor = localColor
+        humanColor = localColor
+        customBlackName = localColor == .black ? lanManager.localDeviceName : lanManager.peerName
+        customWhiteName = localColor == .white ? lanManager.localDeviceName : lanManager.peerName
+        game = GoGame(boardSize: boardSize, komi: komi)
+        winRateHistory = [0.5]
+        blackElapsedSeconds = 0
+        whiteElapsedSeconds = 0
+        errorMessage = nil
+        statusBanner = localColor == .black
+            ? "内网联机已开始：你执黑先行 vs \(lanManager.peerName)"
+            : "内网联机已开始：你执白后行，等待 \(lanManager.peerName) 落子"
+        refreshEvaluation()
+        refreshHints()
+    }
+
+    private func configureLANCallbacks() {
+        lanManager.onPeerConnected = { [weak self] _ in
+            guard let self else { return }
+            if self.lanManager.role == .host {
+                self.startLANMatchAsHost()
+            } else {
+                self.showLANLobbySheet = false
+                self.statusBanner = "已连接房主 \(self.lanManager.peerName)，等待同步开局..."
+            }
+        }
+
+        lanManager.onDisconnected = { [weak self] reason in
+            guard let self else { return }
+            self.statusBanner = reason ?? "已断开内网联机"
+        }
+
+        lanManager.onPacketReceived = { [weak self] packet in
+            self?.handleRemoteLANPacket(packet)
+        }
+    }
+
+    private func handleRemoteLANPacket(_ packet: LANPacket) {
+        switch packet {
+        case .hello(let name):
+            customBlackName = lanLocalColor == .black ? lanManager.localDeviceName : name
+            customWhiteName = lanLocalColor == .white ? lanManager.localDeviceName : name
+
+        case .gameStart(let sizeRaw, let komi, let hostColorRaw, let hostName):
+            let bSize = BoardSize(rawValue: sizeRaw) ?? .standard
+            let hostColor = StoneColor(rawValue: hostColorRaw) ?? .black
+            let myColor = hostColor.opposite
+            lanManager.updatePeerName(hostName)
+            startLocalLANBoard(boardSize: bSize, localColor: myColor, komi: komi)
+
+        case .play(let x, let y, let colorRaw):
+            guard let remoteColor = StoneColor(rawValue: colorRaw),
+                  remoteColor == game.currentTurn else { return }
+            let pt = BoardPoint(x: x, y: y)
+            if (try? game.play(move: .play(pt))) != nil {
+                reviewMoveIndex = nil
+                pendingConfirmPoint = nil
+                if soundEnabled {
+                    let captured = game.history.last?.capturedCount ?? 0
+                    if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
+                    else { SoundEffectPlayer.shared.playStoneSound() }
+                }
+                statusBanner = isHumanTurn ? "轮到你落子" : "等待对方落子"
+                persistCurrentGame()
+                recordCurrentWinRate()
+                refreshEvaluation()
+                refreshHints()
+            }
+
+        case .pass(let colorRaw):
+            guard let remoteColor = StoneColor(rawValue: colorRaw),
+                  remoteColor == game.currentTurn else { return }
+            try? game.play(move: .pass)
+            reviewMoveIndex = nil
+            if case .scoring = game.status {
+                statusBanner = "双方连续虚着，进入终局点目"
+            } else {
+                statusBanner = "\(remoteColor.displayName)虚着，轮到你行动"
+            }
+            persistCurrentGame()
+            recordCurrentWinRate()
+            refreshEvaluation()
+            refreshHints()
+
+        case .resign(let colorRaw):
+            guard case .playing = game.status else { return }
+            cancelAI()
+            reviewMoveIndex = nil
+            let resigningColor = StoneColor(rawValue: colorRaw) ?? lanLocalColor.opposite
+            try? game.resign(by: resigningColor)
+            if case .finished(_, let reason) = game.status {
+                statusBanner = reason
+            }
+            persistCurrentGame()
+
+        case .undo(let steps):
+            _ = game.undo(steps: max(1, steps))
+            reviewMoveIndex = nil
+            pendingConfirmPoint = nil
+            if winRateHistory.count > game.history.count + 1 {
+                winRateHistory = Array(winRateHistory.prefix(game.history.count + 1))
+            }
+            statusBanner = "对方撤回了一手"
+            persistCurrentGame()
+            refreshEvaluation()
+            refreshHints()
+
+        case .enterScoring:
+            cancelAI()
+            stopAutoPlay()
+            reviewMoveIndex = nil
+            game.enterScoring()
+            statusBanner = "进入终局点目（点击死子可协同调整）"
+
+        case .autoMarkDead(let points):
+            if case .scoring = game.status {
+                game.setDeadStones(Set(points))
+            }
+
+        case .toggleDeadStone(let x, let y):
+            if case .scoring = game.status {
+                game.toggleDeadStone(at: BoardPoint(x: x, y: y))
+            }
+
+        case .resumeFromScoring:
+            game.resumeFromScoring()
+            statusBanner = "对方请求继续对局"
+
+        case .finalizeScoring:
+            game.finalizeScoring()
+            if case .finished(_, let reason) = game.status {
+                statusBanner = reason
+            }
+            persistCurrentGame()
+
+        case .ping:
+            break
+        }
+    }
+
+    func importSGF(from url: URL) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessed { url.stopAccessingSecurityScopedResource() }
+        }
         do {
             let content = try String(contentsOf: url, encoding: .utf8)
+            importSGFContent(content)
+        } catch {
+            self.errorMessage = error.localizedDescription
+        }
+    }
+
+    func importSGFContent(_ content: String) {
+        do {
             let parsed = try SGFParser.parseWithMetadata(content)
             cancelAI()
             self.currentGameID = UUID()
             self.reviewMoveIndex = nil
-            self.customBlackName = parsed.blackName
-            self.customWhiteName = parsed.whiteName
+            clearVariationState()
+            self.customBlackName = parsed.formattedBlackName
+            self.customWhiteName = parsed.formattedWhiteName
             self.game = parsed.game
+            self.isShowingHome = false
             self.errorMessage = nil
-            self.statusBanner = "已导入棋谱（共 \(parsed.game.history.count) 手）"
+            var metaParts: [String] = ["共 \(parsed.game.history.count) 手"]
+            if let event = parsed.eventName { metaParts.append(event) }
+            if let date = parsed.dateText { metaParts.append(date) }
+            if let res = parsed.resultText { metaParts.append("结果 \(res)") }
+            self.statusBanner = "已导入棋谱（\(metaParts.joined(separator: " · "))）"
             persistCurrentGame()
             computeFullWinRateCurve()
             refreshEvaluation()
@@ -427,6 +1088,21 @@ final class GameViewModel {
         }
     }
 
+    #if os(macOS)
+    func importSGF() {
+        let panel = NSOpenPanel()
+        panel.title = "导入 SGF 棋谱"
+        panel.allowedContentTypes = [UTType(filenameExtension: "sgf") ?? .plainText]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        importSGF(from: url)
+    }
+    #else
+    func importSGF() {
+        showSGFImporter = true
+    }
+    #endif
+
     func loadSavedGame(_ record: SavedGameRecord) {
         do {
             let parsed = try SGFParser.parseWithMetadata(record.sgf)
@@ -434,9 +1110,11 @@ final class GameViewModel {
             stopAutoPlay()
             self.currentGameID = record.id
             self.humanColor = record.humanColor
+            clearVariationState()
             self.customBlackName = parsed.blackName
             self.customWhiteName = parsed.whiteName
             self.game = parsed.game
+            self.isShowingHome = false
             self.reviewMoveIndex = parsed.game.history.isEmpty ? nil : parsed.game.history.count
             self.errorMessage = nil
             self.statusBanner = "已载入历史对局（共 \(parsed.game.history.count) 手）"
@@ -453,11 +1131,19 @@ final class GameViewModel {
             let parsed = try SGFParser.parseWithMetadata(classic.sgf)
             cancelAI()
             stopAutoPlay()
+            clearVariationState()
+            self.activePuzzle = nil
+            self.puzzleStatus = .none
+            self.puzzleHintPoint = nil
+            self.isGuessMoveMode = false
+            self.guessFeedbackPoint = nil
+            markClassicGameStudied(classic.id)
             self.currentGameID = UUID()
             self.gameMode = .humanVsHuman
             self.customBlackName = parsed.blackName
             self.customWhiteName = parsed.whiteName
             self.game = parsed.game
+            self.isShowingHome = false
             self.winRateHistory = [0.5]
             let clamped = max(0, min(startAtMove, parsed.game.history.count))
             self.reviewMoveIndex = clamped
@@ -476,14 +1162,17 @@ final class GameViewModel {
             let parsed = try SGFParser.parseWithMetadata(sgf)
             cancelAI()
             stopAutoPlay()
+            clearVariationState()
             self.activePuzzle = nil
             self.puzzleStatus = .none
+            self.puzzleHintPoint = nil
             self.pendingConfirmPoint = nil
             self.currentGameID = UUID()
             self.gameMode = .humanVsHuman
             self.customBlackName = parsed.blackName ?? "黑方示例"
             self.customWhiteName = parsed.whiteName ?? "白方示例"
             self.game = parsed.game
+            self.isShowingHome = false
             self.winRateHistory = [0.5]
             let clamped = max(0, min(startAtMove, parsed.game.history.count))
             self.reviewMoveIndex = clamped
@@ -498,17 +1187,67 @@ final class GameViewModel {
 
     // MARK: - Tsumego Puzzle Mode
 
+    func loadPhotoBoard(
+        _ setupBoard: GoBoard,
+        size: BoardSize,
+        komi: Double,
+        nextTurn: StoneColor,
+        enterScoringImmediately: Bool
+    ) {
+        cancelAI()
+        stopAutoPlay()
+        clearVariationState()
+        activePuzzle = nil
+        puzzleStepIndex = 0
+        puzzleStatus = .none
+        puzzleHintPoint = nil
+        pendingConfirmPoint = nil
+        currentGameID = UUID()
+        reviewMoveIndex = nil
+        customBlackName = "拍照棋局·黑"
+        customWhiteName = "拍照棋局·白"
+
+        var newGame = GoGame(boardSize: size, komi: komi)
+        newGame.loadSetupBoard(setupBoard, nextTurn: nextTurn)
+        if enterScoringImmediately {
+            newGame.enterScoring()
+            newGame.autoMarkDeadStones()
+        }
+        self.game = newGame
+        self.isShowingHome = false
+        self.errorMessage = nil
+        self.statusBanner = enterScoringImmediately ? "拍照数子完成（可点击调整死子）" : "已加载拍照棋局，可继续对弈"
+        persistCurrentGame()
+        computeFullWinRateCurve()
+        refreshEvaluation()
+        refreshHints()
+        if !enterScoringImmediately {
+            triggerAIMoveIfNeeded()
+        }
+    }
+
     func startPuzzle(_ puzzle: TsumegoPuzzle) {
         cancelAI()
         stopAutoPlay()
+        puzzleDemoTask?.cancel()
+        clearVariationState()
         self.activePuzzle = puzzle
         self.puzzleStepIndex = 0
         self.puzzleStatus = .solving
+        self.puzzleHintPoint = nil
+        self.puzzleWrongPoint = nil
+        self.puzzleWalkthroughNote = nil
+        self.puzzleActiveSummary = nil
+        self.puzzleWalkthroughSteps = []
         self.pendingConfirmPoint = nil
+        self.isGuessMoveMode = false
+        self.guessFeedbackPoint = nil
         self.gameMode = .humanVsHuman
         self.customBlackName = "黑先（挑战者）"
         self.customWhiteName = "白方（题面）"
         self.game = puzzle.initialGame()
+        self.puzzleHadMistakeThisAttempt = false
+        self.isShowingHome = false
         self.reviewMoveIndex = nil
         self.winRateHistory = [0.5]
         self.errorMessage = nil
@@ -521,14 +1260,201 @@ final class GameViewModel {
     }
 
     func exitPuzzleMode() {
+        puzzleDemoTask?.cancel()
         activePuzzle = nil
+        puzzleStepIndex = 0
         puzzleStatus = .none
+        puzzleHintPoint = nil
+        puzzleWrongPoint = nil
+        puzzleWalkthroughNote = nil
+        puzzleActiveSummary = nil
+        puzzleWalkthroughSteps = []
         startNewGame(size: .standard, humanColor: .black, difficulty: aiDifficulty, style: aiStyle)
+    }
+
+    func revealPuzzleHint() {
+        guard let puzzle = activePuzzle,
+              puzzleStatus == .solving,
+              puzzleStepIndex < puzzle.solutionMoves.count else { return }
+        let hintPt = puzzle.solutionMoves[puzzleStepIndex]
+        puzzleHintPoint = hintPt
+        statusBanner = "正解提示：可考虑落子 \(hintPt.toGTP(boardSize: game.boardSize.rawValue))（见橙色★）"
+    }
+
+    func selectWalkthroughStep(_ step: PuzzleWalkthroughStep) {
+        puzzleDemoTask?.cancel()
+        jumpToMove(step.moveNumber)
+        puzzleWalkthroughNote = "第 \(step.moveNumber) 手（\(step.color.displayName) \(step.coord)）：\(step.explanation)"
+        statusBanner = puzzleWalkthroughNote
+    }
+
+    /// Plays through `solutionMoves + followupMoves` step-by-step with move-by-move explanations (also navigable via step chips or ReplayBar).
+    func demonstratePuzzleSolution() {
+        guard let puzzle = activePuzzle else { return }
+        puzzleDemoTask?.cancel()
+        puzzleWrongPoint = nil
+        puzzleHintPoint = puzzle.solutionMoves.first
+        errorMessage = nil
+        game = puzzle.initialGame()
+        let whyWorks = puzzle.readableWhySolutionWorks
+        let whyFail = puzzle.readableWhyOthersFail
+        game.setComment("【本题原理】\(whyWorks)", atMoveIndex: 0)
+        reviewMoveIndex = nil
+        puzzleStepIndex = 0
+        puzzleStatus = .demonstrating("正解完整过程演练（共 \(puzzle.fullDemoMoves.count) 手，可点下方步数逐手对照）")
+
+        let demoMoves = puzzle.fullDemoMoves
+        let notes = puzzle.readableStepExplanations
+        var steps: [PuzzleWalkthroughStep] = []
+        var turn: StoneColor = .black
+        for (idx, pt) in demoMoves.enumerated() {
+            let coord = pt.toGTP(boardSize: 9)
+            let note = idx < notes.count ? notes[idx] : "第 \(idx + 1) 手（\(turn.displayName) \(coord)）"
+            steps.append(PuzzleWalkthroughStep(id: idx + 1, moveNumber: idx + 1, color: turn, coord: coord, explanation: note))
+            turn = turn.opposite
+        }
+        puzzleWalkthroughSteps = steps
+        puzzleWalkthroughNote = "准备演练正解过程（共 \(demoMoves.count) 手）..."
+        puzzleActiveSummary = "✅ 为什么下这里有效：\n\(whyWorks)\n\n❌ 为什么别处不行：\n\(whyFail)"
+        statusBanner = "正在演练完整正解过程：\(puzzle.title)"
+
+        puzzleDemoTask = Task { [weak self] in
+            for (idx, pt) in demoMoves.enumerated() {
+                try? await Task.sleep(nanoseconds: idx == 0 ? 400_000_000 : 1_050_000_000)
+                guard let self, !Task.isCancelled, self.activePuzzle?.id == puzzle.id else { return }
+                let turnLabel = self.game.currentTurn.displayName
+                try? self.game.play(move: .play(pt))
+                let coord = pt.toGTP(boardSize: self.game.boardSize.rawValue)
+                let note = idx < notes.count ? notes[idx] : "第 \(idx + 1) 手（\(turnLabel) \(coord)）"
+                self.game.setComment(note, atMoveIndex: self.game.history.count)
+                self.puzzleWalkthroughNote = "第 \(idx + 1)/\(demoMoves.count) 手（\(turnLabel) \(coord)）：\(note)"
+                self.statusBanner = self.puzzleWalkthroughNote
+                if self.soundEnabled {
+                    let captured = self.game.history.last?.capturedCount ?? 0
+                    if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
+                    else { SoundEffectPlayer.shared.playStoneSound() }
+                }
+            }
+            guard let self, !Task.isCancelled, self.activePuzzle?.id == puzzle.id else { return }
+            self.statusBanner = "正解演练完成：可点击步骤标签回头对照每一步，或点「重试」亲自挑战"
+        }
+    }
+
+    /// Plays a common wrong move and the opponent's immediate refutation on the board so the learner sees why it fails.
+    func demonstrateWrongBranch(_ branch: PuzzleWrongBranch) {
+        guard let puzzle = activePuzzle else { return }
+        let readable = PuzzleWrongBranch(
+            wrongMove: branch.wrongMove,
+            label: TsumegoPuzzle.formatReadableCoordinates(branch.label),
+            refutationMoves: branch.refutationMoves,
+            explanation: TsumegoPuzzle.formatReadableCoordinates(branch.explanation)
+        )
+        puzzleDemoTask?.cancel()
+        puzzleWrongPoint = readable.wrongMove
+        puzzleHintPoint = puzzle.solutionMoves.first
+        errorMessage = nil
+        game = puzzle.initialGame()
+        reviewMoveIndex = nil
+        puzzleStepIndex = 0
+        puzzleStatus = .demonstrating("错解反击对照：\(readable.label)")
+        let solCoord = puzzle.solutionMoves.first?.toGTP(boardSize: 9) ?? ""
+        puzzleActiveSummary = "❌ 为什么不能下在这里：\n\(readable.explanation)\n\n✅ 对比正解（橙色★ \(solCoord)）：\n\(puzzle.readableWhySolutionWorks)"
+
+        let wrongCoord = readable.wrongMove.toGTP(boardSize: 9)
+        var steps: [PuzzleWalkthroughStep] = [
+            PuzzleWalkthroughStep(id: 1, moveNumber: 1, color: .black, coord: wrongCoord, explanation: "误着：黑先错走 \(wrongCoord)（\(readable.label)）")
+        ]
+        var refTurn: StoneColor = .white
+        for (idx, pt) in readable.refutationMoves.enumerated() {
+            let coord = pt.toGTP(boardSize: 9)
+            let exp = idx == 0 ? "白方反击要点：\(readable.explanation)" : "\(refTurn.displayName)紧跟在 \(coord) 扩大战果"
+            steps.append(PuzzleWalkthroughStep(id: idx + 2, moveNumber: idx + 2, color: refTurn, coord: coord, explanation: exp))
+            refTurn = refTurn.opposite
+        }
+        puzzleWalkthroughSteps = steps
+        puzzleWalkthroughNote = "演练误区「\(readable.label)」：黑先错走 \(wrongCoord)..."
+        statusBanner = puzzleWalkthroughNote
+
+        puzzleDemoTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard let self, !Task.isCancelled, self.activePuzzle?.id == puzzle.id else { return }
+            try? self.game.play(move: .play(readable.wrongMove))
+            self.game.setComment("【常见误手】黑 \(wrongCoord)", atMoveIndex: self.game.history.count)
+            if self.soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
+
+            for (idx, refPt) in readable.refutationMoves.enumerated() {
+                try? await Task.sleep(nanoseconds: 850_000_000)
+                guard !Task.isCancelled, self.activePuzzle?.id == puzzle.id else { return }
+                let turnLabel = self.game.currentTurn.displayName
+                try? self.game.play(move: .play(refPt))
+                let coord = refPt.toGTP(boardSize: self.game.boardSize.rawValue)
+                let note = idx == 0 ? "【反击要点】\(turnLabel) \(coord) — \(readable.explanation)" : "\(turnLabel) \(coord)"
+                self.game.setComment(note, atMoveIndex: self.game.history.count)
+                self.puzzleWalkthroughNote = "\(turnLabel) \(coord) 反击：\(readable.explanation)"
+                self.statusBanner = self.puzzleWalkthroughNote
+                if self.soundEnabled {
+                    let captured = self.game.history.last?.capturedCount ?? 0
+                    if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
+                    else { SoundEffectPlayer.shared.playStoneSound() }
+                }
+            }
+        }
+    }
+
+    var nextPuzzleCandidate: TsumegoPuzzle? {
+        guard let current = activePuzzle,
+              let idx = TsumegoLibrary.all.firstIndex(where: { $0.id == current.id }),
+              idx + 1 < TsumegoLibrary.all.count else {
+            return nil
+        }
+        return TsumegoLibrary.all[idx + 1]
+    }
+
+    func startNextPuzzle() {
+        if let next = nextPuzzleCandidate {
+            startPuzzle(next)
+        }
+    }
+
+    func startRandomPuzzle(preferMistakes: Bool = false) {
+        let mistakes = TsumegoLibrary.all.filter { mistakePuzzleIDs.contains($0.id) }
+        if preferMistakes, let pick = mistakes.randomElement() {
+            startPuzzle(pick)
+            return
+        }
+        let unsolved = TsumegoLibrary.all.filter { !solvedPuzzleIDs.contains($0.id) && $0.id != activePuzzle?.id }
+        let pool = unsolved.isEmpty ? TsumegoLibrary.all.filter { $0.id != activePuzzle?.id } : unsolved
+        if let picked = (pool.isEmpty ? TsumegoLibrary.all : pool).randomElement() {
+            startPuzzle(picked)
+        }
+    }
+
+    func copyDiagnosisReportToClipboard(_ diag: ReviewDiagnosis) {
+        var lines: [String] = [
+            "【MacGo AI 复盘诊断报告】",
+            "总手数：\(diag.totalMoves) 手｜终局黑胜率参考：\(diag.finalBlackWinRatePercent)%",
+            String(format: "大失误统计：黑方 %d 手 · 白方 %d 手｜平均每手波动：%.1f%%", diag.blackBlunderCount, diag.whiteBlunderCount, diag.averageSwingPercent)
+        ]
+        if !diag.topTurningPoints.isEmpty {
+            lines.append("前五大关键转折：")
+            for tp in diag.topTurningPoints {
+                lines.append(String(format: "- %@ · 第 %d 手 (%@ %@)｜黑%+.1f%%", tp.title, tp.moveNumber, tp.color.displayName, tp.coord, tp.deltaPercent))
+            }
+        }
+        let report = lines.joined(separator: "\n")
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(report, forType: .string)
+        #else
+        UIPasteboard.general.string = report
+        #endif
+        statusBanner = "复盘诊断报告已复制到剪贴板"
     }
 
     private func playPuzzleMove(at point: BoardPoint, puzzle: TsumegoPuzzle) {
         guard puzzleStatus == .solving else { return }
         errorMessage = nil
+        puzzleHintPoint = nil
         do {
             try game.play(move: .play(point))
             let captured = game.history.last?.capturedCount ?? 0
@@ -539,60 +1465,238 @@ final class GameViewModel {
 
             guard puzzleStepIndex < puzzle.solutionMoves.count else { return }
             let expected = puzzle.solutionMoves[puzzleStepIndex]
+            let readableNotes = puzzle.readableStepExplanations
+            let whyWorks = puzzle.readableWhySolutionWorks
+            let whyFail = puzzle.readableWhyOthersFail
             if point == expected {
+                let playedStep = puzzleStepIndex
+                if playedStep < readableNotes.count {
+                    puzzleWalkthroughNote = readableNotes[playedStep]
+                    game.setComment(readableNotes[playedStep], atMoveIndex: game.history.count)
+                }
                 puzzleStepIndex += 1
                 if puzzleStepIndex >= puzzle.solutionMoves.count {
-                    puzzleStatus = .solved
-                    statusBanner = "解答正确！\(puzzle.title) 通关"
+                    completeSolvedPuzzle(puzzle, notes: readableNotes, whyWorks: whyWorks, whyFail: whyFail)
                 } else {
-                    let reply = puzzle.solutionMoves[puzzleStepIndex]
+                    let replyIdx = puzzleStepIndex
+                    let reply = puzzle.solutionMoves[replyIdx]
                     puzzleStepIndex += 1
                     try? game.play(move: .play(reply))
+                    if replyIdx < readableNotes.count {
+                        puzzleWalkthroughNote = readableNotes[replyIdx]
+                        game.setComment(readableNotes[replyIdx], atMoveIndex: game.history.count)
+                    }
                     if puzzleStepIndex >= puzzle.solutionMoves.count {
-                        puzzleStatus = .solved
-                        statusBanner = "解答正确！\(puzzle.title) 通关"
+                        completeSolvedPuzzle(puzzle, notes: readableNotes, whyWorks: whyWorks, whyFail: whyFail)
+                    }
+                }
+            } else if let matchingBranch = puzzle.readableWrongBranches.first(where: { $0.wrongMove == point }) {
+                puzzleWrongPoint = point
+                puzzleHintPoint = puzzle.solutionMoves.first
+                puzzleStatus = .failed("常见误区：\(matchingBranch.label)")
+                puzzleHadMistakeThisAttempt = true
+                markPuzzleMistake(puzzle.id)
+                puzzleWalkthroughNote = "请看对手反击：\(matchingBranch.explanation)"
+                puzzleActiveSummary = "❌ 为什么不能这么下：\n\(matchingBranch.explanation)\n\n✅ 正解方向（见橙色★）：\n\(whyWorks)"
+                statusBanner = puzzleWalkthroughNote
+                let wrongCoord = point.toGTP(boardSize: 9)
+                var steps: [PuzzleWalkthroughStep] = [
+                    PuzzleWalkthroughStep(id: 1, moveNumber: 1, color: .black, coord: wrongCoord, explanation: "误着：黑走 \(wrongCoord)（\(matchingBranch.label)）")
+                ]
+                var turn: StoneColor = .white
+                for (idx, pt) in matchingBranch.refutationMoves.enumerated() {
+                    let c = pt.toGTP(boardSize: 9)
+                    let exp = idx == 0 ? "白方反击：\(matchingBranch.explanation)" : "\(turn.displayName)延续在 \(c)"
+                    steps.append(PuzzleWalkthroughStep(id: idx + 2, moveNumber: idx + 2, color: turn, coord: c, explanation: exp))
+                    turn = turn.opposite
+                }
+                puzzleWalkthroughSteps = steps
+                puzzleDemoTask?.cancel()
+                puzzleDemoTask = Task { [weak self] in
+                    for refPt in matchingBranch.refutationMoves {
+                        try? await Task.sleep(nanoseconds: 550_000_000)
+                        guard let self, !Task.isCancelled, self.activePuzzle?.id == puzzle.id else { return }
+                        try? self.game.play(move: .play(refPt))
+                        if self.soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
                     }
                 }
             } else {
-                puzzleStatus = .failed("这手不是正解，点击「重试本题」再试一次")
-                statusBanner = "提示：\(puzzle.hint)"
+                let wrongCoord = point.toGTP(boardSize: 9)
+                let solCoord = puzzle.solutionMoves.first?.toGTP(boardSize: 9) ?? ""
+                puzzleWrongPoint = point
+                puzzleHintPoint = puzzle.solutionMoves.first
+                puzzleStatus = .failed("下在 \(wrongCoord) 并非正解（见橙色★ \(solCoord)）")
+                puzzleHadMistakeThisAttempt = true
+                markPuzzleMistake(puzzle.id)
+                puzzleWalkthroughNote = "白棋正在反击你刚才的落子 \(wrongCoord)..."
+                puzzleActiveSummary = "❌ 为什么其他下法不行：\n\(whyFail)\n\n✅ 为什么正解在 \(solCoord)：\n\(whyWorks)"
+                statusBanner = "试下 \(wrongCoord) 非正解，正在演练对手应对..."
+                let snapshotAfterWrong = game
+                puzzleDemoTask?.cancel()
+                puzzleDemoTask = Task { [weak self] in
+                    let refuter = MCTSGoEngine(difficulty: .beginner, style: .balanced)
+                    let suggestions = await refuter.suggestMoves(for: snapshotAfterWrong, color: .white, count: 1)
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    guard let self, !Task.isCancelled, self.activePuzzle?.id == puzzle.id else { return }
+                    if let replyPt = suggestions.first?.point, snapshotAfterWrong.board.isLegalMove(at: replyPt, color: .white) {
+                        try? self.game.play(move: .play(replyPt))
+                        let replyCoord = replyPt.toGTP(boardSize: 9)
+                        if self.soundEnabled { SoundEffectPlayer.shared.playStoneSound() }
+                        self.puzzleWalkthroughSteps = [
+                            PuzzleWalkthroughStep(id: 1, moveNumber: 1, color: .black, coord: wrongCoord, explanation: "误着：黑棋随手落子 \(wrongCoord)，错失唯一急所 \(solCoord)。"),
+                            PuzzleWalkthroughStep(id: 2, moveNumber: 2, color: .white, coord: replyCoord, explanation: "白方反击 \(replyCoord)：\(whyFail)")
+                        ]
+                        self.puzzleWalkthroughNote = "黑走 \(wrongCoord) 后白方趁机抢占 \(replyCoord)：\(whyFail)"
+                        self.statusBanner = self.puzzleWalkthroughNote
+                    } else {
+                        self.puzzleWalkthroughNote = whyFail
+                        self.statusBanner = "请点「完整演练」查看 \(solCoord) 的全过程"
+                    }
+                }
             }
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
+    private func completeSolvedPuzzle(_ puzzle: TsumegoPuzzle, notes: [String], whyWorks: String, whyFail: String) {
+        puzzleStatus = .solved
+        puzzleWrongPoint = nil
+        markPuzzleSolved(puzzle.id)
+        puzzleActiveSummary = "✅ 为什么下这里有效：\n\(whyWorks)\n\n💡 为什么别处不行：\n\(whyFail)"
+        statusBanner = "解答正确！\(puzzle.title) 通关"
+
+        let demoMoves = puzzle.fullDemoMoves
+        var steps: [PuzzleWalkthroughStep] = []
+        var turn: StoneColor = .black
+        for (idx, pt) in demoMoves.enumerated() {
+            let coord = pt.toGTP(boardSize: 9)
+            let exp = idx < notes.count ? notes[idx] : "第 \(idx + 1) 手（\(turn.displayName) \(coord)）"
+            steps.append(PuzzleWalkthroughStep(id: idx + 1, moveNumber: idx + 1, color: turn, coord: coord, explanation: exp))
+            turn = turn.opposite
+        }
+        puzzleWalkthroughSteps = steps
+
+        let playedSoFar = game.history.count
+        if demoMoves.count > playedSoFar {
+            let remaining = Array(demoMoves.dropFirst(playedSoFar))
+            puzzleDemoTask?.cancel()
+            puzzleDemoTask = Task { [weak self] in
+                for (offset, pt) in remaining.enumerated() {
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    guard let self, !Task.isCancelled, self.activePuzzle?.id == puzzle.id else { return }
+                    let stepIdx = playedSoFar + offset
+                    try? self.game.play(move: .play(pt))
+                    if stepIdx < notes.count {
+                        self.puzzleWalkthroughNote = "后续定型第 \(stepIdx + 1) 手：\(notes[stepIdx])"
+                        self.game.setComment(notes[stepIdx], atMoveIndex: self.game.history.count)
+                    }
+                    if self.soundEnabled {
+                        let captured = self.game.history.last?.capturedCount ?? 0
+                        if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
+                        else { SoundEffectPlayer.shared.playStoneSound() }
+                    }
+                }
+            }
+        }
+    }
+
+    private func markPuzzleSolved(_ id: String) {
+        if solvedPuzzleIDs.insert(id).inserted {
+            UserDefaults.standard.set(Array(solvedPuzzleIDs), forKey: "MacGo.SolvedPuzzles")
+        }
+        if !puzzleHadMistakeThisAttempt, mistakePuzzleIDs.remove(id) != nil {
+            UserDefaults.standard.set(Array(mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
+        }
+    }
+
+    private func markPuzzleMistake(_ id: String) {
+        if mistakePuzzleIDs.insert(id).inserted {
+            UserDefaults.standard.set(Array(mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
+        }
+    }
+
     private func persistCurrentGame() {
+        guard !isExploringVariation, activePuzzle == nil else { return }
+        let resolvedHumanColor = isLANMatchActive ? lanLocalColor : humanColor
+        let opponentLabel: String
+        if isLANMatchActive {
+            opponentLabel = "\(lanManager.peerName)（内网联机）"
+        } else if gameMode == .humanVsHuman {
+            opponentLabel = resolvedHumanColor == .black
+                ? (customWhiteName ?? "本地白方")
+                : (customBlackName ?? "本地黑方")
+        } else {
+            opponentLabel = currentEngine().name
+        }
         historyStore.saveOrUpdate(
             id: currentGameID,
             game: game,
-            humanColor: humanColor,
-            opponentName: currentEngine().name
+            humanColor: resolvedHumanColor,
+            opponentName: opponentLabel
         )
     }
 
-    func exportSGF() {
+    func makeExportSGFPayload() -> (filename: String, content: String) {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let timestamp = formatter.string(from: Date())
+        let filename = "MacGo-\(game.boardSize.rawValue)x\(game.boardSize.rawValue)-\(timestamp).sgf"
+        let blackName = customBlackName ?? (humanColor == .black ? "玩家" : currentEngine().name)
+        let whiteName = customWhiteName ?? (humanColor == .white ? "玩家" : currentEngine().name)
+        let sgf = SGFParser.export(game: game, blackName: blackName, whiteName: whiteName)
+        return (filename, sgf)
+    }
+
+    func copySGFToClipboard(_ explicitSGF: String? = nil) {
+        let sgf = explicitSGF ?? makeExportSGFPayload().content
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(sgf, forType: .string)
+        #else
+        UIPasteboard.general.string = sgf
+        #endif
+        statusBanner = "SGF 棋谱已复制到剪贴板"
+    }
+
+    func importSGFFromClipboard() {
+        #if os(macOS)
+        let text = NSPasteboard.general.string(forType: .string)
+        #else
+        let text = UIPasteboard.general.string
+        #endif
+        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            errorMessage = "剪贴板中未检测到 SGF 棋谱文本"
+            return
+        }
+        importSGFContent(trimmed)
+    }
+
+    #if os(macOS)
+    func exportSGF() {
+        let payload = makeExportSGFPayload()
 
         let panel = NSSavePanel()
         panel.title = "导出 SGF 棋谱"
-        panel.nameFieldStringValue = "MacGo-\(game.boardSize.rawValue)x\(game.boardSize.rawValue)-\(timestamp).sgf"
+        panel.nameFieldStringValue = payload.filename
         panel.allowedContentTypes = [UTType(filenameExtension: "sgf") ?? .plainText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
-        let blackName = humanColor == .black ? "玩家" : currentEngine().name
-        let whiteName = humanColor == .white ? "玩家" : currentEngine().name
-        let sgf = SGFParser.export(game: game, blackName: blackName, whiteName: whiteName)
-
         do {
-            try sgf.write(to: url, atomically: true, encoding: .utf8)
+            try payload.content.write(to: url, atomically: true, encoding: .utf8)
             statusBanner = "棋谱已导出"
         } catch {
             errorMessage = "导出失败：\(error.localizedDescription)"
         }
     }
+    #else
+    func exportSGF() {
+        let payload = makeExportSGFPayload()
+        pendingExportFilename = payload.filename
+        pendingExportSGF = payload.content
+        showSGFExporter = true
+    }
+    #endif
 
     private func currentEngine() -> any GoEngine {
         if useGTPEngine {
@@ -624,6 +1728,7 @@ final class GameViewModel {
         let gameSnapshot = game
         let color = activeHumanColor
         let gen = moveGeneration
+        let expectedHistoryCount = gameSnapshot.history.count
         let difficulty = aiDifficulty
         isThinkingHints = true
         hintTask = Task { [weak self] in
@@ -632,6 +1737,7 @@ final class GameViewModel {
             guard let self,
                   !Task.isCancelled,
                   self.moveGeneration == gen,
+                  self.game.history.count == expectedHistoryCount,
                   self.showHints,
                   self.isHumanTurn else { return }
             self.isThinkingHints = false
@@ -640,6 +1746,7 @@ final class GameViewModel {
     }
 
     private func recordCurrentWinRate() {
+        guard showWinRateCurve else { return }
         let boardSnapshot = game.board
         let turnSnapshot = game.currentTurn
         let komi = game.komi
@@ -660,6 +1767,7 @@ final class GameViewModel {
 
     private func computeFullWinRateCurve() {
         curveTask?.cancel()
+        guard showWinRateCurve else { return }
         let gameCopy = game
         let total = gameCopy.history.count
         guard total > 0 else {
@@ -669,17 +1777,64 @@ final class GameViewModel {
         let gen = moveGeneration
         curveTask = Task { [weak self] in
             let rates = await Task.detached(priority: .utility) {
-                var result = Array(repeating: 0.5, count: total + 1)
-                var smoothed = 0.5
-                for idx in 0...total {
-                    if Task.isCancelled { break }
-                    if let snap = gameCopy.snapshot(atMoveIndex: idx) {
-                        let eval = snap.board.estimatePosition(
-                            komi: gameCopy.komi,
-                            nextTurn: snap.currentTurn
-                        )
-                        smoothed = idx == 0 ? eval.blackWinRate : (smoothed * 0.35 + eval.blackWinRate * 0.65)
+                let count = total + 1
+                let workers = count > 24 ? 4 : 1
+                var raw = Array(repeating: 0.5, count: count)
+
+                if workers == 1 {
+                    for idx in 0..<count {
+                        if Task.isCancelled { break }
+                        if let snap = gameCopy.snapshot(atMoveIndex: idx) {
+                            raw[idx] = snap.board.estimatePosition(
+                                komi: gameCopy.komi,
+                                nextTurn: snap.currentTurn
+                            ).blackWinRate
+                        }
                     }
+                } else {
+                    let chunk = (count + workers - 1) / workers
+                    let chunks: [(Int, [Double])] = await withTaskGroup(of: (Int, [Double]).self) { group in
+                        for w in 0..<workers {
+                            let start = w * chunk
+                            let end = min(count, start + chunk)
+                            guard start < end else { continue }
+                            group.addTask {
+                                var part: [Double] = []
+                                part.reserveCapacity(end - start)
+                                for idx in start..<end {
+                                    if Task.isCancelled {
+                                        part.append(0.5)
+                                        continue
+                                    }
+                                    if let snap = gameCopy.snapshot(atMoveIndex: idx) {
+                                        part.append(
+                                            snap.board.estimatePosition(
+                                                komi: gameCopy.komi,
+                                                nextTurn: snap.currentTurn
+                                            ).blackWinRate
+                                        )
+                                    } else {
+                                        part.append(0.5)
+                                    }
+                                }
+                                return (start, part)
+                            }
+                        }
+                        var collected: [(Int, [Double])] = []
+                        for await item in group { collected.append(item) }
+                        return collected
+                    }
+                    for (start, part) in chunks {
+                        for (offset, val) in part.enumerated() {
+                            raw[start + offset] = val
+                        }
+                    }
+                }
+
+                var result = Array(repeating: 0.5, count: count)
+                var smoothed = raw[0]
+                for idx in 0..<count {
+                    smoothed = idx == 0 ? raw[0] : (smoothed * 0.35 + raw[idx] * 0.65)
                     result[idx] = smoothed
                 }
                 return result
@@ -695,7 +1850,14 @@ final class GameViewModel {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 guard let self, !Task.isCancelled else { break }
-                if case .playing = self.game.status, !self.isReviewing, self.customBlackName == nil {
+                let shouldTickClock: Bool = {
+                    guard case .playing = self.game.status,
+                          !self.isReviewing,
+                          self.activePuzzle == nil else { return false }
+                    if self.isLANMatchActive { return true }
+                    return !self.isShowingHome && self.customBlackName == nil
+                }()
+                if shouldTickClock {
                     if self.game.currentTurn == .black {
                         self.blackElapsedSeconds += 1
                     } else {
@@ -707,6 +1869,11 @@ final class GameViewModel {
     }
 
     func refreshEvaluation() {
+        currentJoseki = OpeningBook.identifyCurrentJoseki(
+            board: displayedBoard,
+            lastMove: displayedLastMovePoint,
+            moveCount: displayedMoveIndex
+        )
         evalTask?.cancel()
         guard showEvaluation else {
             currentEvaluation = nil
@@ -731,7 +1898,7 @@ final class GameViewModel {
     }
 
     private func triggerAIMoveIfNeeded() {
-        guard gameMode == .humanVsAI, case .playing = game.status, game.currentTurn == aiColor else { return }
+        guard !isLANMatchActive, gameMode == .humanVsAI, case .playing = game.status, game.currentTurn == aiColor else { return }
         triggerAIMove()
     }
 

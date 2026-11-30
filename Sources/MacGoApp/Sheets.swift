@@ -7,21 +7,30 @@ struct NewGameSheet: View {
 
     @State private var selectedSize: BoardSize
     @State private var selectedMode: GameMode
-    @State private var selectedColor: StoneColor
+    @State private var selectedColorOption: ColorSelectionOption
+    @State private var nigiriOutcome: NigiriOutcome?
     @State private var selectedDifficulty: AIDifficulty
     @State private var selectedStyle: AIStyle
     @State private var selectedHandicap: Int
+    @State private var selectedKomi: Double
 
     private let handicapOptions = [0, 2, 3, 4, 5, 6, 9]
+    private let komiOptions: [(String, Double)] = [
+        ("中国 7.5 目", 7.5),
+        ("日韩 6.5 目", 6.5),
+        ("分先不贴目", 0.0)
+    ]
 
     init(viewModel: GameViewModel) {
         self.viewModel = viewModel
         _selectedSize = State(initialValue: viewModel.game.boardSize)
         _selectedMode = State(initialValue: viewModel.gameMode)
-        _selectedColor = State(initialValue: viewModel.humanColor)
+        _selectedColorOption = State(initialValue: viewModel.humanColor == .black ? .black : .white)
         _selectedDifficulty = State(initialValue: viewModel.aiDifficulty)
         _selectedStyle = State(initialValue: viewModel.aiStyle)
         _selectedHandicap = State(initialValue: viewModel.game.handicap)
+        let currentKomi = viewModel.game.komi
+        _selectedKomi = State(initialValue: [7.5, 6.5, 0.0].contains(currentKomi) ? currentKomi : 7.5)
     }
 
     var body: some View {
@@ -50,12 +59,54 @@ struct NewGameSheet: View {
                     }
                 }
 
-                if selectedMode == .humanVsAI {
-                    Picker("玩家执子", selection: $selectedColor) {
-                        Text("执黑（先手）").tag(StoneColor.black)
-                        Text("执白（后手）").tag(StoneColor.white)
+                if selectedHandicap == 0 {
+                    Picker("贴目规则", selection: $selectedKomi) {
+                        ForEach(komiOptions, id: \.1) { item in
+                            Text(item.0).tag(item.1)
+                        }
                     }
                     .pickerStyle(.segmented)
+                }
+
+                if selectedMode == .humanVsAI {
+                    Picker("玩家执子", selection: $selectedColorOption) {
+                        ForEach(ColorSelectionOption.allCases) { opt in
+                            Text(opt.rawValue).tag(opt)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: selectedColorOption) { _, newValue in
+                        if newValue != .nigiri {
+                            nigiriOutcome = nil
+                        }
+                    }
+
+                    if selectedColorOption == .nigiri {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("传统猜先：对方抓一把白子，请落黑子猜单双定先手")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            HStack(spacing: 8) {
+                                Button("抓 1 子（猜单）") {
+                                    nigiriOutcome = NigiriOutcome.draw(guessOdd: true)
+                                }
+                                .buttonStyle(.bordered)
+
+                                Button("抓 2 子（猜双）") {
+                                    nigiriOutcome = NigiriOutcome.draw(guessOdd: false)
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                            .controlSize(.small)
+
+                            if let outcome = nigiriOutcome {
+                                Text(outcome.summaryText)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(outcome.challengerGetsBlack ? Color.accentColor : Color.orange)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
 
                     Picker("AI 难度", selection: $selectedDifficulty) {
                         ForEach(AIDifficulty.allCases) { diff in
@@ -84,13 +135,29 @@ struct NewGameSheet: View {
                 Button("取消") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("开始对局") {
+                    let finalColor: StoneColor
+                    let resolvedNigiri: NigiriOutcome?
+                    switch selectedColorOption {
+                    case .black:
+                        finalColor = .black
+                        resolvedNigiri = nil
+                    case .white:
+                        finalColor = .white
+                        resolvedNigiri = nil
+                    case .nigiri:
+                        let outcome = nigiriOutcome ?? NigiriOutcome.draw()
+                        finalColor = outcome.challengerGetsBlack ? .black : .white
+                        resolvedNigiri = outcome
+                    }
                     viewModel.startNewGame(
                         size: selectedSize,
-                        humanColor: selectedColor,
+                        humanColor: finalColor,
                         difficulty: selectedDifficulty,
                         style: selectedStyle,
                         mode: selectedMode,
-                        handicap: selectedHandicap
+                        handicap: selectedHandicap,
+                        komi: selectedKomi,
+                        nigiriOutcome: resolvedNigiri
                     )
                     dismiss()
                 }
@@ -99,7 +166,9 @@ struct NewGameSheet: View {
             }
         }
         .padding(20)
+        #if os(macOS)
         .frame(width: 420)
+        #endif
     }
 }
 
@@ -109,8 +178,13 @@ struct GTPSettingsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            #if os(macOS)
             Text("AI 与外部 GTP 引擎设置")
                 .font(.title3.bold())
+            #else
+            Text("AI 难度与棋风设置")
+                .font(.title3.bold())
+            #endif
 
             Form {
                 Section("内置 AI 难度与棋风") {
@@ -132,6 +206,7 @@ struct GTPSettingsSheet: View {
                         .foregroundStyle(.secondary)
                 }
 
+                #if os(macOS)
                 Section("外部 GTP 引擎（如 KataGo / GNU Go）") {
                     Toggle("启用外部 GTP 引擎", isOn: $viewModel.useGTPEngine)
                     TextField("可执行文件路径", text: $viewModel.gtpExecutablePath)
@@ -142,6 +217,7 @@ struct GTPSettingsSheet: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                #endif
             }
             .formStyle(.grouped)
 
@@ -153,19 +229,38 @@ struct GTPSettingsSheet: View {
             }
         }
         .padding(20)
+        #if os(macOS)
         .frame(width: 460)
+        #endif
     }
 }
 
 struct GameHistorySheet: View {
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
     @Bindable var viewModel: GameViewModel
+    @State private var searchText: String = ""
+    @State private var sizeFilter: BoardSize?
+    @State private var showClearConfirm: Bool = false
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm"
         return f
     }()
+
+    private var filteredRecords: [SavedGameRecord] {
+        viewModel.historyStore.records.filter { record in
+            if let sizeFilter, record.boardSize != sizeFilter { return false }
+            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !query.isEmpty else { return true }
+            return record.opponentName.localizedCaseInsensitiveContains(query)
+                || record.resultText.localizedCaseInsensitiveContains(query)
+                || record.boardSize.displayName.localizedCaseInsensitiveContains(query)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -175,26 +270,97 @@ struct GameHistorySheet: View {
                 Spacer()
                 if !viewModel.historyStore.records.isEmpty {
                     Button("清空全部", role: .destructive) {
-                        viewModel.historyStore.clearAll()
+                        showClearConfirm = true
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
             }
 
-            if viewModel.historyStore.records.isEmpty {
+            if !viewModel.historyStore.records.isEmpty {
+                let total = viewModel.historyStore.records.count
+                let finishedRecords = viewModel.historyStore.records.filter {
+                    $0.resultText != "进行中" && $0.resultText != "点目中"
+                }
+                let winCount = finishedRecords.filter { rec in
+                    let playerWinPrefix = rec.humanColor == .black ? "黑方中盘胜" : "白方中盘胜"
+                    let playerWinPrefix2 = rec.humanColor == .black ? "黑胜" : "白胜"
+                    return rec.resultText.contains(playerWinPrefix) || rec.resultText.contains(playerWinPrefix2)
+                }.count
+                HStack(spacing: 12) {
+                    Text("总对局 \(total) 盘")
+                        .font(.caption.bold())
+                    Text("已终局 \(finishedRecords.count) 盘")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if !finishedRecords.isEmpty {
+                        let pct = Int((Double(winCount) / Double(finishedRecords.count) * 100.0).rounded())
+                        Text("我方胜率 \(pct)% (\(winCount)/\(finishedRecords.count))")
+                            .font(.caption.bold())
+                            .foregroundStyle(.teal)
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Color.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+
+                #if os(iOS)
+                if horizontalSizeClass == .compact {
+                    VStack(spacing: 8) {
+                        TextField("搜索对手、棋盘或结果", text: $searchText)
+                            .textFieldStyle(.roundedBorder)
+                        Picker("路数", selection: $sizeFilter) {
+                            Text("全部").tag(BoardSize?.none)
+                            ForEach(BoardSize.allCases) { size in
+                                Text(size.displayName).tag(BoardSize?.some(size))
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        TextField("搜索对手、棋盘或结果", text: $searchText)
+                            .textFieldStyle(.roundedBorder)
+                        Picker("路数", selection: $sizeFilter) {
+                            Text("全部").tag(BoardSize?.none)
+                            ForEach(BoardSize.allCases) { size in
+                                Text(size.displayName).tag(BoardSize?.some(size))
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 220)
+                    }
+                }
+                #else
+                HStack(spacing: 8) {
+                    TextField("搜索对手、棋盘或结果", text: $searchText)
+                        .textFieldStyle(.roundedBorder)
+                    Picker("路数", selection: $sizeFilter) {
+                        Text("全部").tag(BoardSize?.none)
+                        ForEach(BoardSize.allCases) { size in
+                            Text(size.displayName).tag(BoardSize?.some(size))
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 220)
+                }
+                #endif
+            }
+
+            if filteredRecords.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "clock.arrow.circlepath")
                         .font(.largeTitle)
                         .foregroundStyle(.secondary)
-                    Text("暂无历史对局记录")
+                    Text(viewModel.historyStore.records.isEmpty ? "暂无历史对局记录" : "无匹配的历史对局")
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 220)
             } else {
                 List {
-                    ForEach(viewModel.historyStore.records) { record in
-                        HStack(spacing: 12) {
+                    ForEach(filteredRecords) { record in
+                        HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     Text(record.boardSize.displayName)
@@ -229,6 +395,15 @@ struct GameHistorySheet: View {
                             .controlSize(.small)
 
                             Button {
+                                viewModel.copySGFToClipboard(record.sgf)
+                            } label: {
+                                Image(systemName: "doc.on.doc")
+                            }
+                            .help("复制 SGF 棋谱")
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+
+                            Button {
                                 viewModel.historyStore.delete(id: record.id)
                             } label: {
                                 Image(systemName: "trash")
@@ -239,7 +414,9 @@ struct GameHistorySheet: View {
                         .padding(.vertical, 4)
                     }
                 }
+                #if os(macOS)
                 .frame(minHeight: 260, maxHeight: 360)
+                #endif
             }
 
             HStack {
@@ -249,26 +426,53 @@ struct GameHistorySheet: View {
             }
         }
         .padding(20)
+        #if os(macOS)
         .frame(width: 560)
+        #endif
+        .confirmationDialog("确定清空全部历史对局记录吗？", isPresented: $showClearConfirm, titleVisibility: .visible) {
+            Button("确认清空", role: .destructive) {
+                viewModel.historyStore.clearAll()
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("该操作将删除本地保存的 \(viewModel.historyStore.records.count) 条对局记录，不可恢复。")
+        }
     }
 }
 
 struct ClassicGamesSheet: View {
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
     @Bindable var viewModel: GameViewModel
     @State private var searchText: String = ""
     @State private var selectedCategory: String = "全部"
+    @State private var sizeFilter: BoardSize?
+    @State private var showUnstudiedOnly: Bool = false
+    @State private var showCommentedOnly: Bool = false
 
-    private let categories = ["全部", "AI 时代", "人类名局"]
+    private let categories = ["全部", "教学专题", "AI 时代", "人类名局"]
 
     private var filteredGames: [ClassicGame] {
         ClassicGamesLibrary.all.filter { game in
+            if let sizeFilter, game.boardSize != sizeFilter {
+                return false
+            }
+            if showUnstudiedOnly && viewModel.studiedClassicGameIDs.contains(game.id) {
+                return false
+            }
+            if showCommentedOnly && !game.sgf.contains("C[") {
+                return false
+            }
             let matchesCategory: Bool
             switch selectedCategory {
+            case "教学专题":
+                matchesCategory = game.id.hasPrefix("study-") || game.year == "教学"
             case "AI 时代":
-                matchesCategory = game.players.contains("AlphaGo") || game.players.contains("Master")
+                matchesCategory = game.players.contains("AlphaGo") || game.players.contains("Master") || game.year == "AI时代"
             case "人类名局":
-                matchesCategory = !game.players.contains("AlphaGo") && !game.players.contains("Master")
+                matchesCategory = !game.id.hasPrefix("study-") && !game.players.contains("AlphaGo") && !game.players.contains("Master")
             default:
                 matchesCategory = true
             }
@@ -287,14 +491,78 @@ struct ClassicGamesSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("经典名局棋谱库（\(ClassicGamesLibrary.all.count) 局）")
-                    .font(.title3.bold())
-                Text("载入后可通过棋盘下方进度条、自动演播 ▶ 或键盘 ← / → 按步赏析")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("经典名局棋谱库（\(ClassicGamesLibrary.all.count) 局）")
+                        .font(.title3.bold())
+                    Text("已研习 \(viewModel.studiedClassicGameIDs.count) / \(ClassicGamesLibrary.all.count) 局 · 支持按步赏析与「猜一手」盲测")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if let pick = filteredGames.randomElement() {
+                    Button {
+                        viewModel.loadClassicGame(pick, startAtMove: 0)
+                        dismiss()
+                    } label: {
+                        Label("随机一局", systemImage: "shuffle")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
             }
 
+            HStack(spacing: 12) {
+                Toggle("仅看未研习", isOn: $showUnstudiedOnly)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .font(.caption)
+
+                Toggle("含解说", isOn: $showCommentedOnly)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .font(.caption)
+
+                Spacer()
+
+                Picker("路数", selection: $sizeFilter) {
+                    Text("全路数").tag(BoardSize?.none)
+                    ForEach(BoardSize.allCases) { size in
+                        Text(size.displayName).tag(BoardSize?.some(size))
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 210)
+            }
+
+            #if os(iOS)
+            if horizontalSizeClass == .compact {
+                VStack(spacing: 8) {
+                    TextField("搜索棋手、年份或对局名称...", text: $searchText)
+                        .textFieldStyle(.roundedBorder)
+
+                    Picker("分类", selection: $selectedCategory) {
+                        ForEach(categories, id: \.self) { cat in
+                            Text(cat).tag(cat)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+            } else {
+                HStack(spacing: 10) {
+                    TextField("搜索棋手、年份或对局名称...", text: $searchText)
+                        .textFieldStyle(.roundedBorder)
+
+                    Picker("分类", selection: $selectedCategory) {
+                        ForEach(categories, id: \.self) { cat in
+                            Text(cat).tag(cat)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 280)
+                }
+            }
+            #else
             HStack(spacing: 10) {
                 TextField("搜索棋手、年份或对局名称...", text: $searchText)
                     .textFieldStyle(.roundedBorder)
@@ -305,8 +573,9 @@ struct ClassicGamesSheet: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 220)
+                .frame(width: 280)
             }
+            #endif
 
             List {
                 ForEach(filteredGames) { classic in
@@ -320,6 +589,21 @@ struct ClassicGamesSheet: View {
 
                             Text(classic.title)
                                 .font(.headline)
+
+                            if classic.sgf.contains("C[") {
+                                Text("含解说")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 2)
+                                    .background(Color.green.opacity(0.16), in: Capsule())
+                                    .foregroundStyle(.green)
+                            }
+
+                            if viewModel.studiedClassicGameIDs.contains(classic.id) {
+                                Image(systemName: "checkmark.seal.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.teal)
+                            }
 
                             Spacer()
 
@@ -357,7 +641,9 @@ struct ClassicGamesSheet: View {
                     .padding(.vertical, 6)
                 }
             }
+            #if os(macOS)
             .frame(minHeight: 340, maxHeight: 420)
+            #endif
 
             HStack {
                 Spacer()
@@ -366,6 +652,8 @@ struct ClassicGamesSheet: View {
             }
         }
         .padding(20)
+        #if os(macOS)
         .frame(width: 580)
+        #endif
     }
 }
