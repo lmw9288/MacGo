@@ -233,6 +233,14 @@ public enum GoAcademyLibrary {
             content: "17 岁的芈昱廷在世界大赛决赛中与古力展开正面屠龙对攻，中盘计算精准狠辣，展现了中国新一代棋手强大的局部力量。",
             classicGameID: "2013-miyuting-guli"
         ),
+        AcademyLesson(
+            id: "classic-1933-tengen-note",
+            category: .classics,
+            title: "1933 新布局传奇 · 三三 · 星 · 天元",
+            subtitle: "吴清源五段 vs 本因坊秀哉名人",
+            content: "年仅 19 岁的吴清源在面对传统日本围棋泰斗本因坊秀哉时，大胆在第一手即占据三三、第三手星位、第五手天元，以“重视速度与中央立体配合”的新布局观念正式拉开现代围棋的序幕。",
+            classicGameID: "1933-go-honinbo-tengen"
+        ),
 
         // MARK: - 4. 软件操作
         AcademyLesson(
@@ -254,7 +262,184 @@ public enum GoAcademyLibrary {
             category: .appGuide,
             title: "复盘、自动演播与历史记录",
             subtitle: "随时回顾与续下",
-            content: "棋盘下方进度条支持拖动回溯、← / → 方向键单步复盘、▶ 自动演播（1x / 2x 倍速），上方同步显示整盘胜率曲线。在任意历史手数点击「从此步续下」即可接管局面继续对弈；「历史对局」会自动保存每一盘棋，也支持导入/导出 SGF 棋谱。"
+            content: "棋盘下方进度条支持拖动回溯、← / → 方向键单步复盘、▶ 自动演播（1x / 2x 倍速）和一键跳转「关键手」，上方同步显示整盘胜率曲线。在任意历史手数点击「从此步续下」即可接管局面继续对弈；「历史对局」会自动保存每一盘棋，也支持导入/导出/分享 SGF 棋谱。"
+        ),
+        AcademyLesson(
+            id: "rule-connect-cut",
+            category: .rules,
+            title: "连接与分断：虎口、尖顶、扳断",
+            subtitle: "棋形的筋与形",
+            content: "1.「虎口」：三子围出一口空点，对手跳入即被吃（禁入前要看清气数），连接最稳固。\n2.「尖」与「飞」：斜线小步连接叫小尖，速度较快的是小飞，但要注意可能被对手「跨断」或「挖断」。\n3.「断吃」：对方两个断点未补时，果断扭断往往能分而食之。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5];B[dd];W[ed];B[dc];W[ee];B[cd];W[df];B[cf];W[de];B[ce];W[ec];B[eb];W[fc];B[fb];W[fd])",
+            demoStartMove: 6
+        ),
+        AcademyLesson(
+            id: "rule-endgame-yose",
+            category: .rules,
+            title: "官子技巧与先手后手",
+            subtitle: "收官阶段挽回或锁定胜局",
+            content: "进入收官阶段（大场与死活已定），要优先抢占「双先官子」（谁先走到都是先手得目），再走「单先手官子」（己方先走后手方必须应，否则损失巨大），最后依次走最大目数的后手官子（常见如边路二路扳粘、一路立、小飞拐）。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5];B[ee];W[ge];B[cc];W[gg];B[cf];W[cg];B[df];W[dg];B[ef];W[fg];B[bg];W[bh];B[ch];W[dh];B[bf];W[bi])",
+            demoStartMove: 11
+        ),
+        AcademyLesson(
+            id: "rule-ko-fighting",
+            category: .rules,
+            title: "劫争艺术与找劫材",
+            subtitle: "打赢关键劫争的核心技巧",
+            content: "发生打劫时，被提一方不能立刻回提，必须先在别处制造威胁（即「找劫材」）。\n好劫材往往藏在对方大龙的急所、角部二路潜伏的扳/打吃或高目拆边的分断点；当对方不得不应劫时，自己便可回提劫争，通过转换或赢劫取胜。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5];B[cc];W[eb];B[db];W[ed];B[dd];W[fc];B[ec];W[dc];B[gg];W[hg];B[ec];W[cg];B[df];W[dc])",
+            demoStartMove: 8
+        ),
+        AcademyLesson(
+            id: "joseki-kobayashi-mini",
+            category: .joseki,
+            title: "小林流与迷你中国流",
+            subtitle: "高效率现代布局骨架",
+            content: "1.「小林流」：黑棋以星位+对角小目（或同向小目）配合边路三路拆二，兼顾实地与中腹厚势，常见于高段对抗。\n2.「迷你中国流」：将中国流的边星缩近一格，守空更紧密且便于攻击挂角白棋，可点下方演示直达小林流范型。",
+            classicGameID: "study-19x19-kobayashi"
+        ),
+        AcademyLesson(
+            id: "guide-photo-touch",
+            category: .appGuide,
+            title: "拍照数子与手机十字准星落子",
+            subtitle: "实体棋盘识别与 19 路精准触控",
+            content: "1.「拍照 / 识图数子」：支持直接拍摄或从相册/文件选取棋盘照片，自动识别 9/13/19 路及黑白子，可微调纠错后直接「进入点目数子」或「加载棋局续下」，棋局均会记入历史记录。\n2.「iPhone 准星落子」：在手机棋盘上按住并滑动手指会显示贯通全盘的青色十字准星与轻微震动刻度，松手落子不遮挡；也可开启「防手滑」二次确认。"
+        ),
+        AcademyLesson(
+            id: "rule-liberty-race",
+            category: .rules,
+            title: "对杀与紧气：外气、公气与有眼杀无眼",
+            subtitle: "中盘攻防胜负的关键计算",
+            content: "两块无眼棋子对杀时：\n1. 先紧对方的「外气」（只有对方有而自己没有的气），切忌过早填自己的气或公气。\n2. 若一方做出一只真眼而另一方无眼（「有眼杀无眼」），有眼方所有公气都归有眼方所有，气数往往压倒性胜出。\n3. 遇到「大眼」对「小眼」（如曲四、刀把五），内气分别为 5 气与 8 气，大眼能反杀小眼。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[对杀紧气演示：先封锁并收紧对手外气，保持己方外气充裕。];B[dc];W[dd];B[ec];W[ed];B[fc];W[fd];B[db];W[de];B[cc];W[ce];B[eb];W[fe];B[gb])",
+            demoStartMove: 10
+        ),
+        AcademyLesson(
+            id: "joseki-star-low-pincer",
+            category: .joseki,
+            title: "星位小飞挂一间低夹定式",
+            subtitle: "点三三转换与上边定型",
+            content: "星位小飞挂角后被对手一间低夹，现代常见简明应对是直接「点三三」取角：\n1. 挂角方点入三三实惠取角，外侧被夹一子顺势作废或伺机借用。\n2. 夹击方外面立起筑成厚壁并拆向边路。\n3. 若已有配合棋谱想深入了解，也可前往「经典名局」查阅 9 路手筋谱与 19 路名局。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位一间低夹点三三简明定型，兼顾实地与厚势。];B[pd];W[nc];B[mc];W[qc];B[qd];W[pc];B[od];W[pb];B[pe];W[qb];B[oe];W[kc];B[qf])",
+            demoStartMove: 6
+        ),
+        AcademyLesson(
+            id: "rule-handicap-komi",
+            category: .rules,
+            title: "让子棋策略与贴目规则",
+            subtitle: "不同棋力对抗的平衡法则",
+            content: "1.「分先贴目」：棋力相当时黑先走，因先手优势需贴给白方 7.5 目（中国数子法黑需 185 子才胜）。\n2.「让子棋」：棋力相差时黑方在星位预先摆 2–9 子、白方先行且仅贴 0.5 目（和棋白胜）。黑棋应以补强断点、大场拆边为主，不与白棋在局部无理纠缠。",
+            classicGameID: "study-19x19-handicap4-defense"
+        ),
+        AcademyLesson(
+            id: "joseki-tsuke-nobashi",
+            category: .joseki,
+            title: "小目挂角外靠长出定型",
+            subtitle: "借外靠筑势与定型取舍",
+            content: "面对对手在星位/小目旁的高挂或大飞挂时，贴身「外靠」后随相手扳而「长出」是常见的力战定型：\n1. 外靠方重点在于压缩对手根基并向中腹或边路构筑外势。\n2. 挂角方则利用扳与打吃借势先手安顿边角，可按右侧按钮直达新布局或定式演示。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高挂外靠定型示范];B[qd];W[oc];B[pf];W[pe];B[qe];W[of];B[qf];W[kc])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "rule-sabaki-eyes",
+            category: .rules,
+            title: "大龙治孤与腾挪整形",
+            subtitle: "孤棋先做眼，再谈脱身反击",
+            content: "己方大龙深入敌阵陷入包围（孤棋）时：\n1. 「先谋眼形，后图出头」：靠、尖、虎口等先手整形手筋，往往能在几手之内定出两只眼位，或者逼迫对手补棋而借势逃出。\n2. 「弃子整形」：外侧一两子被吃并不可怕，只要换得中央厚实、顺利连回或先手做活即是成功的「腾挪」。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[治孤做眼示范：通过靠压与虎口先手整形，迅速做出两只真眼];B[cc];W[dd];B[dc];W[ed];B[ec];W[fc];B[fd];W[gd];B[fe];W[ge];B[ee];W[fb];B[eb];W[gc];B[db])",
+            demoStartMove: 10
+        ),
+        AcademyLesson(
+            id: "rule-eye-shapes",
+            category: .rules,
+            title: "常见死活基本眼形速查",
+            subtitle: "直三、曲三、丁四、刀把五口诀",
+            content: "死活计算的高效秘诀就是熟记基本死活形（敌之要点即我之要点）：\n1.「直三」「曲三」：只有3目眼位，先下在正中者赢（「中间一点即死/活」）。\n2.「方四」：2×2四目空腔（除角部特殊曲四外）通常为净死。\n3.「丁四（笠帽四）」「刀把五」「梅花五」：均存在唯一一点真眼分离要点，先抢占交界中心点即可杀棋或做活。",
+            classicGameID: "study-9x9-opening-capture"
+        ),
+        AcademyLesson(
+            id: "guide-diagnosis-variation",
+            category: .appGuide,
+            title: "AI 复盘诊断、试下分支与 SGF 笔记",
+            subtitle: "像职业棋手一样高效研究棋谱",
+            content: "1.「整盘诊断」：在底部复盘条点击「诊断」，一键生成全盘胜负转折 Top 5 报告，点击任一转折手直接跳转分析。\n2.「试下分支」：看棋谱时点「试下」即可在任意局面自由拆解变化图；研究完随时点「回到原谱」无缝归位，不破坏原谱记录。\n3.「手写笔记」：点击「笔记」可为当前手撰写心得并导出至 SGF `C[...]` 注释字段永久保存。"
+        ),
+        AcademyLesson(
+            id: "guide-sgf-clipboard-photo",
+            category: .appGuide,
+            title: "剪贴板快导棋谱与胜率条交互",
+            subtitle: "无缝衔接对弈平台与复盘分析",
+            content: "1.「剪贴板一键导入/复制」：从外部网页或微信复制 SGF 文本后，可在「更多 / 菜单 → 从剪贴板粘贴 SGF」直接打开；在历史棋谱中也可搜索对手并一键复制 SGF。\n2.「点击/拖动胜率曲线」：用鼠标或手指直接拖动复盘条或状态栏的胜率趋势线，即可平滑定位任意转折手。"
+        ),
+        AcademyLesson(
+            id: "guide-lan-walkthrough-guess",
+            category: .appGuide,
+            title: "内网双人联机、死活全演练与猜一手",
+            subtitle: "Mac ↔ iPhone 局域网对弈与高阶复盘",
+            content: "1.「内网双人联机」：Mac 与 iPhone 连入同一 Wi-Fi 后点击「内网联机」，一端建房、另一端自动发现列表点击加入（或直接输入 IP:端口），支持实时落子、AI 提示辅助、协同标死子点目与认输确认防护。\n2.「死活过程演练与误区反击」：做死活题时可点击「完整演练」查看逐手原理，或点击「常见误区反击」看下错后对手如何反杀。\n3.「猜一手考眼力」：复盘经典名局或历史对局时点「猜一手」，按步盲猜下一手并与原谱实时对答案。"
+        ),
+        AcademyLesson(
+            id: "joseki-komoku-low-approach",
+            category: .joseki,
+            title: "小目高挂与低挂基础选择",
+            subtitle: "重视角地实利还是边路外势？",
+            content: "针对对手占小目后的挂角选择：\n1.「小飞挂」：步调稳健，逼迫对手在尖顶、一间高跳或小飞守角中作取舍。\n2.「一间高挂」：偏重外势与向中腹/边路发展，常与上托或下托定型配合使用，下方演示棋谱展示了经典对角高挂变化。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目挂角与简明守角/托退定型];B[qd];W[oc];B[pe];W[od];B[qe];W[kc];B[cd];W[ed];B[dc];W[dd];B[ec];W[fc])",
+            demoStartMove: 6
+        ),
+        AcademyLesson(
+            id: "rule-thickness-strategy",
+            category: .rules,
+            title: "厚势不围空与急所防守",
+            subtitle: "攻防兼备的中盘核心思想",
+            content: "围棋格言「厚势不围空，莫压厚势」：\n1. 当己方在中腹或边上筑起无断点厚壁时，不要急着缩回墙脚围小空，而是利用厚势去逼攻对手孤棋或向远方大场拆边扩张。\n2. 相反，若己方有未安定薄棋（「孤棋」），必须先补强「形之急所」，切勿贪吃边角小利导致大龙被分断。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[厚壁形成后应主动压迫或占取大场扩张];B[dc];W[fc];B[dd];W[fd];B[de];W[gc];B[fe])",
+            demoStartMove: 7
+        ),
+        AcademyLesson(
+            id: "joseki-high-approach-tsuke",
+            category: .joseki,
+            title: "小目一间高挂上托退定式",
+            subtitle: "外势筑壁与角地取舍平衡",
+            content: "白方一间高挂小目时，黑方常见的积极应法是「上托」（贴靠挂角子外侧）随后根据对手扳而「退」回守角：\n1. 黑方保住扎实角空并留有边路发展空间。\n2. 白方外侧连成完整墙壁辐射中腹，双方各得其所，是最常用的平衡定式之一。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目高挂上托退基础定型];B[qd];W[oc];B[pe];W[od];B[oe];W[nd];B[qe];W[kc])",
+            demoStartMove: 6
+        ),
+        AcademyLesson(
+            id: "rule-eye-kill-shapes",
+            category: .rules,
+            title: "死活聚杀秘诀：直三·曲三·花五",
+            subtitle: "点中即死与「先手留后眼」实战判断",
+            content: "实战中判断边角大块生死，往往不用从头算到底，记住常见「五形杀棋口诀」即可秒判：\n1.「直三」「曲三」「丁四」：内部三目或丁字形四目只有一个「中心交叉点」可同时隔断两眼，黑先点中即死，白先占中则两眼活。\n2.「刀把五」「梅花五」：内部五目也仅有一个关键中点（花心/刀把节），抢到中点即可将对方分割成无法连成两眼的死形！",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[角部「曲三」聚杀实战要点：黑 1 点入 (1,0) 中点，白即便提子也只剩假眼。]AB[da][db][dc][cd][bd][ad]AW[ab][ac][bc][cc][cb][ca];B[ba];W[aa];B[bb])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "joseki-modern-balance",
+            category: .joseki,
+            title: "布局大局观：金角银边草肚皮",
+            subtitle: "先捞角地与经营外势的速度节奏",
+            content: "围棋布局前 20 手最重要的是「效率」与「方向」：\n1.「金角银边草肚皮」：在角上只用 1~2 颗子借助两条边墙就能围出扎实目数，边上需要 3~4 颗子，中腹四面漏风往往只宜利用厚势牵制。\n2. 拆边常说「立二拆三、立三拆四」：两子立墙向外拆三路空间既安稳又有张力，避免重复落子导致效率低下。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[19路现代布局均衡示范：先占角部大场，再根据厚薄方向拆边扩张。];B[pd];W[dd];B[pq];W[dp];B[qo];W[oc];B[pf];W[kc];B[cf];W[fc])",
+            demoStartMove: 6
+        ),
+        AcademyLesson(
+            id: "rule-tesuji-clamp-wedge",
+            category: .rules,
+            title: "实战手筋：二路夹与贴断紧气",
+            subtitle: "敌之要点即我之要点，分断联络一举吃通",
+            content: "边线攻防中最常出现的分断与联络手段就是「二路夹」与「贴断」：\n1. 当对手在二路企图一路渡过时，简单挡在一路往往会被对手从二路反接回家；\n2. 抢占二路要点夹入（如第 39、40 题），往往能先手把弱子压成单官气，随后再在边线截杀，事半功倍。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[二路夹断演示：黑 1 抢占二路 (3,1) 夹击，白被逼入一路 (2,0) 后黑 3 阻断全吃。]AB[ba][ab][bc][cc][dc][ec]AW[bb][cb][eb][fb][fc][fa];B[db];W[ca];B[da])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "guide-snapshot-jump",
+            category: .appGuide,
+            title: "高效复盘：10 手快进、诊断与局面截图",
+            subtitle: "长棋谱定位与一键分享讨论全攻略",
+            content: "1.「-10 / +10 快速步进」：赏析 200 手以上名局或职业谱时，可点复盘条上的「-10」「+10」或直接拖动胜率曲线直达目标手数。\n2.「AI 诊断报告」：自动统计双方大失误（胜率跌幅 ≥ 6%）手数、平均每手波动以及前 5 大转折点，点击条目即可跳转。\n3.「复制高清局面图（截盘）」：随时在菜单或复盘条点「截盘」，即可生成带坐标、手数与局势说明的高清棋盘 PNG 到剪贴板，方便发微信/飞书交流。",
+            demoSGF: nil
         )
     ]
 }

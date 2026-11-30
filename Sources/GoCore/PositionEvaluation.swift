@@ -23,38 +23,107 @@ public struct PositionEvaluation: Equatable, Sendable {
 }
 
 public extension GoBoard {
+    private static let influenceDistanceWeights: [Double] = (0...10).map { 1.0 / Double(1 + $0 * $0) }
+
     /// Estimates current territory ownership, area score, and win rate using
-    /// deterministic liberty-aware influence diffusion with half-move tempo correction.
-    /// Zero random jitter and no ply-to-ply sawtooth oscillation.
+    /// deterministic single-pass group strength + influence diffusion + half-move tempo correction.
     func estimatePosition(komi: Double, nextTurn: StoneColor = .black, simulations: Int = 24) -> PositionEvaluation {
         let total = size * size
 
-        // 1. Liberty-aware influence diffusion (deterministic)
-        var influence = Array(repeating: 0.0, count: total)
+        // 0. Compute per-stone group liberty strength in a single allocation-free flood pass
+        var stoneStrength = Array(repeating: 0.0, count: total)
+        var visited = Array(repeating: false, count: total)
+        var libStamp = Array(repeating: 0, count: total)
+        var stamp = 0
+        var stack: [Int] = []
+        stack.reserveCapacity(24)
+        var groupStones: [Int] = []
+        groupStones.reserveCapacity(24)
+
         for i in 0..<total {
-            guard let c = grid[i] else { continue }
-            let sign = c == .black ? 1.0 : -1.0
-            let (_, libs) = groupAndLiberties(at: i)
+            guard let color = grid[i], !visited[i] else { continue }
+            stamp += 1
+            var libCount = 0
+            stack.removeAll(keepingCapacity: true)
+            groupStones.removeAll(keepingCapacity: true)
+            visited[i] = true
+            stack.append(i)
+
+            while let curr = stack.popLast() {
+                groupStones.append(curr)
+                let cy = curr / size
+                let cx = curr - cy * size
+                if cx > 0 {
+                    let nb = curr - 1
+                    if let g = grid[nb] {
+                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cx + 1 < size {
+                    let nb = curr + 1
+                    if let g = grid[nb] {
+                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cy > 0 {
+                    let nb = curr - size
+                    if let g = grid[nb] {
+                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cy + 1 < size {
+                    let nb = curr + size
+                    if let g = grid[nb] {
+                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+            }
+
             let strength: Double
-            switch libs.count {
+            switch libCount {
             case 1: strength = 0.25
             case 2: strength = 0.65
             default: strength = 1.0
             }
-            let p = point(for: i)
-            let radius = size == 19 ? 5 : 4
-            for dy in -radius...radius {
-                let ny = p.y + dy
-                guard ny >= 0, ny < size else { continue }
-                for dx in -radius...radius {
-                    let nx = p.x + dx
-                    guard nx >= 0, nx < size else { continue }
-                    let dist = abs(dx) + abs(dy)
-                    if dist <= radius {
-                        let j = ny * size + nx
-                        influence[j] += sign * strength / Double(1 + dist * dist)
+            for s in groupStones {
+                stoneStrength[s] = strength
+            }
+        }
+
+        // 1. Liberty-aware influence diffusion (deterministic, division-free coordinates)
+        var influence = Array(repeating: 0.0, count: total)
+        let radius = size == 19 ? 5 : 4
+        var stoneIdx = 0
+        for py in 0..<size {
+            let yMin = max(0, py - radius)
+            let yMax = min(size - 1, py + radius)
+            for px in 0..<size {
+                if let c = grid[stoneIdx] {
+                    let sign = c == .black ? 1.0 : -1.0
+                    let strength = stoneStrength[stoneIdx]
+                    let signedStrength = sign * strength
+                    let xMin = max(0, px - radius)
+                    let xMax = min(size - 1, px + radius)
+
+                    for ny in yMin...yMax {
+                        let dy = abs(ny - py)
+                        let rem = radius - dy
+                        let rowOffset = ny * size
+                        for nx in max(xMin, px - rem)...min(xMax, px + rem) {
+                            let dx = abs(nx - px)
+                            influence[rowOffset + nx] += signedStrength * Self.influenceDistanceWeights[dx + dy]
+                        }
                     }
                 }
+                stoneIdx += 1
             }
         }
 
@@ -65,14 +134,14 @@ public extension GoBoard {
 
         for i in 0..<total {
             if let stone = grid[i] {
-                let (_, libs) = groupAndLiberties(at: i)
-                let aliveWeight = libs.count == 1 ? 0.35 : 1.0
+                let aliveWeight = stoneStrength[i] <= 0.30 ? 0.35 : 1.0
                 let val = (stone == .black ? 1.0 : -1.0) * aliveWeight
                 finalOwnership[i] = val
                 if stone == .black { blackArea += aliveWeight } else { whiteArea += aliveWeight }
             } else {
-                // Smoothly map influence to [-1, 1] without hard cutoffs
-                let own = tanh(influence[i] * 0.55)
+                let inf = influence[i]
+                if inf == 0.0 { continue }
+                let own = tanh(inf * 0.55)
                 finalOwnership[i] = own
                 if own > 0 {
                     blackArea += own
@@ -82,10 +151,7 @@ public extension GoBoard {
             }
         }
 
-        // 3. Half-move tempo correction:
-        // After Black plays, Black temporarily has +1 stone & its influence on the board,
-        // while White holds the next move (sente). Compensate by half a move's area+influence (~2.8 pts)
-        // in favor of `nextTurn` so alternating moves stay smooth.
+        // 3. Half-move tempo correction
         let tempoCredit = 2.8
         let tempoAdjustment = (nextTurn == .black) ? tempoCredit : -tempoCredit
 

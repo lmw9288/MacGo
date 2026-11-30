@@ -38,6 +38,15 @@ public enum OpeningBook {
             return nil
         }
 
+        if size == 13, moveCount <= 12 {
+            if let last = lastMove, last == BoardPoint(x: 6, y: 6) {
+                return JosekiInfo(
+                    title: "十三路天元开局",
+                    description: "十三路盘中抢占中心天元，兼具取势与呼应边角的能力。"
+                )
+            }
+        }
+
         // Check whole-board Fuseki on 19x19 first if moveCount <= 16
         if size == 19, moveCount <= 16, let fuseki = identifyWholeBoardFuseki(board: board) {
             // Only return corner joseki if a real multi-stone corner joseki (priority >= 170 with last-move match) just happened
@@ -52,7 +61,7 @@ public enum OpeningBook {
     }
 
     private static func identifyWholeBoardFuseki(board: GoBoard) -> JosekiInfo? {
-        // Check Sanrensei (three star points along one side) on any of the 4 sides
+        // 1. Check Sanrensei (three star points along one side) on any of the 4 sides
         let sides: [[BoardPoint]] = [
             [BoardPoint(x: 3, y: 3), BoardPoint(x: 9, y: 3), BoardPoint(x: 15, y: 3)],
             [BoardPoint(x: 3, y: 15), BoardPoint(x: 9, y: 15), BoardPoint(x: 15, y: 15)],
@@ -67,6 +76,70 @@ public enum OpeningBook {
                 )
             }
         }
+
+        // 2. Check Chinese Fuseki / Mini-Chinese / Kobayashi along all 8 symmetries
+        let size = board.size
+        let cornerTransforms: [(Int, Int) -> BoardPoint] = [
+            { x, y in BoardPoint(x: x, y: y) },
+            { x, y in BoardPoint(x: size - 1 - x, y: y) },
+            { x, y in BoardPoint(x: x, y: size - 1 - y) },
+            { x, y in BoardPoint(x: size - 1 - x, y: size - 1 - y) }
+        ]
+        for t in cornerTransforms {
+            for swapXY in [false, true] {
+                func p(_ a: Int, _ b: Int) -> BoardPoint { swapXY ? t(b, a) : t(a, b) }
+                if let c = board[p(15, 3)], (board[p(15, 16)] == c || board[p(16, 15)] == c) {
+                    if board[p(16, 10)] == c || board[p(16, 9)] == c || board[p(15, 10)] == c {
+                        return JosekiInfo(
+                            title: "中国流 / 迷你中国流布局",
+                            description: "\(c.displayName)以星位、小目配合三路高位边星筑阵，兼顾实利、守空与攻防主动权。"
+                        )
+                    }
+                    if board[p(9, 15)] == c || board[p(9, 16)] == c || board[p(10, 15)] == c || board[p(10, 16)] == c {
+                        return JosekiInfo(
+                            title: "小林流布局",
+                            description: "\(c.displayName)以星位配对角小目加边路三/四路大拆，构筑实地与厚势均衡的现代阵型。"
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Check Two-Star Fuseki (二连星)
+        let twoStars: [(BoardPoint, BoardPoint)] = [
+            (BoardPoint(x: 3, y: 3), BoardPoint(x: 15, y: 3)),
+            (BoardPoint(x: 3, y: 15), BoardPoint(x: 15, y: 15)),
+            (BoardPoint(x: 3, y: 3), BoardPoint(x: 3, y: 15)),
+            (BoardPoint(x: 15, y: 3), BoardPoint(x: 15, y: 15))
+        ]
+        for (s1, s2) in twoStars {
+            if let c = board[s1], board[s2] == c {
+                return JosekiInfo(
+                    title: "二连星布局",
+                    description: "\(c.displayName)连占同边两角星位，行棋速度快、方向灵活，适合随时挂角或分投。"
+                )
+            }
+        }
+
+        // 4. Check Facing Komoku (向小目) & Misaligned Komoku (错小目)
+        for t in cornerTransforms {
+            for swapXY in [false, true] {
+                func p(_ a: Int, _ b: Int) -> BoardPoint { swapXY ? t(b, a) : t(a, b) }
+                if let c = board[p(16, 3)], board[p(16, 15)] == c {
+                    return JosekiInfo(
+                        title: "错小目布局",
+                        description: "\(c.displayName)分占两角错向小目，攻防均衡且利于边路双翼扩张，现代与经典棋手均爱用。"
+                    )
+                }
+                if let c = board[p(15, 2)], board[p(15, 16)] == c {
+                    return JosekiInfo(
+                        title: "向小目布局",
+                        description: "\(c.displayName)两侧小目相对呼应，极度重视边路方向配合与急所先手。"
+                    )
+                }
+            }
+        }
+
         return nil
     }
 
@@ -224,34 +297,42 @@ public enum OpeningBook {
             return bonuses
         }
 
-        let cornerTransforms: [(Int, Int) -> BoardPoint] = [
-            { dx, dy in BoardPoint(x: dx, y: dy) },
-            { dx, dy in BoardPoint(x: size - 1 - dx, y: dy) },
-            { dx, dy in BoardPoint(x: dx, y: size - 1 - dy) },
-            { dx, dy in BoardPoint(x: size - 1 - dx, y: size - 1 - dy) }
-        ]
-
         let opp = color.opposite
         let span = min(8, size / 2)
 
-        for transform in cornerTransforms {
-            for transposed in [false, true] {
-                func pt(_ a: Int, _ b: Int) -> BoardPoint {
-                    transposed ? transform(b, a) : transform(a, b)
-                }
+        for cornerIdx in 0..<4 {
+            let flipX = (cornerIdx & 1) != 0
+            let flipY = (cornerIdx & 2) != 0
 
-                var cornerStones = 0
-                for a in 0..<span {
-                    for b in 0..<span {
-                        if board.isValid(pt(a, b)), board[pt(a, b)] != nil { cornerStones += 1 }
+            var cornerStones = 0
+            for dy in 0..<span {
+                let by = flipY ? (size - 1 - dy) : dy
+                for dx in 0..<span {
+                    let bx = flipX ? (size - 1 - dx) : dx
+                    if board[BoardPoint(x: bx, y: by)] != nil {
+                        cornerStones += 1
                     }
                 }
+            }
 
-                // 1. Empty corner: Star Point (3,3) and Komoku (2,3)
-                if cornerStones == 0 {
-                    addBonus(pt(3, 3), 5.6, board: board, color: color, into: &bonuses)
-                    addBonus(pt(2, 3), 5.0, board: board, color: color, into: &bonuses)
-                    continue
+            // 1. Empty corner: check both sym orientations once
+            if cornerStones == 0 {
+                @inline(__always)
+                func rawPt(_ dx: Int, _ dy: Int) -> BoardPoint {
+                    BoardPoint(x: flipX ? (size - 1 - dx) : dx, y: flipY ? (size - 1 - dy) : dy)
+                }
+                addBonus(rawPt(3, 3), 5.6, board: board, color: color, into: &bonuses)
+                addBonus(rawPt(2, 3), 5.0, board: board, color: color, into: &bonuses)
+                addBonus(rawPt(3, 2), 5.0, board: board, color: color, into: &bonuses)
+                continue
+            }
+
+            for transposed in [false, true] {
+                @inline(__always)
+                func pt(_ a: Int, _ b: Int) -> BoardPoint {
+                    let dx = transposed ? b : a
+                    let dy = transposed ? a : b
+                    return BoardPoint(x: flipX ? (size - 1 - dx) : dx, y: flipY ? (size - 1 - dy) : dy)
                 }
 
                 // 2. Single stone at Star Point (3,3)

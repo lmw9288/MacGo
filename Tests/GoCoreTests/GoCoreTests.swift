@@ -301,12 +301,246 @@ final class GoCoreTests: XCTestCase {
     }
 
     func testAllTsumegoPuzzlesHaveValidSetupAndLegalSolutions() throws {
-        XCTAssertFalse(TsumegoLibrary.all.isEmpty)
+        XCTAssertGreaterThanOrEqual(TsumegoLibrary.all.count, 40)
         for puzzle in TsumegoLibrary.all {
             var game = puzzle.initialGame()
-            for pt in puzzle.solutionMoves {
-                try game.play(move: .play(pt))
+            for (idx, pt) in puzzle.fullDemoMoves.enumerated() {
+                do {
+                    try game.play(move: .play(pt))
+                } catch {
+                    XCTFail("Solution move failed for \(puzzle.id) step \(idx) at \(pt): \(error)")
+                    break
+                }
+            }
+            XCTAssertFalse(puzzle.whySolutionWorks.isEmpty, "Missing whySolutionWorks for \(puzzle.id)")
+            XCTAssertFalse(puzzle.whyOthersFail.isEmpty, "Missing whyOthersFail for \(puzzle.id)")
+            XCTAssertEqual(puzzle.stepExplanations.count, puzzle.fullDemoMoves.count, "Step explanation count mismatch for \(puzzle.id)")
+            XCTAssertFalse(puzzle.wrongBranches.isEmpty, "Missing wrongBranches for \(puzzle.id)")
+
+            for (bIdx, branch) in puzzle.wrongBranches.enumerated() {
+                var branchGame = puzzle.initialGame()
+                do {
+                    try branchGame.play(move: .play(branch.wrongMove))
+                } catch {
+                    XCTFail("Wrong branch move failed for \(puzzle.id) branch \(bIdx) at \(branch.wrongMove): \(error)")
+                    continue
+                }
+                for (rIdx, refPt) in branch.refutationMoves.enumerated() {
+                    do {
+                        try branchGame.play(move: .play(refPt))
+                    } catch {
+                        XCTFail("Refutation move failed for \(puzzle.id) branch \(bIdx) ref \(rIdx) at \(refPt): \(error)")
+                        break
+                    }
+                }
+                XCTAssertFalse(branch.explanation.isEmpty)
             }
         }
+    }
+
+    func testOpeningBookDetectsKobayashiAndTwoStarFuseki() throws {
+        var kobayashi = GoBoard(size: 19)
+        try kobayashi.play(at: BoardPoint(x: 15, y: 3), color: .black)
+        try kobayashi.play(at: BoardPoint(x: 15, y: 16), color: .black)
+        try kobayashi.play(at: BoardPoint(x: 9, y: 15), color: .black)
+        let info = OpeningBook.identifyCurrentJoseki(board: kobayashi, lastMove: BoardPoint(x: 9, y: 15), moveCount: 5)
+        XCTAssertEqual(info?.title, "小林流布局")
+
+        var twoStars = GoBoard(size: 19)
+        try twoStars.play(at: BoardPoint(x: 3, y: 3), color: .black)
+        try twoStars.play(at: BoardPoint(x: 15, y: 3), color: .black)
+        let twoInfo = OpeningBook.identifyCurrentJoseki(board: twoStars, lastMove: BoardPoint(x: 15, y: 3), moveCount: 3)
+        XCTAssertEqual(twoInfo?.title, "二连星布局")
+    }
+
+    func testSGFMoveCommentsRoundTrip() throws {
+        let sgf = "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]RE[B+2.5]C[开局说明];B[ee]C[天元好棋];W[gg]C[守角应对])"
+        let parsed = try SGFParser.parseWithMetadata(sgf)
+        XCTAssertEqual(parsed.rootComment, "开局说明")
+        XCTAssertEqual(parsed.resultText, "B+2.5")
+        XCTAssertEqual(parsed.game.history.count, 2)
+        XCTAssertEqual(parsed.game.history[0].comment, "天元好棋")
+        XCTAssertEqual(parsed.game.history[1].comment, "守角应对")
+
+        let exported = SGFParser.export(game: parsed.game)
+        let reparsed = try SGFParser.parseWithMetadata(exported)
+        XCTAssertEqual(reparsed.rootComment, "开局说明")
+        XCTAssertEqual(reparsed.game.history[0].comment, "天元好棋")
+        XCTAssertEqual(reparsed.game.history[1].comment, "守角应对")
+    }
+
+    func testBoardPlayFastMatchesPlayCaptureAndKoRules() throws {
+        var fast = GoBoard(size: 9)
+        var checked = GoBoard(size: 9)
+
+        let moves: [(BoardPoint, StoneColor)] = [
+            (BoardPoint(x: 1, y: 0), .black),
+            (BoardPoint(x: 2, y: 0), .white),
+            (BoardPoint(x: 0, y: 1), .black),
+            (BoardPoint(x: 1, y: 1), .white),
+            (BoardPoint(x: 0, y: 0), .black)
+        ]
+
+        for (pt, color) in moves {
+            let capChecked = try? checked.play(at: pt, color: color)
+            let capFast = fast.playFast(at: fast.index(for: pt), color: color)
+            XCTAssertEqual(capFast, capChecked)
+        }
+        XCTAssertEqual(fast.grid, checked.grid)
+        XCTAssertEqual(fast.koPoint, checked.koPoint)
+    }
+
+    func testSGFSetupBoardAndContinuationRoundTrip() throws {
+        var setup = GoBoard(size: 9)
+        setup.placeSetupStone(at: BoardPoint(x: 2, y: 2), color: .black)
+        setup.placeSetupStone(at: BoardPoint(x: 6, y: 6), color: .white)
+
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        game.loadSetupBoard(setup, nextTurn: .white)
+        try game.play(move: .play(BoardPoint(x: 4, y: 4)))
+
+        let sgf = SGFParser.export(game: game)
+        XCTAssertTrue(sgf.contains("AB[cc]"))
+        XCTAssertTrue(sgf.contains("AW[gg]"))
+        XCTAssertTrue(sgf.contains("PL[W]"))
+
+        let parsed = try SGFParser.parse(sgf)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 2, y: 2)], .black)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 6, y: 6)], .white)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 4, y: 4)], .white)
+        XCTAssertEqual(parsed.currentTurn, .black)
+    }
+
+    func testLANCodecFramingAndPacketRoundTrip() throws {
+        let p1 = LANPacket.gameStart(boardSize: 19, komi: 7.5, hostColor: 1, hostName: "MacBook")
+        let p2 = LANPacket.play(x: 3, y: 15, color: 1)
+        let p3 = LANPacket.autoMarkDead(points: [BoardPoint(x: 2, y: 2), BoardPoint(x: 5, y: 6)])
+
+        var stream = Data()
+        stream.append(try LANCodec.encodeLine(p1))
+        let encodedP2 = try LANCodec.encodeLine(p2)
+        // Simulate partial frame delivery
+        stream.append(encodedP2.prefix(encodedP2.count / 2))
+        let firstBatch = LANCodec.decodeLines(from: &stream)
+        XCTAssertEqual(firstBatch, [p1])
+        XCTAssertFalse(stream.isEmpty)
+
+        stream.append(encodedP2.dropFirst(encodedP2.count / 2))
+        stream.append(try LANCodec.encodeLine(p3))
+        let secondBatch = LANCodec.decodeLines(from: &stream)
+        XCTAssertEqual(secondBatch, [p2, p3])
+        XCTAssertTrue(stream.isEmpty)
+    }
+
+    func testResignBySpecificColorAttributesCorrectLoserAndWinner() throws {
+        var game = GoGame(boardSize: .medium)
+        try game.play(move: .play(BoardPoint(x: 3, y: 3))) // Black move 1; now White's turn
+        XCTAssertEqual(game.currentTurn, .white)
+
+        // Even though it is currently White's turn, Black resigns:
+        try game.resign(by: .black)
+        if case .finished(let winner, let reason) = game.status {
+            XCTAssertEqual(winner, .white)
+            XCTAssertEqual(reason, "黑方认输，白方中盘胜")
+        } else {
+            XCTFail("Expected game to be finished after resign")
+        }
+        XCTAssertEqual(game.history.last?.color, .black)
+    }
+
+    func testSingleLibertyOfAtariGroupMatchesGroupStats() throws {
+        var board = GoBoard(size: 9)
+        try board.play(at: BoardPoint(x: 0, y: 0), color: .white)
+        try board.play(at: BoardPoint(x: 1, y: 0), color: .black)
+        let expectedIdx = board.index(for: BoardPoint(x: 0, y: 1))
+        XCTAssertEqual(board.singleLibertyOfAtariGroup(at: board.index(for: BoardPoint(x: 0, y: 0))), expectedIdx)
+        XCTAssertNil(board.singleLibertyOfAtariGroup(at: board.index(for: BoardPoint(x: 1, y: 0))))
+    }
+
+    func testTsumegoReadableCoordinatesConvertAllZeroBasedPairs() {
+        XCTAssertEqual(TsumegoPuzzle.formatReadableCoordinates("点在 (0,2) 或 B7(1,2)"), "点在 A7 或 B7")
+        for puzzle in TsumegoLibrary.all {
+            XCTAssertFalse(puzzle.readableWhySolutionWorks.contains("(0,"))
+            XCTAssertFalse(puzzle.readableWhyOthersFail.contains("(0,"))
+        }
+    }
+
+    func testNigiriOutcomeMatchesOddEvenParity() {
+        let oddMatch = NigiriOutcome(whiteStoneCount: 11, guessedOdd: true)
+        XCTAssertTrue(oddMatch.challengerGetsBlack)
+        XCTAssertTrue(oddMatch.summaryText.contains("单数"))
+
+        let evenMiss = NigiriOutcome(whiteStoneCount: 10, guessedOdd: true)
+        XCTAssertFalse(evenMiss.challengerGetsBlack)
+        XCTAssertTrue(evenMiss.summaryText.contains("双数"))
+
+        let randomDraw = NigiriOutcome.draw(guessOdd: false)
+        XCTAssertEqual(randomDraw.challengerGetsBlack, randomDraw.whiteStoneCount % 2 == 0)
+    }
+
+    func testOpeningBookDetectsMisalignedAndFacingKomokuFuseki() throws {
+        var board = GoBoard(size: 19)
+        try board.play(at: BoardPoint(x: 16, y: 3), color: .black)
+        try board.play(at: BoardPoint(x: 16, y: 15), color: .black)
+        let info = OpeningBook.identifyCurrentJoseki(board: board, lastMove: BoardPoint(x: 16, y: 15), moveCount: 3)
+        XCTAssertEqual(info?.title, "错小目布局")
+
+        var facingBoard = GoBoard(size: 19)
+        try facingBoard.play(at: BoardPoint(x: 15, y: 2), color: .black)
+        try facingBoard.play(at: BoardPoint(x: 15, y: 16), color: .black)
+        let facingInfo = OpeningBook.identifyCurrentJoseki(board: facingBoard, lastMove: BoardPoint(x: 15, y: 16), moveCount: 3)
+        XCTAssertEqual(facingInfo?.title, "向小目布局")
+    }
+
+    func testHandicapGameSGFRoundTripPreservesStonesAndTurn() throws {
+        var game = GoGame(boardSize: .standard, komi: 7.5, handicap: 4)
+        try game.play(move: .play(BoardPoint(x: 16, y: 15))) // White's first move
+        let sgf = SGFParser.export(game: game)
+        XCTAssertTrue(sgf.contains("HA[4]"))
+        XCTAssertTrue(sgf.contains("AB["))
+
+        let parsed = try SGFParser.parse(sgf)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 3, y: 3)], .black)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 15, y: 15)], .black)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 16, y: 15)], .white)
+        XCTAssertEqual(parsed.currentTurn, .black)
+    }
+
+    func testSGFImportSupportsHandicapTagWithoutExplicitAB() throws {
+        let externalSGF = "(;GM[1]FF[4]SZ[19]HA[3]KM[0.5];W[qd];B[dd])"
+        let parsed = try SGFParser.parse(externalSGF)
+        XCTAssertEqual(parsed.handicap, 3)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 15, y: 3)], .black)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 3, y: 15)], .black)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 16, y: 3)], .white)
+        XCTAssertEqual(parsed.board[BoardPoint(x: 3, y: 3)], .black)
+        XCTAssertEqual(parsed.currentTurn, .white)
+    }
+
+    func testQuickLibertyHeuristicSkipsSelfAtariUnlessCapturing() throws {
+        var board = GoBoard(size: 9)
+        // Corner (0,0) surrounded by White at (1,0) and (0,1) with open liberties for White
+        try board.play(at: BoardPoint(x: 1, y: 0), color: .white)
+        try board.play(at: BoardPoint(x: 0, y: 1), color: .white)
+        let cornerIdx = board.index(for: BoardPoint(x: 0, y: 0))
+        XCTAssertFalse(board.hasQuickLibertyOrFriendlySupport(at: cornerIdx, color: .black))
+
+        // Once White at (1,0) and (0,1) have no outside liberties (capture allowed) or (1,1) is Black support:
+        let openIdx = board.index(for: BoardPoint(x: 4, y: 4))
+        XCTAssertTrue(board.hasQuickLibertyOrFriendlySupport(at: openIdx, color: .black))
+        XCTAssertGreaterThanOrEqual(ClassicGamesLibrary.all.count, 46)
+    }
+
+    func testSGFMetadataExtractsEventDateAndRanks() throws {
+        let sgf = "(;GM[1]FF[4]SZ[19]KM[6.5]EV[LG杯世界棋王战]DT[2025-05-01]PB[申真谞]BR[9段]PW[柯洁]WR[9d]RE[B+R];B[qd];W[dd])"
+        let parsed = try SGFParser.parseWithMetadata(sgf)
+        XCTAssertEqual(parsed.eventName, "LG杯世界棋王战")
+        XCTAssertEqual(parsed.dateText, "2025-05-01")
+        XCTAssertEqual(parsed.blackRank, "9段")
+        XCTAssertEqual(parsed.whiteRank, "9d")
+        XCTAssertEqual(parsed.formattedBlackName, "申真谞 (9段)")
+        XCTAssertEqual(parsed.formattedWhiteName, "柯洁 (9d)")
+        XCTAssertEqual(parsed.resultText, "B+R")
+        XCTAssertEqual(parsed.game.history.count, 2)
     }
 }

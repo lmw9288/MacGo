@@ -36,6 +36,9 @@ public struct GoGame: Sendable {
     public private(set) var history: [MoveRecord] = []
     public private(set) var deadStones: Set<BoardPoint> = []
     public private(set) var moveNumberGrid: [Int?]
+    public private(set) var initialSetupBoard: GoBoard?
+    public private(set) var initialTurn: StoneColor = .black
+    public var rootComment: String?
 
     private var snapshots: [GoGameSnapshot] = []
 
@@ -49,6 +52,8 @@ public struct GoGame: Sendable {
             for pt in Self.handicapPoints(for: boardSize, count: clampedHandicap) {
                 initialBoard.placeHandicapStone(at: pt)
             }
+            self.initialSetupBoard = initialBoard
+            self.initialTurn = .white
             self.currentTurn = .white
         }
         self.board = initialBoard
@@ -150,6 +155,26 @@ public struct GoGame: Sendable {
         }
     }
 
+    public mutating func resign(by color: StoneColor? = nil) throws {
+        guard case .playing = status else {
+            throw GoRuleError.gameAlreadyEnded
+        }
+        let resigningColor = color ?? currentTurn
+        let snapshot = GoGameSnapshot(
+            board: board,
+            currentTurn: currentTurn,
+            consecutivePasses: consecutivePasses,
+            lastMove: history.last?.move,
+            lastMovePoint: lastMovePoint,
+            moveNumberGrid: moveNumberGrid
+        )
+        snapshots.append(snapshot)
+        let moveNum = history.count + 1
+        history.append(MoveRecord(id: moveNum, color: resigningColor, move: .resign, capturedCount: 0))
+        let winner = resigningColor.opposite
+        status = .finished(winner: winner, reason: "\(resigningColor.displayName)认输，\(winner.displayName)中盘胜")
+    }
+
     @discardableResult
     public mutating func undo(steps: Int = 1) -> Bool {
         guard steps > 0, !snapshots.isEmpty else { return false }
@@ -194,6 +219,11 @@ public struct GoGame: Sendable {
         status = .finished(winner: summary.winner, reason: summary.formattedResult)
     }
 
+    public mutating func enterScoring() {
+        deadStones.removeAll()
+        status = .scoring
+    }
+
     public mutating func resumeFromScoring() {
         guard case .scoring = status else { return }
         deadStones.removeAll()
@@ -216,14 +246,32 @@ public struct GoGame: Sendable {
         deadStones = detected
     }
 
+    public mutating func setDeadStones(_ stones: Set<BoardPoint>) {
+        guard case .scoring = status else { return }
+        deadStones = stones
+    }
+
     public mutating func loadSetupBoard(_ setupBoard: GoBoard, nextTurn: StoneColor) {
         self.board = setupBoard
+        self.initialSetupBoard = setupBoard
+        self.initialTurn = nextTurn
         self.currentTurn = nextTurn
         self.consecutivePasses = 0
         self.status = .playing
         self.history.removeAll()
         self.deadStones.removeAll()
         self.snapshots.removeAll()
+        self.rootComment = nil
         self.moveNumberGrid = Array(repeating: nil, count: boardSize.rawValue * boardSize.rawValue)
+    }
+
+    public mutating func setComment(_ comment: String?, atMoveIndex moveIndex: Int) {
+        let trimmed = comment?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = (trimmed?.isEmpty == false) ? trimmed : nil
+        if moveIndex == 0 {
+            rootComment = normalized
+        } else if moveIndex > 0, moveIndex <= history.count {
+            history[moveIndex - 1].comment = normalized
+        }
     }
 }

@@ -13,6 +13,40 @@ public enum StoneColor: Int, Codable, Sendable, CaseIterable {
     }
 }
 
+public enum ColorSelectionOption: String, CaseIterable, Identifiable, Sendable {
+    case black = "执黑（先手）"
+    case white = "执白（后手）"
+    case nigiri = "猜先（定先）"
+
+    public var id: String { rawValue }
+}
+
+public struct NigiriOutcome: Equatable, Sendable {
+    public let whiteStoneCount: Int
+    public let guessedOdd: Bool
+    public let challengerGetsBlack: Bool
+
+    public init(whiteStoneCount: Int, guessedOdd: Bool) {
+        self.whiteStoneCount = whiteStoneCount
+        self.guessedOdd = guessedOdd
+        self.challengerGetsBlack = guessedOdd == (whiteStoneCount % 2 == 1)
+    }
+
+    public var summaryText: String {
+        let isOdd = whiteStoneCount % 2 == 1
+        let parityLabel = isOdd ? "单数" : "双数"
+        let guessLabel = guessedOdd ? "猜单（1 黑子）" : "猜双（2 黑子）"
+        let resultLabel = challengerGetsBlack ? "猜中，执黑先手" : "未中，执白后手"
+        return "猜先：白子共 \(whiteStoneCount) 颗（\(parityLabel)），\(guessLabel) → \(resultLabel)"
+    }
+
+    public static func draw(guessOdd: Bool? = nil) -> NigiriOutcome {
+        let whiteCount = Int.random(in: 5...18)
+        let chosenOdd = guessOdd ?? Bool.random()
+        return NigiriOutcome(whiteStoneCount: whiteCount, guessedOdd: chosenOdd)
+    }
+}
+
 public enum BoardSize: Int, Codable, Sendable, CaseIterable, Identifiable {
     case small = 9
     case medium = 13
@@ -121,12 +155,14 @@ public struct MoveRecord: Equatable, Codable, Sendable, Identifiable {
     public let color: StoneColor
     public let move: Move
     public let capturedCount: Int
+    public var comment: String?
 
-    public init(id: Int, color: StoneColor, move: Move, capturedCount: Int) {
+    public init(id: Int, color: StoneColor, move: Move, capturedCount: Int, comment: String? = nil) {
         self.id = id
         self.color = color
         self.move = move
         self.capturedCount = capturedCount
+        self.comment = comment
     }
 }
 

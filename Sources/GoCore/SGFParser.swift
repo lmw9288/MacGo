@@ -18,6 +18,48 @@ public struct ParsedSGF: Sendable {
     public let game: GoGame
     public let blackName: String?
     public let whiteName: String?
+    public let rootComment: String?
+    public let resultText: String?
+    public let eventName: String?
+    public let dateText: String?
+    public let blackRank: String?
+    public let whiteRank: String?
+
+    public init(
+        game: GoGame,
+        blackName: String?,
+        whiteName: String?,
+        rootComment: String?,
+        resultText: String?,
+        eventName: String? = nil,
+        dateText: String? = nil,
+        blackRank: String? = nil,
+        whiteRank: String? = nil
+    ) {
+        self.game = game
+        self.blackName = blackName
+        self.whiteName = whiteName
+        self.rootComment = rootComment
+        self.resultText = resultText
+        self.eventName = eventName
+        self.dateText = dateText
+        self.blackRank = blackRank
+        self.whiteRank = whiteRank
+    }
+
+    public var formattedBlackName: String? {
+        Self.formatPlayer(name: blackName, rank: blackRank)
+    }
+
+    public var formattedWhiteName: String? {
+        Self.formatPlayer(name: whiteName, rank: whiteRank)
+    }
+
+    private static func formatPlayer(name: String?, rank: String?) -> String? {
+        guard let name, !name.isEmpty else { return nil }
+        guard let rank, !rank.isEmpty, !name.contains(rank) else { return name }
+        return "\(name) (\(rank))"
+    }
 }
 
 public enum SGFParser {
@@ -30,8 +72,34 @@ public enum SGFParser {
             "PW[\(escape(whiteName))]"
         ]
 
+        if game.handicap > 0 {
+            parts.append("HA[\(game.handicap)]")
+        }
+
         if case .finished(_, let reason) = game.status {
             parts.append("RE[\(escape(reason))]")
+        }
+
+        if let rootComment = game.rootComment, !rootComment.isEmpty {
+            parts.append("C[\(escape(rootComment))]")
+        }
+
+        if let setup = game.initialSetupBoard {
+            var ab: [String] = []
+            var aw: [String] = []
+            for y in 0..<setup.size {
+                for x in 0..<setup.size {
+                    let pt = BoardPoint(x: x, y: y)
+                    switch setup[pt] {
+                    case .black: ab.append("[\(pt.toSGF())]")
+                    case .white: aw.append("[\(pt.toSGF())]")
+                    case nil: break
+                    }
+                }
+            }
+            if !ab.isEmpty { parts.append("AB" + ab.joined()) }
+            if !aw.isEmpty { parts.append("AW" + aw.joined()) }
+            parts.append("PL[\(game.initialTurn == .black ? "B" : "W")]")
         }
 
         for record in game.history {
@@ -43,6 +111,9 @@ public enum SGFParser {
                 parts.append(";\(colorTag)[]")
             case .resign:
                 break
+            }
+            if let comment = record.comment, !comment.isEmpty {
+                parts.append("C[\(escape(comment))]")
             }
         }
 
@@ -67,9 +138,20 @@ public enum SGFParser {
 
         var boardSize: BoardSize = .standard
         var komi: Double = 7.5
+        var handicap: Int = 0
         var blackName: String?
         var whiteName: String?
-        var moves: [(StoneColor, Move)] = []
+        var rootComment: String?
+        var resultText: String?
+        var eventName: String?
+        var dateText: String?
+        var blackRank: String?
+        var whiteRank: String?
+        var setupBlack: [BoardPoint] = []
+        var setupWhite: [BoardPoint] = []
+        var initialTurn: StoneColor = .black
+        var explicitInitialTurn = false
+        var moves: [(StoneColor, Move, String?)] = []
 
         for (key, value) in tokens {
             switch key {
@@ -84,36 +166,89 @@ public enum SGFParser {
                 if let k = Double(value) {
                     komi = k
                 }
+            case "HA":
+                if let h = Int(value), h >= 2, h <= 9 {
+                    handicap = h
+                }
             case "PB":
                 if !value.isEmpty { blackName = value }
             case "PW":
                 if !value.isEmpty { whiteName = value }
+            case "BR":
+                if !value.isEmpty { blackRank = value }
+            case "WR":
+                if !value.isEmpty { whiteRank = value }
+            case "EV":
+                if !value.isEmpty { eventName = value }
+            case "DT":
+                if !value.isEmpty { dateText = value }
+            case "RE":
+                if !value.isEmpty { resultText = value }
+            case "C":
+                let trimmedComment = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmedComment.isEmpty {
+                    if moves.isEmpty {
+                        rootComment = rootComment.map { "\($0)\n\(trimmedComment)" } ?? trimmedComment
+                    } else {
+                        let lastIdx = moves.count - 1
+                        let existing = moves[lastIdx].2
+                        moves[lastIdx].2 = existing.map { "\($0)\n\(trimmedComment)" } ?? trimmedComment
+                    }
+                }
+            case "AB":
+                if let pt = BoardPoint.fromSGF(value) { setupBlack.append(pt) }
+            case "AW":
+                if let pt = BoardPoint.fromSGF(value) { setupWhite.append(pt) }
+            case "PL":
+                initialTurn = (value.uppercased() == "W") ? .white : .black
+                explicitInitialTurn = true
             case "B":
                 if value.isEmpty || value == "tt" {
-                    moves.append((.black, .pass))
+                    moves.append((.black, .pass, nil))
                 } else if let pt = BoardPoint.fromSGF(value) {
-                    moves.append((.black, .play(pt)))
+                    moves.append((.black, .play(pt), nil))
                 }
             case "W":
                 if value.isEmpty || value == "tt" {
-                    moves.append((.white, .pass))
+                    moves.append((.white, .pass, nil))
                 } else if let pt = BoardPoint.fromSGF(value) {
-                    moves.append((.white, .play(pt)))
+                    moves.append((.white, .play(pt), nil))
                 }
             default:
                 break
             }
         }
 
-        var game = GoGame(boardSize: boardSize, komi: komi)
-        for (_, move) in moves {
+        var game = GoGame(boardSize: boardSize, komi: komi, handicap: handicap)
+        if !setupBlack.isEmpty || !setupWhite.isEmpty {
+            var setupBoard = GoBoard(size: boardSize.rawValue)
+            for pt in setupBlack { setupBoard.placeSetupStone(at: pt, color: .black) }
+            for pt in setupWhite { setupBoard.placeSetupStone(at: pt, color: .white) }
+            let resolvedTurn = explicitInitialTurn ? initialTurn : (handicap >= 2 ? .white : (moves.first?.0 ?? .black))
+            game.loadSetupBoard(setupBoard, nextTurn: resolvedTurn)
+        }
+        game.setComment(rootComment, atMoveIndex: 0)
+        for (_, move, comment) in moves {
             do {
                 try game.play(move: move)
+                if let comment {
+                    game.setComment(comment, atMoveIndex: game.history.count)
+                }
             } catch {
                 throw SGFError.illegalMoveInFile("\(move)")
             }
         }
-        return ParsedSGF(game: game, blackName: blackName, whiteName: whiteName)
+        return ParsedSGF(
+            game: game,
+            blackName: blackName,
+            whiteName: whiteName,
+            rootComment: rootComment,
+            resultText: resultText,
+            eventName: eventName,
+            dateText: dateText,
+            blackRank: blackRank,
+            whiteRank: whiteRank
+        )
     }
 
     private static func escape(_ value: String) -> String {

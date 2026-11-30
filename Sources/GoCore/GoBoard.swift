@@ -44,6 +44,16 @@ public struct GoBoard: Equatable, Sendable {
         return result
     }
 
+    @inline(__always)
+    public func forEachNeighbor(of index: Int, _ body: (Int) -> Void) {
+        let x = index % size
+        let y = index / size
+        if x > 0 { body(index - 1) }
+        if x + 1 < size { body(index + 1) }
+        if y > 0 { body(index - size) }
+        if y + 1 < size { body(index + size) }
+    }
+
     public func groupAndLiberties(at startIndex: Int) -> (stones: [Int], liberties: Set<Int>) {
         guard let color = grid[startIndex] else { return ([], []) }
         let total = size * size
@@ -97,10 +107,212 @@ public struct GoBoard: Equatable, Sendable {
         return (stones, liberties)
     }
 
-    /// Fast boolean liberty check without allocating a Set.
+    /// Fast early-exit stone count and capped liberty count using stack buffers (no heap Array or modulo).
+    public func groupSizeAndLibertiesCapped(at startIndex: Int, cap: Int = 4) -> (stones: Int, liberties: Int) {
+        guard let color = grid[startIndex] else { return (0, 0) }
+        let total = size * size
+        precondition(total <= Int(UInt16.max), "Board too large for 16-bit stack indices")
+
+        // bit 0 (0x01) = visited friendly stone; bit 1 (0x02) = counted empty liberty
+        return withUnsafeTemporaryAllocation(of: UInt8.self, capacity: total) { flags in
+            flags.initialize(repeating: 0)
+            return withUnsafeTemporaryAllocation(of: UInt16.self, capacity: total) { stack in
+                return grid.withUnsafeBufferPointer { gridPtr in
+                    guard let flagsPtr = flags.baseAddress,
+                          let stackPtr = stack.baseAddress,
+                          let boardPtr = gridPtr.baseAddress else { return (0, 0) }
+
+                    var stoneCount = 0
+                    var libCount = 0
+                    var sp = 1
+                    flagsPtr[startIndex] = 1
+                    stackPtr[0] = UInt16(startIndex)
+
+                    @inline(__always)
+                    func checkNeighbor(_ nb: Int) -> Bool {
+                        if let g = boardPtr[nb] {
+                            if g == color && (flagsPtr[nb] & 1) == 0 {
+                                flagsPtr[nb] |= 1
+                                stackPtr[sp] = UInt16(nb)
+                                sp += 1
+                            }
+                        } else if (flagsPtr[nb] & 2) == 0 {
+                            flagsPtr[nb] |= 2
+                            libCount += 1
+                            if libCount >= cap { return true }
+                        }
+                        return false
+                    }
+
+                    while sp > 0 {
+                        sp -= 1
+                        let current = Int(stackPtr[sp])
+                        stoneCount += 1
+                        let y = current / size
+                        let x = current - y * size
+                        if x > 0, checkNeighbor(current - 1) { return (stoneCount, libCount) }
+                        if x + 1 < size, checkNeighbor(current + 1) { return (stoneCount, libCount) }
+                        if y > 0, checkNeighbor(current - size) { return (stoneCount, libCount) }
+                        if y + 1 < size, checkNeighbor(current + size) { return (stoneCount, libCount) }
+                    }
+                    return (stoneCount, libCount)
+                }
+            }
+        }
+    }
+
+    /// Returns the sole remaining liberty index if the group at `startIndex` has exactly 1 liberty (atari), or `nil` otherwise.
+    public func singleLibertyOfAtariGroup(at startIndex: Int) -> Int? {
+        guard let color = grid[startIndex] else { return nil }
+        let total = size * size
+        precondition(total <= Int(UInt16.max), "Board too large for 16-bit stack indices")
+
+        return withUnsafeTemporaryAllocation(of: UInt8.self, capacity: total) { visited in
+            visited.initialize(repeating: 0)
+            return withUnsafeTemporaryAllocation(of: UInt16.self, capacity: total) { stack in
+                return grid.withUnsafeBufferPointer { gridPtr in
+                    guard let visitedPtr = visited.baseAddress,
+                          let stackPtr = stack.baseAddress,
+                          let boardPtr = gridPtr.baseAddress else { return nil }
+
+                    var sp = 1
+                    visitedPtr[startIndex] = 1
+                    stackPtr[0] = UInt16(startIndex)
+                    var singleLib = -1
+
+                    @inline(__always)
+                    func checkNeighbor(_ nb: Int) -> Bool {
+                        if let g = boardPtr[nb] {
+                            if g == color && visitedPtr[nb] == 0 {
+                                visitedPtr[nb] = 1
+                                stackPtr[sp] = UInt16(nb)
+                                sp += 1
+                            }
+                            return true
+                        }
+                        if singleLib == -1 {
+                            singleLib = nb
+                            return true
+                        }
+                        return singleLib == nb
+                    }
+
+                    while sp > 0 {
+                        sp -= 1
+                        let current = Int(stackPtr[sp])
+                        let y = current / size
+                        let x = current - y * size
+                        if x > 0, !checkNeighbor(current - 1) { return nil }
+                        if x + 1 < size, !checkNeighbor(current + 1) { return nil }
+                        if y > 0, !checkNeighbor(current - size) { return nil }
+                        if y + 1 < size, !checkNeighbor(current + size) { return nil }
+                    }
+                    return singleLib >= 0 ? singleLib : nil
+                }
+            }
+        }
+    }
+
+    /// Computes per-intersection `(stoneCount, cappedLibertyCount)` across the entire board in one linear pass.
+    public func computeGroupStats(libertyCap: Int = 4) -> (counts: [Int], liberties: [Int]) {
+        let total = size * size
+        var counts = Array(repeating: 0, count: total)
+        var libs = Array(repeating: 0, count: total)
+        var visited = Array(repeating: false, count: total)
+        var libStamp = Array(repeating: 0, count: total)
+        var stamp = 0
+        var stack: [Int] = []
+        stack.reserveCapacity(16)
+        var group: [Int] = []
+        group.reserveCapacity(16)
+
+        for i in 0..<total where !visited[i] {
+            guard let color = grid[i] else { continue }
+            stamp += 1
+            var libCount = 0
+            stack.removeAll(keepingCapacity: true)
+            group.removeAll(keepingCapacity: true)
+            visited[i] = true
+            stack.append(i)
+
+            while let curr = stack.popLast() {
+                group.append(curr)
+                let cy = curr / size
+                let cx = curr - cy * size
+                if cx > 0 {
+                    let nb = curr - 1
+                    if let g = grid[nb] {
+                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cx + 1 < size {
+                    let nb = curr + 1
+                    if let g = grid[nb] {
+                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cy > 0 {
+                    let nb = curr - size
+                    if let g = grid[nb] {
+                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cy + 1 < size {
+                    let nb = curr + size
+                    if let g = grid[nb] {
+                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+            }
+            let cappedLibs = min(libCount, libertyCap)
+            let stoneCount = group.count
+            for s in group {
+                counts[s] = stoneCount
+                libs[s] = cappedLibs
+            }
+        }
+        return (counts, libs)
+    }
+
+    /// Fast boolean liberty check without allocating a Set; O(1) fast path for immediate liberties or isolated stones.
     @inline(__always)
     public func hasAnyLiberty(at startIndex: Int) -> Bool {
         guard let color = grid[startIndex] else { return false }
+        let sx = startIndex % size
+        let sy = startIndex / size
+
+        var hasSameColorNeighbor = false
+        if sx > 0 {
+            let g = grid[startIndex - 1]
+            if g == nil { return true }
+            if g == color { hasSameColorNeighbor = true }
+        }
+        if sx + 1 < size {
+            let g = grid[startIndex + 1]
+            if g == nil { return true }
+            if g == color { hasSameColorNeighbor = true }
+        }
+        if sy > 0 {
+            let g = grid[startIndex - size]
+            if g == nil { return true }
+            if g == color { hasSameColorNeighbor = true }
+        }
+        if sy + 1 < size {
+            let g = grid[startIndex + size]
+            if g == nil { return true }
+            if g == color { hasSameColorNeighbor = true }
+        }
+        // Single stone with no immediate liberties and no friendly neighbors
+        if !hasSameColorNeighbor { return false }
+
         let total = size * size
         var visited = Array(repeating: false, count: total)
         var stack: [Int] = [startIndex]
@@ -134,6 +346,38 @@ public struct GoBoard: Equatable, Sendable {
         return false
     }
 
+    /// Collects connected stone indices without computing or allocating liberty sets.
+    private func collectGroupStones(at startIndex: Int, into result: inout [Int]) {
+        guard let color = grid[startIndex] else { return }
+        let total = size * size
+        var visited = Array(repeating: false, count: total)
+        var stack: [Int] = [startIndex]
+        stack.reserveCapacity(16)
+        visited[startIndex] = true
+
+        while let current = stack.popLast() {
+            result.append(current)
+            let x = current % size
+            let y = current / size
+            if x > 0 {
+                let nb = current - 1
+                if grid[nb] == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+            }
+            if x + 1 < size {
+                let nb = current + 1
+                if grid[nb] == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+            }
+            if y > 0 {
+                let nb = current - size
+                if grid[nb] == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+            }
+            if y + 1 < size {
+                let nb = current + size
+                if grid[nb] == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
+            }
+        }
+    }
+
     public func libertyCount(at point: BoardPoint) -> Int {
         guard isValid(point) else { return 0 }
         return groupAndLiberties(at: index(for: point)).liberties.count
@@ -165,10 +409,10 @@ public struct GoBoard: Equatable, Sendable {
 
         let opp = color.opposite
         var capturedAny = false
-        for nb in testBoard.neighbors(of: idx) where testBoard.grid[nb] == opp {
+        testBoard.forEachNeighbor(of: idx) { nb in
+            guard !capturedAny, testBoard.grid[nb] == opp else { return }
             if !testBoard.hasAnyLiberty(at: nb) {
                 capturedAny = true
-                break
             }
         }
 
@@ -182,26 +426,96 @@ public struct GoBoard: Equatable, Sendable {
 
     @discardableResult
     public mutating func play(at point: BoardPoint, color: StoneColor) throws -> Int {
-        if let err = validateMove(at: point, color: color) {
-            throw err
-        }
+        guard isValid(point) else { throw GoRuleError.outOfBounds }
         let idx = index(for: point)
+        guard grid[idx] == nil else { throw GoRuleError.occupied }
+        if koPoint == point { throw GoRuleError.koViolation }
+
+        guard let captured = applyMoveIfNotSuicide(at: idx, color: color) else {
+            throw GoRuleError.suicide
+        }
+        return captured
+    }
+
+    /// Non-throwing fast-path play used inside MCTS candidate filtering and rollouts.
+    @discardableResult
+    public mutating func playFast(at idx: Int, color: StoneColor) -> Int? {
+        let total = size * size
+        guard idx >= 0, idx < total, grid[idx] == nil else { return nil }
+        if let ko = koPoint, (ko.y * size + ko.x) == idx { return nil }
+        return applyMoveIfNotSuicide(at: idx, color: color)
+    }
+
+    private mutating func applyMoveIfNotSuicide(at idx: Int, color: StoneColor) -> Int? {
         grid[idx] = color
-
         let opp = color.opposite
-        var capturedIndices: [Int] = []
-        var checked = Set<Int>()
+        let x = idx % size
+        let y = idx / size
 
-        for nb in neighbors(of: idx) where grid[nb] == opp && !checked.contains(nb) {
-            let (group, libs) = groupAndLiberties(at: nb)
-            for s in group { checked.insert(s) }
-            if libs.isEmpty {
-                capturedIndices.append(contentsOf: group)
+        // Fast path: if no neighbor is an opponent stone and at least one neighbor is empty,
+        // no captures are possible and the stone already has a direct liberty.
+        var hasEmpty = false
+        var hasOpp = false
+        if x > 0 {
+            let g = grid[idx - 1]
+            if g == nil { hasEmpty = true } else if g == opp { hasOpp = true }
+        }
+        if x + 1 < size {
+            let g = grid[idx + 1]
+            if g == nil { hasEmpty = true } else if g == opp { hasOpp = true }
+        }
+        if y > 0 {
+            let g = grid[idx - size]
+            if g == nil { hasEmpty = true } else if g == opp { hasOpp = true }
+        }
+        if y + 1 < size {
+            let g = grid[idx + size]
+            if g == nil { hasEmpty = true } else if g == opp { hasOpp = true }
+        }
+        if !hasOpp && hasEmpty {
+            koPoint = nil
+            return 0
+        }
+
+        var capturedIndices: [Int] = []
+
+        if hasOpp {
+            if x > 0 {
+                let nb = idx - 1
+                if grid[nb] == opp && !hasAnyLiberty(at: nb) {
+                    collectGroupStones(at: nb, into: &capturedIndices)
+                    for cap in capturedIndices { grid[cap] = nil }
+                }
+            }
+            if x + 1 < size {
+                let nb = idx + 1
+                if grid[nb] == opp && !hasAnyLiberty(at: nb) {
+                    let start = capturedIndices.count
+                    collectGroupStones(at: nb, into: &capturedIndices)
+                    for i in start..<capturedIndices.count { grid[capturedIndices[i]] = nil }
+                }
+            }
+            if y > 0 {
+                let nb = idx - size
+                if grid[nb] == opp && !hasAnyLiberty(at: nb) {
+                    let start = capturedIndices.count
+                    collectGroupStones(at: nb, into: &capturedIndices)
+                    for i in start..<capturedIndices.count { grid[capturedIndices[i]] = nil }
+                }
+            }
+            if y + 1 < size {
+                let nb = idx + size
+                if grid[nb] == opp && !hasAnyLiberty(at: nb) {
+                    let start = capturedIndices.count
+                    collectGroupStones(at: nb, into: &capturedIndices)
+                    for i in start..<capturedIndices.count { grid[capturedIndices[i]] = nil }
+                }
             }
         }
 
-        for cap in capturedIndices {
-            grid[cap] = nil
+        if capturedIndices.isEmpty && !hasEmpty && !hasAnyLiberty(at: idx) {
+            grid[idx] = nil
+            return nil
         }
 
         if color == .black {
@@ -211,8 +525,29 @@ public struct GoBoard: Equatable, Sendable {
         }
 
         if capturedIndices.count == 1 {
-            let (selfGroup, selfLibs) = groupAndLiberties(at: idx)
-            if selfGroup.count == 1 && selfLibs.count == 1 {
+            var friendlyOrExtraLiberty = false
+            var emptyCount = 0
+            if x > 0 {
+                let g = grid[idx - 1]
+                if g == color { friendlyOrExtraLiberty = true }
+                else if g == nil { emptyCount += 1 }
+            }
+            if !friendlyOrExtraLiberty && x + 1 < size {
+                let g = grid[idx + 1]
+                if g == color { friendlyOrExtraLiberty = true }
+                else if g == nil { emptyCount += 1 }
+            }
+            if !friendlyOrExtraLiberty && y > 0 {
+                let g = grid[idx - size]
+                if g == color { friendlyOrExtraLiberty = true }
+                else if g == nil { emptyCount += 1 }
+            }
+            if !friendlyOrExtraLiberty && y + 1 < size {
+                let g = grid[idx + size]
+                if g == color { friendlyOrExtraLiberty = true }
+                else if g == nil { emptyCount += 1 }
+            }
+            if !friendlyOrExtraLiberty && emptyCount == 1 {
                 koPoint = self.point(for: capturedIndices[0])
             } else {
                 koPoint = nil
@@ -233,21 +568,71 @@ public struct GoBoard: Equatable, Sendable {
         grid[index(for: point)] = .black
     }
 
-    public mutating func placeSetupStone(at point: BoardPoint, color: StoneColor) {
+    public mutating func placeSetupStone(at point: BoardPoint, color: StoneColor?) {
         guard isValid(point) else { return }
         grid[index(for: point)] = color
     }
 
-    /// Returns all points belonging to groups currently in atari (1 liberty).
+    /// Returns all points belonging to groups currently in atari (1 liberty) without per-group Set allocations.
     public func atariPoints() -> Set<BoardPoint> {
         let total = size * size
         var checked = Array(repeating: false, count: total)
+        var libStamp = Array(repeating: 0, count: total)
+        var stamp = 0
+        var stack: [Int] = []
+        stack.reserveCapacity(16)
+        var group: [Int] = []
+        group.reserveCapacity(16)
         var result = Set<BoardPoint>()
-        for i in 0..<total where grid[i] != nil && !checked[i] {
-            let (stones, libs) = groupAndLiberties(at: i)
-            for s in stones { checked[s] = true }
-            if libs.count == 1 {
-                for s in stones {
+
+        for i in 0..<total where !checked[i] {
+            guard let color = grid[i] else { continue }
+            stamp += 1
+            var libCount = 0
+            stack.removeAll(keepingCapacity: true)
+            group.removeAll(keepingCapacity: true)
+            checked[i] = true
+            stack.append(i)
+
+            while let curr = stack.popLast() {
+                group.append(curr)
+                let cy = curr / size
+                let cx = curr - cy * size
+                if cx > 0 {
+                    let nb = curr - 1
+                    if let g = grid[nb] {
+                        if g == color && !checked[nb] { checked[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cx + 1 < size {
+                    let nb = curr + 1
+                    if let g = grid[nb] {
+                        if g == color && !checked[nb] { checked[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cy > 0 {
+                    let nb = curr - size
+                    if let g = grid[nb] {
+                        if g == color && !checked[nb] { checked[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+                if cy + 1 < size {
+                    let nb = curr + size
+                    if let g = grid[nb] {
+                        if g == color && !checked[nb] { checked[nb] = true; stack.append(nb) }
+                    } else if libStamp[nb] != stamp {
+                        libStamp[nb] = stamp; libCount += 1
+                    }
+                }
+            }
+            if libCount == 1 {
+                for s in group {
                     result.insert(point(for: s))
                 }
             }
@@ -267,25 +652,45 @@ public struct GoBoard: Equatable, Sendable {
         return moves
     }
 
+    @inline(__always)
     public func isTrueEye(at point: BoardPoint, for color: StoneColor) -> Bool {
         guard isValid(point) else { return false }
         let idx = index(for: point)
+        return isTrueEye(atIndex: idx, x: point.x, y: point.y, for: color)
+    }
+
+    @inline(__always)
+    public func isTrueEye(atIndex idx: Int, x: Int, y: Int, for color: StoneColor) -> Bool {
         guard grid[idx] == nil else { return false }
-        for nb in neighbors(of: idx) {
-            if grid[nb] != color { return false }
-        }
+        if x > 0 && grid[idx - 1] != color { return false }
+        if x + 1 < size && grid[idx + 1] != color { return false }
+        if y > 0 && grid[idx - size] != color { return false }
+        if y + 1 < size && grid[idx + size] != color { return false }
+
         var enemyDiag = 0
         var offBoardDiag = 0
-        for dx in [-1, 1] {
-            for dy in [-1, 1] {
-                let diag = BoardPoint(x: point.x + dx, y: point.y + dy)
-                if !isValid(diag) {
-                    offBoardDiag += 1
-                } else if grid[index(for: diag)] == color.opposite {
-                    enemyDiag += 1
-                }
-            }
+        let opp = color.opposite
+        if x > 0 && y > 0 {
+            if grid[idx - size - 1] == opp { enemyDiag += 1 }
+        } else {
+            offBoardDiag += 1
         }
+        if x + 1 < size && y > 0 {
+            if grid[idx - size + 1] == opp { enemyDiag += 1 }
+        } else {
+            offBoardDiag += 1
+        }
+        if x > 0 && y + 1 < size {
+            if grid[idx + size - 1] == opp { enemyDiag += 1 }
+        } else {
+            offBoardDiag += 1
+        }
+        if x + 1 < size && y + 1 < size {
+            if grid[idx + size + 1] == opp { enemyDiag += 1 }
+        } else {
+            offBoardDiag += 1
+        }
+
         if offBoardDiag > 0 {
             return enemyDiag == 0
         }
@@ -293,17 +698,26 @@ public struct GoBoard: Equatable, Sendable {
     }
 
     public func chineseScore(komi: Double, deadStones: Set<BoardPoint> = []) -> ScoreSummary {
+        if deadStones.isEmpty {
+            return scoreGrid(grid, komi: komi)
+        }
         var working = grid
         for dead in deadStones where isValid(dead) {
             working[index(for: dead)] = nil
         }
+        return scoreGrid(working, komi: komi)
+    }
 
+    private func scoreGrid(_ targetGrid: [StoneColor?], komi: Double) -> ScoreSummary {
+        let total = size * size
         var blackScore = 0
         var whiteScore = 0
-        var visited = Array(repeating: false, count: size * size)
+        var visited = Array(repeating: false, count: total)
+        var stack: [Int] = []
+        stack.reserveCapacity(32)
 
-        for i in 0..<(size * size) {
-            if let stone = working[i] {
+        for i in 0..<total {
+            if let stone = targetGrid[i] {
                 if stone == .black { blackScore += 1 }
                 else { whiteScore += 1 }
                 continue
@@ -313,18 +727,44 @@ public struct GoBoard: Equatable, Sendable {
             var regionCount = 0
             var touchesBlack = false
             var touchesWhite = false
-            var stack = [i]
+            stack.removeAll(keepingCapacity: true)
+            stack.append(i)
             visited[i] = true
 
             while let curr = stack.popLast() {
                 regionCount += 1
-                for nb in neighbors(of: curr) {
-                    if let c = working[nb] {
-                        if c == .black { touchesBlack = true }
-                        else { touchesWhite = true }
+                let cy = curr / size
+                let cx = curr - cy * size
+                if cx > 0 {
+                    let nb = curr - 1
+                    if let c = targetGrid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
                     } else if !visited[nb] {
-                        visited[nb] = true
-                        stack.append(nb)
+                        visited[nb] = true; stack.append(nb)
+                    }
+                }
+                if cx + 1 < size {
+                    let nb = curr + 1
+                    if let c = targetGrid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if !visited[nb] {
+                        visited[nb] = true; stack.append(nb)
+                    }
+                }
+                if cy > 0 {
+                    let nb = curr - size
+                    if let c = targetGrid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if !visited[nb] {
+                        visited[nb] = true; stack.append(nb)
+                    }
+                }
+                if cy + 1 < size {
+                    let nb = curr + size
+                    if let c = targetGrid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if !visited[nb] {
+                        visited[nb] = true; stack.append(nb)
                     }
                 }
             }
@@ -341,5 +781,100 @@ public struct GoBoard: Equatable, Sendable {
             whiteStonesAndTerritory: Double(whiteScore),
             komi: komi
         )
+    }
+
+    /// Returns per-intersection territory owner (`black` or `white`) for empty/dead points during scoring.
+    public func territoryMap(deadStones: Set<BoardPoint> = []) -> [StoneColor?] {
+        let total = size * size
+        var working = grid
+        for dead in deadStones where isValid(dead) {
+            working[index(for: dead)] = nil
+        }
+
+        var owners = [StoneColor?](repeating: nil, count: total)
+        var visited = Array(repeating: false, count: total)
+        var stack: [Int] = []
+        stack.reserveCapacity(32)
+        var region: [Int] = []
+        region.reserveCapacity(32)
+
+        for i in 0..<total where working[i] == nil && !visited[i] {
+            region.removeAll(keepingCapacity: true)
+            var touchesBlack = false
+            var touchesWhite = false
+            stack.removeAll(keepingCapacity: true)
+            stack.append(i)
+            visited[i] = true
+
+            while let curr = stack.popLast() {
+                region.append(curr)
+                let cy = curr / size
+                let cx = curr - cy * size
+                if cx > 0 {
+                    let nb = curr - 1
+                    if let c = working[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if !visited[nb] {
+                        visited[nb] = true; stack.append(nb)
+                    }
+                }
+                if cx + 1 < size {
+                    let nb = curr + 1
+                    if let c = working[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if !visited[nb] {
+                        visited[nb] = true; stack.append(nb)
+                    }
+                }
+                if cy > 0 {
+                    let nb = curr - size
+                    if let c = working[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if !visited[nb] {
+                        visited[nb] = true; stack.append(nb)
+                    }
+                }
+                if cy + 1 < size {
+                    let nb = curr + size
+                    if let c = working[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if !visited[nb] {
+                        visited[nb] = true; stack.append(nb)
+                    }
+                }
+            }
+
+            let owner: StoneColor?
+            if touchesBlack && !touchesWhite { owner = .black }
+            else if touchesWhite && !touchesBlack { owner = .white }
+            else { owner = nil }
+
+            if let owner {
+                for ptIdx in region { owners[ptIdx] = owner }
+            }
+        }
+        return owners
+    }
+
+    /// Fast zero-allocation heuristic check inside MCTS rollouts: returns `true` when
+    /// playing at `idx` immediately yields >= 2 liberties, connects to a friendly chain,
+    /// or captures an adjacent 1-liberty enemy group (avoiding trivial self-atari throws).
+    @inline(__always)
+    public func hasQuickLibertyOrFriendlySupport(at idx: Int, color: StoneColor) -> Bool {
+        var emptyCount = 0
+        var hasFriendly = false
+        var capturesEnemy = false
+        forEachNeighbor(of: idx) { nb in
+            if let g = grid[nb] {
+                if g == color {
+                    hasFriendly = true
+                } else if !capturesEnemy, singleLibertyOfAtariGroup(at: nb) != nil {
+                    capturesEnemy = true
+                }
+            } else {
+                emptyCount += 1
+            }
+        }
+        return emptyCount >= 2 || capturesEnemy || (emptyCount >= 1 && hasFriendly)
     }
 }

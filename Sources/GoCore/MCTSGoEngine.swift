@@ -226,6 +226,9 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             untriedMoves: candidates
         )
 
+        let boardTotal = board.size * board.size
+        var blackStamp = Array<UInt32>(repeating: 0, count: boardTotal)
+        var whiteStamp = Array<UInt32>(repeating: 0, count: boardTotal)
         let start = Date()
         var sims = 0
         while sims < maxSims {
@@ -236,14 +239,14 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
             // 1. Selection
             var node = root
-            while node.untriedMoves.isEmpty && !node.children.isEmpty {
+            while !node.hasUntriedMoves && !node.children.isEmpty {
                 node = node.selectChild(exploration: 1.15)
             }
 
             // 2. Expansion
             if let nextCandidate = node.popUntriedMove() {
                 var nextBoard = node.board
-                _ = try? nextBoard.play(at: nextCandidate.point, color: node.turn)
+                _ = nextBoard.playFast(at: board.index(for: nextCandidate.point), color: node.turn)
                 let nextTurn = node.turn.opposite
                 let childCandidates = Self.selectCandidates(
                     board: nextBoard,
@@ -266,14 +269,13 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 node = child
             }
 
-            // 3. Simulation (Rollout with AMAF tracking for RAVE)
-            var blackPlayed = Set<Int>()
-            var whitePlayed = Set<Int>()
+            // 3. Simulation (Rollout with zero-allocation timestamp AMAF tracking for RAVE)
+            let simStamp = UInt32(sims + 1)
             var trace: MCTSNode? = node
             while let curr = trace, let mv = curr.move {
                 let ptIdx = curr.board.index(for: mv)
-                if curr.parent?.turn == .black { blackPlayed.insert(ptIdx) }
-                else { whitePlayed.insert(ptIdx) }
+                if curr.parent?.turn == .black { blackStamp[ptIdx] = simStamp }
+                else { whiteStamp[ptIdx] = simStamp }
                 trace = curr.parent
             }
 
@@ -282,8 +284,9 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 turn: node.turn,
                 komi: komi,
                 maxSteps: rolloutDepth,
-                blackPlayed: &blackPlayed,
-                whitePlayed: &whitePlayed
+                simStamp: simStamp,
+                blackStamp: &blackStamp,
+                whiteStamp: &whiteStamp
             )
 
             // 4. Backpropagation (UCB + RAVE/AMAF)
@@ -294,13 +297,16 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     if winner == parentTurn {
                         curr.wins += 1.0
                     }
-                    // Update RAVE stats on sibling/child moves seen in this simulation
-                    let playedSet = (curr.turn == .black) ? blackPlayed : whitePlayed
+                    let isBlack = (curr.turn == .black)
                     for child in curr.children {
-                        if let mv = child.move, playedSet.contains(curr.board.index(for: mv)) {
-                            child.raveVisits += 1
-                            if winner == curr.turn {
-                                child.raveWins += 1.0
+                        if let mv = child.move {
+                            let idx = curr.board.index(for: mv)
+                            let playedInSim = isBlack ? (blackStamp[idx] == simStamp) : (whiteStamp[idx] == simStamp)
+                            if playedInSim {
+                                child.raveVisits += 1
+                                if winner == curr.turn {
+                                    child.raveWins += 1.0
+                                }
                             }
                         }
                     }
@@ -340,48 +346,97 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         let opp = color.opposite
         let isOpening = moveCount < (size == 19 ? 16 : 8)
         let joseki = OpeningBook.josekiBonuses(board: board, color: color, moveCount: moveCount)
+        let (groupCounts, groupLibs) = board.computeGroupStats(libertyCap: 4)
+        let starPointSet: Set<BoardPoint> = BoardSize(rawValue: size).map { Set($0.starPoints) } ?? []
+        let centerCoord = size / 2
 
         for idx in 0..<total where board.grid[idx] == nil {
-            let p = board.point(for: idx)
+            let py = idx / size
+            let px = idx - py * size
+            let p = BoardPoint(x: px, y: py)
             if board.koPoint == p { continue }
-            if board.isTrueEye(at: p, for: color) { continue }
+            if board.isTrueEye(atIndex: idx, x: px, y: py, for: color) { continue }
 
-            // Try playing directly instead of calling isLegalMove + play (cuts board copies in half)
-            var test = board
-            guard let captured = try? test.play(at: p, color: color) else { continue }
+            var emptyAdj = 0
+            var touchedFriendly = false
+            var touchedOpp = false
+            var hasEnemyAtari = false
+            var maxFriendlyLibs = 0
+
+            @inline(__always)
+            func scanAdj(_ nb: Int) {
+                if let g = board.grid[nb] {
+                    if g == color {
+                        touchedFriendly = true
+                        maxFriendlyLibs = max(maxFriendlyLibs, groupLibs[nb])
+                    } else {
+                        touchedOpp = true
+                        if groupLibs[nb] == 1 { hasEnemyAtari = true }
+                    }
+                } else {
+                    emptyAdj += 1
+                }
+            }
+
+            if px > 0 { scanAdj(idx - 1) }
+            if px + 1 < size { scanAdj(idx + 1) }
+            if py > 0 { scanAdj(idx - size) }
+            if py + 1 < size { scanAdj(idx + size) }
+
+            let capturedCount: Int
+            let selfGroupCount: Int
+            let resultingLibs: Int
+
+            // Fast path: empty intersections that don't capture and already have >= 2 guaranteed liberties need no board copy.
+            if !hasEnemyAtari && emptyAdj > 0 && (!touchedFriendly || emptyAdj >= 3 || maxFriendlyLibs >= 3) {
+                capturedCount = 0
+                selfGroupCount = 1
+                resultingLibs = min(3, max(emptyAdj, maxFriendlyLibs > 0 ? maxFriendlyLibs - 1 : emptyAdj))
+            } else {
+                var test = board
+                guard let captured = test.playFast(at: idx, color: color) else { continue }
+                capturedCount = captured
+                (selfGroupCount, resultingLibs) = test.groupSizeAndLibertiesCapped(at: idx, cap: 3)
+            }
 
             var score = Double.random(in: 0...0.35) + (joseki[p] ?? 0.0)
-            let capturedCount = captured
-            if captured > 0 {
-                score += 9.0 + Double(captured) * 5.0
+            if capturedCount > 0 {
+                score += 9.0 + Double(capturedCount) * 5.0
             }
-            let (selfGroup, selfLibs) = test.groupAndLiberties(at: idx)
-            let resultingLibs = selfLibs.count
-            if resultingLibs == 1 && captured == 0 {
+            if resultingLibs == 1 && capturedCount == 0 {
                 // Self-atari or failed escape that still has 1 liberty -> heavily penalize!
-                score -= 12.0 + Double(selfGroup.count) * 2.5
+                score -= 12.0 + Double(selfGroupCount) * 2.5
             } else if resultingLibs == 2 {
                 score += 0.8
             }
 
-            // Check if adjacent to a friendly group in atari (1 liberty) or low-liberty big dragon (2 liberties)
-            for nb in board.neighbors(of: idx) {
+            // O(1) lookup against precomputed board group stats instead of re-flooding neighbors
+            @inline(__always)
+            func inspectNeighbor(_ nb: Int) {
                 if board.grid[nb] == color {
-                    let (grp, libs) = board.groupAndLiberties(at: nb)
-                    if libs.count == 1 && (resultingLibs >= 2 || capturedCount > 0) {
-                        score += 8.5 + Double(grp.count) * 3.0
-                    } else if libs.count == 2 && resultingLibs > 2 {
-                        score += 2.2 + Double(grp.count) * 0.9
+                    let libs = groupLibs[nb]
+                    let gCount = groupCounts[nb]
+                    if libs == 1 && (resultingLibs >= 2 || capturedCount > 0) {
+                        score += 8.5 + Double(gCount) * 3.0
+                    } else if libs == 2 && resultingLibs > 2 {
+                        score += 2.2 + Double(gCount) * 0.9
                     }
                 } else if board.grid[nb] == opp {
-                    let (grp, libs) = board.groupAndLiberties(at: nb)
-                    if libs.count == 2 && resultingLibs >= 2 {
-                        // Put opponent in atari safely
-                        score += 3.5 + Double(grp.count) * 1.4
-                    } else if libs.count == 3 && resultingLibs >= 2 && grp.count >= 3 {
+                    let libs = groupLibs[nb]
+                    let gCount = groupCounts[nb]
+                    if libs == 2 && resultingLibs >= 2 {
+                        score += 3.5 + Double(gCount) * 1.4
+                    } else if libs == 3 && resultingLibs >= 2 && gCount >= 3 {
                         score += 1.4
                     }
                 }
+            }
+
+            if touchedFriendly || touchedOpp {
+                if px > 0 { inspectNeighbor(idx - 1) }
+                if px + 1 < size { inspectNeighbor(idx + 1) }
+                if py > 0 { inspectNeighbor(idx - size) }
+                if py + 1 < size { inspectNeighbor(idx + size) }
             }
 
             // Local proximity to last move
@@ -401,7 +456,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 score += isOpening ? 3.0 : 0.8
             }
 
-            if isOpening, let boardSize = BoardSize(rawValue: size), boardSize.starPoints.contains(p) {
+            let isStarPoint = starPointSet.contains(p)
+            if isOpening && isStarPoint {
                 score += 2.8
             }
 
@@ -412,7 +468,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             case .takemiya:
                 // Cosmic Style: favor 4th+ line, center influence, star points & side stars
                 if edgeDist >= 3 { score += 2.2 }
-                if let boardSize = BoardSize(rawValue: size), boardSize.starPoints.contains(p) {
+                if isStarPoint {
                     score += 3.0
                 }
                 if isOpening && edgeDist <= 1 { score -= 1.8 }
@@ -422,23 +478,16 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     let dist = abs(p.x - last.x) + abs(p.y - last.y)
                     if dist <= 2 { score += 2.4 }
                 }
-                for nb in board.neighbors(of: idx) where board.grid[nb] == opp {
-                    score += 1.6
-                    break
-                }
+                if touchedOpp { score += 1.6 }
             case .leechangho:
                 // Stone Buddha: solid 3rd-line territory, safe liberties, and calm defense
                 if edgeDist == 2 { score += 1.8 }
                 if resultingLibs >= 3 { score += 1.2 }
-                for nb in board.neighbors(of: idx) where board.grid[nb] == color {
-                    score += 0.9
-                    break
-                }
+                if touchedFriendly { score += 0.9 }
             case .goseigen:
                 // Shin-Fuseki: 3-3, star points, Tengen, and light speedy extensions
                 if isOpening && (edgeDist == 2 || edgeDist == 3) { score += 1.8 }
-                let center = size / 2
-                if isOpening && p == BoardPoint(x: center, y: center) { score += 2.6 }
+                if isOpening && px == centerCoord && py == centerCoord { score += 2.6 }
             }
 
             scored.append((p, score))
@@ -457,28 +506,68 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         turn initialTurn: StoneColor,
         komi: Double,
         maxSteps: Int,
-        blackPlayed: inout Set<Int>,
-        whitePlayed: inout Set<Int>
+        simStamp: UInt32,
+        blackStamp: inout [UInt32],
+        whiteStamp: inout [UInt32]
     ) -> StoneColor {
         var board = initialBoard
         var turn = initialTurn
         let total = board.size * board.size
         var consecutivePasses = 0
         var lastIdx: Int?
+        // Fast local xorshift64 PRNG avoids SecRandomCopyBytes syscalls inside hot rollout loops.
+        var rngState: UInt64 = UInt64(bitPattern: Int64(total &* 6364136223846793005)) ^ (UInt64(simStamp) &* 1442695040888963407) ^ 0x9E3779B97F4A7C15
+        if rngState == 0 { rngState = 0x9E3779B97F4A7C15 }
+
+        @inline(__always)
+        func nextRandom(_ upperBound: Int) -> Int {
+            rngState ^= rngState << 13
+            rngState ^= rngState >> 7
+            rngState ^= rngState << 17
+            return Int(rngState % UInt64(upperBound))
+        }
 
         for _ in 0..<maxSteps {
             var played = false
 
             // O(1) local tactical response: if previous move put a friendly group in atari, save or counter-capture
             if let prev = lastIdx {
-                for nb in board.neighbors(of: prev) where board.grid[nb] == turn {
-                    let (_, libs) = board.groupAndLiberties(at: nb)
-                    if libs.count == 1, let libIdx = libs.first {
+                board.forEachNeighbor(of: prev) { nb in
+                    guard !played, board.grid[nb] == turn else { return }
+                    if let libIdx = board.singleLibertyOfAtariGroup(at: nb) {
                         let libPt = board.point(for: libIdx)
                         if !board.isTrueEye(at: libPt, for: turn),
-                           (try? board.play(at: libPt, color: turn)) != nil {
-                            if turn == .black { blackPlayed.insert(libIdx) } else { whitePlayed.insert(libIdx) }
+                           board.playFast(at: libIdx, color: turn) != nil {
+                            if turn == .black { blackStamp[libIdx] = simStamp } else { whiteStamp[libIdx] = simStamp }
                             lastIdx = libIdx
+                            played = true
+                            consecutivePasses = 0
+                        }
+                    }
+                }
+            }
+
+            if !played {
+                // Local shape response near previous move (~50% of steps) to strengthen fighting playouts
+                if let prev = lastIdx, nextRandom(2) == 0 {
+                    let bSize = board.size
+                    let px = prev % bSize
+                    let py = prev / bSize
+                    let localOffsets: [(Int, Int)] = [(-1, -1), (1, -1), (-1, 1), (1, 1), (-2, 0), (2, 0), (0, -2), (0, 2)]
+                    let startDir = nextRandom(localOffsets.count)
+                    for offset in 0..<4 {
+                        let (dx, dy) = localOffsets[(startDir + offset) % localOffsets.count]
+                        let nx = px + dx
+                        let ny = py + dy
+                        guard nx >= 0, nx < bSize, ny >= 0, ny < bSize else { continue }
+                        let idx = ny * bSize + nx
+                        guard board.grid[idx] == nil else { continue }
+                        if let ko = board.koPoint, ko.x == nx && ko.y == ny { continue }
+                        guard !board.isTrueEye(atIndex: idx, x: nx, y: ny, for: turn) else { continue }
+                        if board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn),
+                           board.playFast(at: idx, color: turn) != nil {
+                            if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
+                            lastIdx = idx
                             played = true
                             consecutivePasses = 0
                             break
@@ -488,19 +577,32 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             }
 
             if !played {
-                let startOffset = Int.random(in: 0..<total)
-                for k in 0..<min(total, 20) {
+                let startOffset = nextRandom(total)
+                var backupIdx: Int?
+                for k in 0..<min(total, 24) {
                     let idx = (startOffset + k * 7) % total
                     if board.grid[idx] != nil { continue }
-                    let p = board.point(for: idx)
-                    if board.koPoint == p || board.isTrueEye(at: p, for: turn) { continue }
-                    if (try? board.play(at: p, color: turn)) != nil {
-                        if turn == .black { blackPlayed.insert(idx) } else { whitePlayed.insert(idx) }
+                    let py = idx / board.size
+                    let px = idx - py * board.size
+                    if let ko = board.koPoint, ko.x == px && ko.y == py { continue }
+                    if board.isTrueEye(atIndex: idx, x: px, y: py, for: turn) { continue }
+                    if !board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) {
+                        if backupIdx == nil { backupIdx = idx }
+                        continue
+                    }
+                    if board.playFast(at: idx, color: turn) != nil {
+                        if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
                         lastIdx = idx
                         played = true
                         consecutivePasses = 0
                         break
                     }
+                }
+                if !played, let fallback = backupIdx, board.playFast(at: fallback, color: turn) != nil {
+                    if turn == .black { blackStamp[fallback] = simStamp } else { whiteStamp[fallback] = simStamp }
+                    lastIdx = fallback
+                    played = true
+                    consecutivePasses = 0
                 }
             }
 
@@ -525,7 +627,9 @@ private final class MCTSNode {
     let prior: Double
     weak var parent: MCTSNode?
     var children: [MCTSNode] = []
-    var untriedMoves: [(point: BoardPoint, prior: Double)]
+    let untriedMoves: [(point: BoardPoint, prior: Double)]
+    private var untriedIndex: Int = 0
+    var hasUntriedMoves: Bool { untriedIndex < untriedMoves.count }
     let depth: Int
     var visits: Int = 0
     var wins: Double = 0.0
@@ -551,8 +655,10 @@ private final class MCTSNode {
     }
 
     func popUntriedMove() -> (point: BoardPoint, prior: Double)? {
-        guard !untriedMoves.isEmpty else { return nil }
-        return untriedMoves.removeFirst()
+        guard untriedIndex < untriedMoves.count else { return nil }
+        let move = untriedMoves[untriedIndex]
+        untriedIndex += 1
+        return move
     }
 
     func selectChild(exploration: Double) -> MCTSNode {

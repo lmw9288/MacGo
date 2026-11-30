@@ -30,6 +30,7 @@ public final class GTPEngine: GoEngine, @unchecked Sendable {
     }
 
     public func generateMove(for game: GoGame, color: StoneColor) async throws -> Move {
+        #if os(macOS)
         let execPath = executablePath
         let args = arguments
         let size = game.boardSize.rawValue
@@ -125,5 +126,8 @@ public final class GTPEngine: GoEngine, @unchecked Sendable {
             }
             return .play(point)
         }.value
+        #else
+        throw GTPEngineError.processFailed("iOS 暂不支持外部 GTP 进程，请使用内置 MCTS AI")
+        #endif
     }
 }
