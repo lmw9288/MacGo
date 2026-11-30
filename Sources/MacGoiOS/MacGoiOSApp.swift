@@ -1,0 +1,125 @@
+import AVFoundation
+import GoCore
+import SwiftUI
+
+@main
+struct MacGoiOSApp: App {
+    @State private var viewModel = GameViewModel()
+
+    init() {
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            iOSContentView(viewModel: viewModel)
+                .sheet(isPresented: $viewModel.showNewGameSheet) {
+                    NewGameSheet(viewModel: viewModel)
+                }
+                .sheet(isPresented: $viewModel.showSettingsSheet) {
+                    GTPSettingsSheet(viewModel: viewModel)
+                }
+                .sheet(isPresented: $viewModel.showHistorySheet) {
+                    GameHistorySheet(viewModel: viewModel)
+                }
+                .sheet(isPresented: $viewModel.showClassicGamesSheet) {
+                    ClassicGamesSheet(viewModel: viewModel)
+                }
+                .sheet(isPresented: $viewModel.showAcademySheet) {
+                    GoAcademySheet(viewModel: viewModel)
+                }
+        }
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("返回玄关首页") {
+                    viewModel.isShowingHome = true
+                }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+
+                Button("新建对局...") {
+                    viewModel.showNewGameSheet = true
+                }
+                .keyboardShortcut("n", modifiers: .command)
+
+                Divider()
+
+                Button("导入 SGF 棋谱...") {
+                    viewModel.importSGF()
+                }
+                .keyboardShortcut("o", modifiers: .command)
+
+                Button("导出 SGF 棋谱...") {
+                    viewModel.exportSGF()
+                }
+                .keyboardShortcut("s", modifiers: .command)
+
+                Divider()
+
+                Button("从剪贴板粘贴 SGF") {
+                    viewModel.importSGFFromClipboard()
+                }
+                .keyboardShortcut("v", modifiers: [.command, .shift])
+
+                Button("复制当前 SGF") {
+                    viewModel.copySGFToClipboard()
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+
+                Button("拍照数子 / 识图...") {
+                    viewModel.showPhotoBoardSheet = true
+                }
+                .keyboardShortcut("p", modifiers: .command)
+
+                Button("内网双人联机...") {
+                    viewModel.showLANLobbySheet = true
+                }
+                .keyboardShortcut("l", modifiers: .command)
+            }
+
+            CommandGroup(after: .undoRedo) {
+                Button("悔棋") {
+                    viewModel.undoMove()
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!viewModel.game.canUndo)
+
+                Divider()
+
+                Button("复盘上一步") {
+                    viewModel.stepBackward()
+                }
+                .keyboardShortcut("[", modifiers: .command)
+                .disabled(viewModel.displayedMoveIndex == 0)
+
+                Button("复盘下一步") {
+                    viewModel.stepForward()
+                }
+                .keyboardShortcut("]", modifiers: .command)
+                .disabled(viewModel.displayedMoveIndex >= viewModel.game.history.count)
+
+                Button("后退 10 手") {
+                    viewModel.stepBackward(by: 10)
+                }
+                .keyboardShortcut("[", modifiers: [.command, .option])
+                .disabled(viewModel.displayedMoveIndex == 0)
+
+                Button("前进 10 手") {
+                    viewModel.stepForward(by: 10)
+                }
+                .keyboardShortcut("]", modifiers: [.command, .option])
+                .disabled(viewModel.displayedMoveIndex >= viewModel.game.history.count)
+
+                Button("复制高清局面图") {
+                    viewModel.copyBoardSnapshotToClipboard()
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+
+                Button("跳至胜负关键手") {
+                    viewModel.jumpToBiggestSwingMove()
+                }
+                .keyboardShortcut("k", modifiers: .command)
+                .disabled(viewModel.game.history.count < 2)
+            }
+        }
+    }
+}

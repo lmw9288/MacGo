@@ -1,0 +1,70 @@
+name: MacGo
+options:
+  bundleIdPrefix: com.macgo
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  GoCore:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Sources/GoCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.macgo.gocore
+        GENERATE_INFOPLIST_FILE: YES
+
+  MacGoiOS:
+    type: application
+    platform: iOS
+    dependencies:
+      - target: GoCore
+    sources:
+      - path: Sources/MacGoiOS
+      - path: Sources/MacGoApp/AcademySheet.swift
+      - path: Sources/MacGoApp/GameHistoryStore.swift
+      - path: Sources/MacGoApp/GameViewModel.swift
+      - path: Sources/MacGoApp/GoBoardView.swift
+      - path: Sources/MacGoApp/HomeHubView.swift
+      - path: Sources/MacGoApp/LANLobbySheet.swift
+      - path: Sources/MacGoApp/ReplayBarView.swift
+      - path: Sources/MacGoApp/Sheets.swift
+      - path: Sources/MacGoApp/SidebarView.swift
+      - path: Sources/MacGoApp/SoundEffectPlayer.swift
+      - path: Resources/iOS/Assets.xcassets
+    info:
+      path: Resources/iOS/Info.plist
+      properties:
+        CFBundleDisplayName: MacGo 围棋
+        LSSupportsOpeningDocumentsInPlace: true
+        UIFileSharingEnabled: true
+        NSCameraUsageDescription: "用于拍摄围棋棋盘照片进行识别与数子"
+        NSPhotoLibraryUsageDescription: "用于从相册选取围棋棋盘照片进行识别与数子"
+        NSLocalNetworkUsageDescription: "用于同一局域网内 Mac、iPad 与 iPhone 之间自动发现并建立围棋双人联机对局。"
+        NSBonjourServices:
+          - _macgo._tcp
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_NAME: MacGo
+        PRODUCT_BUNDLE_IDENTIFIER: com.macgo.ios
+        GENERATE_INFOPLIST_FILE: YES
+        DEVELOPMENT_TEAM: ZL454ZXPN6
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
