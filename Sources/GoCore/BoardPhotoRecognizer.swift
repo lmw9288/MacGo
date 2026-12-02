@@ -490,35 +490,52 @@ public enum BoardPhotoRecognizer {
         let bgG = bgPool.map(\.g50).sorted()[bgPool.count / 2]
         let bgB = bgPool.map(\.b50).sorted()[bgPool.count / 2]
         let globalBgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB
+        let globalBgChroma = bgPool.map(\.chroma50).sorted()[bgPool.count / 2]
+        let globalBgWarmth = bgPool.map(\.warmth50).sorted()[bgPool.count / 2]
 
         for row in 0..<n {
             for col in 0..<n {
                 let idx = row * n + col
                 let s = gridStats[idx]
 
-                var localLums: [Double] = []
+                var localRs: [Double] = [], localGs: [Double] = [], localBs: [Double] = []
+                var localLums: [Double] = [], localChromas: [Double] = [], localWarmths: [Double] = []
                 for ny in max(0, row - 2)...min(n - 1, row + 2) {
                     for nx in max(0, col - 2)...min(n - 1, col + 2) {
                         let ns = gridStats[ny * n + nx]
                         if ns.lum50 > 0.24 && ns.lum50 < 0.84 {
+                            localRs.append(ns.r50)
+                            localGs.append(ns.g50)
+                            localBs.append(ns.b50)
                             localLums.append(ns.lum50)
+                            localChromas.append(ns.chroma50)
+                            localWarmths.append(ns.warmth50)
                         }
                     }
                 }
-                localLums.sort()
-                let localBgLum = localLums.isEmpty ? globalBgLum : localLums[localLums.count / 2]
+                let localCount = localLums.count
+                let localMid = localCount / 2
+                let localBgR = localCount > 0 ? localRs.sorted()[localMid] : bgR
+                let localBgG = localCount > 0 ? localGs.sorted()[localMid] : bgG
+                let localBgB = localCount > 0 ? localBs.sorted()[localMid] : bgB
+                let localBgLum = localCount > 0 ? localLums.sorted()[localMid] : globalBgLum
+                let localBgChroma = localCount > 0 ? localChromas.sorted()[localMid] : globalBgChroma
+                let localBgWarmth = localCount > 0 ? localWarmths.sorted()[localMid] : globalBgWarmth
 
-                let rgbDistFromBg = hypot(hypot(s.r50 - bgR, s.g50 - bgG), s.b50 - bgB)
+                let rgbDistFromLocalBg = hypot(hypot(s.r50 - localBgR, s.g50 - localBgG), s.b50 - localBgB)
                 let point = BoardPoint(x: col, y: row)
 
-                let isDarkStone = (s.lum75 < min(0.35, localBgLum - 0.15) || s.lum50 < min(0.28, localBgLum - 0.18))
+                let isGlareBlackStone = s.lum25 < min(0.22, localBgLum - 0.24) && s.lum50 < localBgLum - 0.14
+                let isDarkStone = (s.lum75 < min(0.35, localBgLum - 0.15) || s.lum50 < min(0.28, localBgLum - 0.18) || isGlareBlackStone)
                     && s.chroma50 < 0.24
-                    && abs(s.warmth50) < 0.18
+                    && abs(s.warmth50) < max(0.18, abs(localBgWarmth) * 0.75)
 
-                let isNeutralBright = s.lum50 > 0.56 && s.chroma50 < 0.14 && abs(s.warmth50) < 0.10
-                let isWhiteStone = (isNeutralBright || s.lum50 > max(0.66, localBgLum + 0.09) || (s.lum25 > 0.64 && rgbDistFromBg > 0.14))
-                    && s.chroma50 < 0.16
-                    && abs(s.warmth50) < 0.11
+                let whiteWarmthLimit = max(0.12, abs(localBgWarmth) * 0.72)
+                let whiteChromaLimit = max(0.16, min(0.24, localBgChroma + 0.03))
+                let isNeutralBright = s.lum50 > max(0.56, localBgLum + 0.06) && s.chroma50 < whiteChromaLimit
+                let isWhiteStone = (isNeutralBright || s.lum50 > max(0.66, localBgLum + 0.10) || (s.lum25 > 0.64 && rgbDistFromLocalBg > 0.14))
+                    && s.chroma50 < whiteChromaLimit
+                    && abs(s.warmth50) < whiteWarmthLimit
 
                 if isDarkStone {
                     board.placeSetupStone(at: point, color: .black)

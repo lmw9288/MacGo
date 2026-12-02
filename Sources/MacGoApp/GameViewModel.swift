@@ -251,6 +251,13 @@ final class GameViewModel {
         min(reviewMoveIndex ?? game.history.count, game.history.count)
     }
 
+    var displayedComment: String? {
+        let idx = displayedMoveIndex
+        if idx == 0 { return game.rootComment }
+        guard idx >= 1, idx <= game.history.count else { return nil }
+        return game.history[idx - 1].comment
+    }
+
     var displayedSnapshot: GoGameSnapshot {
         game.snapshot(atMoveIndex: displayedMoveIndex) ?? GoGameSnapshot(
             board: game.board,

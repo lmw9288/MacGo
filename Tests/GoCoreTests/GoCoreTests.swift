@@ -271,6 +271,7 @@ final class GoCoreTests: XCTestCase {
             XCTAssertEqual(parsed.boardSize, classic.boardSize)
             XCTAssertGreaterThan(parsed.history.count, 10)
             XCTAssertLessThanOrEqual(classic.highlightMove, parsed.history.count)
+            XCTAssertTrue(classic.sgf.contains("C["), "Missing commentary in \(classic.id)")
         }
     }
 
@@ -585,5 +586,56 @@ final class GoCoreTests: XCTestCase {
         } else {
             XCTFail("Expected finished status after restoreFinished")
         }
+    }
+
+    func testBoardPhotoRecognizerDetectsSyntheticWarmWoodAndGlareBlack() throws {
+        let size = 9
+        let dim = 270
+        var bytes = [UInt8](repeating: 0, count: dim * dim * 4)
+        for y in 0..<dim {
+            for x in 0..<dim {
+                let offset = (y * dim + x) * 4
+                bytes[offset] = 205
+                bytes[offset + 1] = 162
+                bytes[offset + 2] = 102
+                bytes[offset + 3] = 255
+            }
+        }
+        let quad = BoardQuad(
+            topLeft: CGPoint(x: 0.1, y: 0.1),
+            topRight: CGPoint(x: 0.9, y: 0.1),
+            bottomRight: CGPoint(x: 0.9, y: 0.9),
+            bottomLeft: CGPoint(x: 0.1, y: 0.9)
+        )
+        let transform = quad.homography()
+        func paintStone(col: Int, row: Int, black: Bool) {
+            let pt = transform.map(u: Double(col) / Double(size - 1), v: Double(row) / Double(size - 1))
+            let cx = Int((pt.x * Double(dim)).rounded())
+            let cy = Int((pt.y * Double(dim)).rounded())
+            for dy in -9...9 {
+                for dx in -9...9 where dx * dx + dy * dy <= 81 {
+                    let px = cx + dx, py = cy + dy
+                    guard px >= 0, px < dim, py >= 0, py < dim else { continue }
+                    let off = (py * dim + px) * 4
+                    if black {
+                        let isGlare = dx > 2 && dy < -2
+                        let v: UInt8 = isGlare ? 120 : 28
+                        bytes[off] = v; bytes[off + 1] = v; bytes[off + 2] = v
+                    } else {
+                        bytes[off] = 245; bytes[off + 1] = 236; bytes[off + 2] = 216
+                    }
+                }
+            }
+        }
+        paintStone(col: 2, row: 2, black: true)
+        paintStone(col: 6, row: 6, black: false)
+
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let ctx = CGContext(data: &bytes, width: dim, height: dim, bitsPerComponent: 8, bytesPerRow: dim * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let cgImage = ctx.makeImage()!
+        let recognized = BoardPhotoRecognizer.recognize(cgImage: cgImage, quad: quad, boardSize: .small)
+        XCTAssertEqual(recognized[BoardPoint(x: 2, y: 2)], .black)
+        XCTAssertEqual(recognized[BoardPoint(x: 6, y: 6)], .white)
+        XCTAssertNil(recognized[BoardPoint(x: 4, y: 4)])
     }
 }

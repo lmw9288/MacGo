@@ -30,9 +30,7 @@ struct ReplayBarView: View {
     }
 
     private var activeComment: String? {
-        let idx = viewModel.displayedMoveIndex
-        if idx == 0 { return viewModel.game.rootComment }
-        return currentMoveRecord?.comment
+        viewModel.displayedComment
     }
 
     private var currentWinRateDeltaPercent: Double? {
@@ -51,6 +49,24 @@ struct ReplayBarView: View {
 
             if isCompactWidth {
                 compactControls
+
+                if !viewModel.commentedMoveIndices.isEmpty {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "text.bubble.fill")
+                            .font(.caption)
+                            .foregroundStyle(activeComment == nil ? Color.secondary : Color.accentColor)
+                            .padding(.top, 1)
+                        Text(activeComment ?? "本手暂无批注（可点击上方「解说」跳至下一处解说）")
+                            .font(.caption)
+                            .foregroundStyle(activeComment == nil ? Color.secondary : Color.primary.opacity(0.92))
+                            .lineLimit(2)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 36, alignment: .topLeading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
             } else {
                 ViewThatFits(in: .horizontal) {
                     wideSingleRowControls
@@ -69,23 +85,6 @@ struct ReplayBarView: View {
                         }
                     }
                 }
-            }
-
-            if let comment = activeComment {
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "text.bubble.fill")
-                        .font(.caption)
-                        .foregroundStyle(Color.accentColor)
-                        .padding(.top, 1)
-                    Text(comment)
-                        .font(.caption)
-                        .foregroundStyle(.primary.opacity(0.92))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
         }
         .padding(.horizontal, 14)

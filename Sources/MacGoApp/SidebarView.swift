@@ -31,6 +31,10 @@ struct SidebarView: View {
                         josekiSection(joseki)
                     }
 
+                    if let comment = viewModel.displayedComment {
+                        commentarySection(comment)
+                    }
+
                     statusSection
 
                     if case .scoring = viewModel.game.status {
@@ -74,6 +78,33 @@ struct SidebarView: View {
                 SavedPhotoPreviewSheet(url: photoURL, title: "拍照原图对比")
             }
         }
+    }
+
+    private func commentarySection(_ comment: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label("棋局解说 / 笔记", systemImage: "text.bubble.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(Color.accentColor)
+                Spacer()
+                if viewModel.commentedMoveIndices.count > 1 {
+                    Button("下一解说") {
+                        viewModel.jumpToNextCommentedMove()
+                    }
+                    .font(.caption2)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                }
+            }
+
+            Text(comment)
+                .font(.caption)
+                .foregroundStyle(.primary.opacity(0.92))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var headerSection: some View {

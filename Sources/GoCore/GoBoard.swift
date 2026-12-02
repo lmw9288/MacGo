@@ -213,70 +213,84 @@ public struct GoBoard: Equatable, Sendable {
         }
     }
 
-    /// Computes per-intersection `(stoneCount, cappedLibertyCount)` across the entire board in one linear pass.
+    /// Computes per-intersection `(stoneCount, cappedLibertyCount)` across the entire board in one linear pass using stack buffers.
     public func computeGroupStats(libertyCap: Int = 4) -> (counts: [Int], liberties: [Int]) {
         let total = size * size
+        precondition(total <= Int(UInt16.max), "Board too large for 16-bit stack indices")
         var counts = Array(repeating: 0, count: total)
         var libs = Array(repeating: 0, count: total)
-        var visited = Array(repeating: false, count: total)
-        var libStamp = Array(repeating: 0, count: total)
-        var stamp = 0
-        var stack: [Int] = []
-        stack.reserveCapacity(16)
-        var group: [Int] = []
-        group.reserveCapacity(16)
 
-        for i in 0..<total where !visited[i] {
-            guard let color = grid[i] else { continue }
-            stamp += 1
-            var libCount = 0
-            stack.removeAll(keepingCapacity: true)
-            group.removeAll(keepingCapacity: true)
-            visited[i] = true
-            stack.append(i)
+        withUnsafeTemporaryAllocation(of: UInt8.self, capacity: total) { visited in
+            visited.initialize(repeating: 0)
+            withUnsafeTemporaryAllocation(of: UInt16.self, capacity: total) { libStamp in
+                libStamp.initialize(repeating: 0)
+                withUnsafeTemporaryAllocation(of: UInt16.self, capacity: total) { stack in
+                    withUnsafeTemporaryAllocation(of: UInt16.self, capacity: total) { group in
+                        grid.withUnsafeBufferPointer { gridPtr in
+                            counts.withUnsafeMutableBufferPointer { countsPtr in
+                                libs.withUnsafeMutableBufferPointer { libsPtr in
+                                    guard let visitedPtr = visited.baseAddress,
+                                          let libStampPtr = libStamp.baseAddress,
+                                          let stackPtr = stack.baseAddress,
+                                          let groupPtr = group.baseAddress,
+                                          let boardPtr = gridPtr.baseAddress,
+                                          let outCounts = countsPtr.baseAddress,
+                                          let outLibs = libsPtr.baseAddress else { return }
 
-            while let curr = stack.popLast() {
-                group.append(curr)
-                let cy = curr / size
-                let cx = curr - cy * size
-                if cx > 0 {
-                    let nb = curr - 1
-                    if let g = grid[nb] {
-                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
-                    } else if libStamp[nb] != stamp {
-                        libStamp[nb] = stamp; libCount += 1
+                                    var stamp: UInt16 = 0
+                                    for i in 0..<total where visitedPtr[i] == 0 {
+                                        guard let color = boardPtr[i] else { continue }
+                                        stamp &+= 1
+                                        if stamp == 0 {
+                                            libStamp.initialize(repeating: 0)
+                                            stamp = 1
+                                        }
+
+                                        var libCount = 0
+                                        var sp = 1
+                                        var gp = 0
+                                        visitedPtr[i] = 1
+                                        stackPtr[0] = UInt16(i)
+
+                                        @inline(__always)
+                                        func visitNeighbor(_ nb: Int) {
+                                            if let g = boardPtr[nb] {
+                                                if g == color && visitedPtr[nb] == 0 {
+                                                    visitedPtr[nb] = 1
+                                                    stackPtr[sp] = UInt16(nb)
+                                                    sp += 1
+                                                }
+                                            } else if libStampPtr[nb] != stamp {
+                                                libStampPtr[nb] = stamp
+                                                libCount += 1
+                                            }
+                                        }
+
+                                        while sp > 0 {
+                                            sp -= 1
+                                            let curr = Int(stackPtr[sp])
+                                            groupPtr[gp] = UInt16(curr)
+                                            gp += 1
+                                            let cy = curr / size
+                                            let cx = curr - cy * size
+                                            if cx > 0 { visitNeighbor(curr - 1) }
+                                            if cx + 1 < size { visitNeighbor(curr + 1) }
+                                            if cy > 0 { visitNeighbor(curr - size) }
+                                            if cy + 1 < size { visitNeighbor(curr + size) }
+                                        }
+
+                                        let cappedLibs = min(libCount, libertyCap)
+                                        for k in 0..<gp {
+                                            let s = Int(groupPtr[k])
+                                            outCounts[s] = gp
+                                            outLibs[s] = cappedLibs
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                if cx + 1 < size {
-                    let nb = curr + 1
-                    if let g = grid[nb] {
-                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
-                    } else if libStamp[nb] != stamp {
-                        libStamp[nb] = stamp; libCount += 1
-                    }
-                }
-                if cy > 0 {
-                    let nb = curr - size
-                    if let g = grid[nb] {
-                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
-                    } else if libStamp[nb] != stamp {
-                        libStamp[nb] = stamp; libCount += 1
-                    }
-                }
-                if cy + 1 < size {
-                    let nb = curr + size
-                    if let g = grid[nb] {
-                        if g == color && !visited[nb] { visited[nb] = true; stack.append(nb) }
-                    } else if libStamp[nb] != stamp {
-                        libStamp[nb] = stamp; libCount += 1
-                    }
-                }
-            }
-            let cappedLibs = min(libCount, libertyCap)
-            let stoneCount = group.count
-            for s in group {
-                counts[s] = stoneCount
-                libs[s] = cappedLibs
             }
         }
         return (counts, libs)
