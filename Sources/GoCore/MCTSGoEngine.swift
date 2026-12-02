@@ -229,6 +229,17 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         let boardTotal = board.size * board.size
         var blackStamp = Array<UInt32>(repeating: 0, count: boardTotal)
         var whiteStamp = Array<UInt32>(repeating: 0, count: boardTotal)
+        var cavityStamp = Array<UInt32>(repeating: 0, count: boardTotal)
+        var libStamp = Array<UInt32>(repeating: 0, count: boardTotal)
+        var cavityStampGen: UInt32 = 0
+        var libStampGen: UInt32 = 0
+        var emptyQueue: [Int] = []
+        emptyQueue.reserveCapacity(12)
+        var oppSeeds: [Int] = []
+        oppSeeds.reserveCapacity(24)
+        var oppStack: [Int] = []
+        oppStack.reserveCapacity(32)
+
         let start = Date()
         var sims = 0
         while sims < maxSims {
@@ -286,7 +297,14 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 maxSteps: rolloutDepth,
                 simStamp: simStamp,
                 blackStamp: &blackStamp,
-                whiteStamp: &whiteStamp
+                whiteStamp: &whiteStamp,
+                cavityStamp: &cavityStamp,
+                libStamp: &libStamp,
+                cavityStampGen: &cavityStampGen,
+                libStampGen: &libStampGen,
+                emptyQueue: &emptyQueue,
+                oppSeeds: &oppSeeds,
+                oppStack: &oppStack
             )
 
             // 4. Backpropagation (UCB + RAVE/AMAF)
@@ -346,7 +364,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         let opp = color.opposite
         let isOpening = moveCount < (size == 19 ? 16 : 8)
         let joseki = OpeningBook.josekiBonuses(board: board, color: color, moveCount: moveCount)
-        let (groupCounts, groupLibs) = board.computeGroupStats(libertyCap: 4)
+        let (groupCounts, groupLibs) = board.computeGroupStats(libertyCap: 16)
+        let cavityTiers = board.enclosedEnemyCavityTier(for: color, groupLibs: groupLibs)
         let starPointSet: Set<BoardPoint> = BoardSize(rawValue: size).map { Set($0.starPoints) } ?? []
         let centerCoord = size / 2
 
@@ -356,6 +375,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             let p = BoardPoint(x: px, y: py)
             if board.koPoint == p { continue }
             if board.isTrueEye(atIndex: idx, x: px, y: py, for: color) { continue }
+            let cavityTier = cavityTiers[idx]
 
             var emptyAdj = 0
             var touchedFriendly = false
@@ -399,14 +419,21 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 (selfGroupCount, resultingLibs) = test.groupSizeAndLibertiesCapped(at: idx, cap: 3)
             }
 
+            // Skip throwing stones into opponent's strictly dead small captured/enclosed pockets unless capturing.
+            if cavityTier == 1 && capturedCount == 0 { continue }
+            let isMediumSealedCavity = (cavityTier == 2 && capturedCount == 0)
+
             var score = Double.random(in: 0...0.35) + (joseki[p] ?? 0.0)
+            if isMediumSealedCavity {
+                score -= 8.5
+            }
             if capturedCount > 0 {
                 score += 9.0 + Double(capturedCount) * 5.0
             }
             if resultingLibs == 1 && capturedCount == 0 {
                 // Self-atari or failed escape that still has 1 liberty -> heavily penalize!
                 score -= 12.0 + Double(selfGroupCount) * 2.5
-            } else if resultingLibs == 2 {
+            } else if resultingLibs == 2 && !isMediumSealedCavity {
                 score += 0.8
             }
 
@@ -421,7 +448,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     } else if libs == 2 && resultingLibs > 2 {
                         score += 2.2 + Double(gCount) * 0.9
                     }
-                } else if board.grid[nb] == opp {
+                } else if board.grid[nb] == opp && !isMediumSealedCavity {
                     let libs = groupLibs[nb]
                     let gCount = groupCounts[nb]
                     if libs == 2 && resultingLibs >= 2 {
@@ -439,8 +466,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 if py + 1 < size { inspectNeighbor(idx + size) }
             }
 
-            // Local proximity to last move
-            if let last = lastPoint {
+            // Local proximity to last move (suppressed inside opponent's sealed cavity so captured spots don't bait AI)
+            if !isMediumSealedCavity, let last = lastPoint {
                 let dist = abs(p.x - last.x) + abs(p.y - last.y)
                 if dist <= 2 { score += 2.6 }
                 else if dist <= 4 { score += 1.3 }
@@ -462,32 +489,34 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             }
 
             // Apply famous Go master playstyle preferences
-            switch style {
-            case .balanced:
-                break
-            case .takemiya:
-                // Cosmic Style: favor 4th+ line, center influence, star points & side stars
-                if edgeDist >= 3 { score += 2.2 }
-                if isStarPoint {
-                    score += 3.0
+            if !isMediumSealedCavity {
+                switch style {
+                case .balanced:
+                    break
+                case .takemiya:
+                    // Cosmic Style: favor 4th+ line, center influence, star points & side stars
+                    if edgeDist >= 3 { score += 2.2 }
+                    if isStarPoint {
+                        score += 3.0
+                    }
+                    if isOpening && edgeDist <= 1 { score -= 1.8 }
+                case .leesedol:
+                    // Fighting Style: close-quarters contact, cuts, and sharp invasions
+                    if let last = lastPoint {
+                        let dist = abs(p.x - last.x) + abs(p.y - last.y)
+                        if dist <= 2 { score += 2.4 }
+                    }
+                    if touchedOpp { score += 1.6 }
+                case .leechangho:
+                    // Stone Buddha: solid 3rd-line territory, safe liberties, and calm defense
+                    if edgeDist == 2 { score += 1.8 }
+                    if resultingLibs >= 3 { score += 1.2 }
+                    if touchedFriendly { score += 0.9 }
+                case .goseigen:
+                    // Shin-Fuseki: 3-3, star points, Tengen, and light speedy extensions
+                    if isOpening && (edgeDist == 2 || edgeDist == 3) { score += 1.8 }
+                    if isOpening && px == centerCoord && py == centerCoord { score += 2.6 }
                 }
-                if isOpening && edgeDist <= 1 { score -= 1.8 }
-            case .leesedol:
-                // Fighting Style: close-quarters contact, cuts, and sharp invasions
-                if let last = lastPoint {
-                    let dist = abs(p.x - last.x) + abs(p.y - last.y)
-                    if dist <= 2 { score += 2.4 }
-                }
-                if touchedOpp { score += 1.6 }
-            case .leechangho:
-                // Stone Buddha: solid 3rd-line territory, safe liberties, and calm defense
-                if edgeDist == 2 { score += 1.8 }
-                if resultingLibs >= 3 { score += 1.2 }
-                if touchedFriendly { score += 0.9 }
-            case .goseigen:
-                // Shin-Fuseki: 3-3, star points, Tengen, and light speedy extensions
-                if isOpening && (edgeDist == 2 || edgeDist == 3) { score += 1.8 }
-                if isOpening && px == centerCoord && py == centerCoord { score += 2.6 }
             }
 
             scored.append((p, score))
@@ -508,7 +537,14 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         maxSteps: Int,
         simStamp: UInt32,
         blackStamp: inout [UInt32],
-        whiteStamp: inout [UInt32]
+        whiteStamp: inout [UInt32],
+        cavityStamp: inout [UInt32],
+        libStamp: inout [UInt32],
+        cavityStampGen: inout UInt32,
+        libStampGen: inout UInt32,
+        emptyQueue: inout [Int],
+        oppSeeds: inout [Int],
+        oppStack: inout [Int]
     ) -> StoneColor {
         var board = initialBoard
         var turn = initialTurn
@@ -564,6 +600,17 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         guard board.grid[idx] == nil else { continue }
                         if let ko = board.koPoint, ko.x == nx && ko.y == ny { continue }
                         guard !board.isTrueEye(atIndex: idx, x: nx, y: ny, for: turn) else { continue }
+                        guard !board.isInsideSmallDeadEnemyCavity(
+                            atIndex: idx,
+                            for: turn,
+                            cavityStamp: &cavityStamp,
+                            libStamp: &libStamp,
+                            stamp: &cavityStampGen,
+                            extStamp: &libStampGen,
+                            emptyQueue: &emptyQueue,
+                            oppSeeds: &oppSeeds,
+                            oppStack: &oppStack
+                        ) else { continue }
                         if board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn),
                            board.playFast(at: idx, color: turn) != nil {
                             if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
@@ -586,6 +633,17 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     let px = idx - py * board.size
                     if let ko = board.koPoint, ko.x == px && ko.y == py { continue }
                     if board.isTrueEye(atIndex: idx, x: px, y: py, for: turn) { continue }
+                    if board.isInsideSmallDeadEnemyCavity(
+                        atIndex: idx,
+                        for: turn,
+                        cavityStamp: &cavityStamp,
+                        libStamp: &libStamp,
+                        stamp: &cavityStampGen,
+                        extStamp: &libStampGen,
+                        emptyQueue: &emptyQueue,
+                        oppSeeds: &oppSeeds,
+                        oppStack: &oppStack
+                    ) { continue }
                     if !board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) {
                         if backupIdx == nil { backupIdx = idx }
                         continue

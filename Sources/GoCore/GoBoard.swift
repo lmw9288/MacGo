@@ -891,4 +891,210 @@ public struct GoBoard: Equatable, Sendable {
         }
         return emptyCount >= 2 || capturesEnemy || (emptyCount >= 1 && hasFriendly)
     }
+
+    /// Classifies empty intersections enclosed strictly by `color.opposite` where every bordering
+    /// opponent group still has healthy liberties outside the cavity (`libs >= max(4, cavitySize + 2)`):
+    /// - `0`: open or contested point (or opponent group is tight on outside liberties)
+    /// - `1`: strictly dead small cavity (`<= 6` intersections)
+    /// - `2`: sealed medium cavity (`7...10` intersections)
+    public func enclosedEnemyCavityTier(for color: StoneColor, groupLibs: [Int]) -> [UInt8] {
+        let total = size * size
+        var tiers = Array<UInt8>(repeating: 0, count: total)
+
+        withUnsafeTemporaryAllocation(of: UInt8.self, capacity: total) { visited in
+            visited.initialize(repeating: 0)
+            withUnsafeTemporaryAllocation(of: UInt16.self, capacity: total) { stack in
+                withUnsafeTemporaryAllocation(of: UInt16.self, capacity: total) { comp in
+                    grid.withUnsafeBufferPointer { gridPtr in
+                        groupLibs.withUnsafeBufferPointer { libsPtr in
+                            guard let visitedPtr = visited.baseAddress,
+                                  let stackPtr = stack.baseAddress,
+                                  let compPtr = comp.baseAddress,
+                                  let boardPtr = gridPtr.baseAddress,
+                                  let groupLibsPtr = libsPtr.baseAddress else { return }
+
+                            for i in 0..<total where boardPtr[i] == nil && visitedPtr[i] == 0 {
+                                var sp = 1
+                                var cp = 0
+                                var touchesFriendly = false
+                                var touchesOpp = false
+                                var minBoundaryLibs = Int.max
+
+                                visitedPtr[i] = 1
+                                stackPtr[0] = UInt16(i)
+
+                                @inline(__always)
+                                func scanNeighbor(_ nb: Int) {
+                                    if let g = boardPtr[nb] {
+                                        if g == color {
+                                            touchesFriendly = true
+                                        } else {
+                                            touchesOpp = true
+                                            let libs = groupLibsPtr[nb]
+                                            if libs < minBoundaryLibs {
+                                                minBoundaryLibs = libs
+                                            }
+                                        }
+                                    } else if visitedPtr[nb] == 0 {
+                                        visitedPtr[nb] = 1
+                                        stackPtr[sp] = UInt16(nb)
+                                        sp += 1
+                                    }
+                                }
+
+                                while sp > 0 {
+                                    sp -= 1
+                                    let curr = Int(stackPtr[sp])
+                                    compPtr[cp] = UInt16(curr)
+                                    cp += 1
+                                    let cy = curr / size
+                                    let cx = curr - cy * size
+                                    if cx > 0 { scanNeighbor(curr - 1) }
+                                    if cx + 1 < size { scanNeighbor(curr + 1) }
+                                    if cy > 0 { scanNeighbor(curr - size) }
+                                    if cy + 1 < size { scanNeighbor(curr + size) }
+                                }
+
+                                guard !touchesFriendly, touchesOpp, cp <= 10 else { continue }
+                                guard minBoundaryLibs >= max(4, cp + 2) else { continue }
+
+                                let tier: UInt8 = cp <= 6 ? 1 : 2
+                                for k in 0..<cp {
+                                    tiers[Int(compPtr[k])] = tier
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return tiers
+    }
+
+    /// Zero-allocation rollout guard: returns `true` when `idx` lies in a small (`<= 6` intersections)
+    /// cavity completely surrounded by `color.opposite`, none of the bordering enemy stones are in atari,
+    /// and every bordering enemy chain already has at least 2 external liberties (plus >= 4 total liberties).
+    public func isInsideSmallDeadEnemyCavity(
+        atIndex idx: Int,
+        for color: StoneColor,
+        cavityStamp: inout [UInt32],
+        libStamp: inout [UInt32],
+        stamp: inout UInt32,
+        extStamp: inout UInt32,
+        emptyQueue: inout [Int],
+        oppSeeds: inout [Int],
+        oppStack: inout [Int]
+    ) -> Bool {
+        guard grid[idx] == nil else { return false }
+        let opp = color.opposite
+
+        // Fast reject: touching a friendly stone or an enemy stone in atari
+        var hasAtariOrFriendly = false
+        forEachNeighbor(of: idx) { nb in
+            guard !hasAtariOrFriendly, let g = grid[nb] else { return }
+            if g == color || singleLibertyOfAtariGroup(at: nb) != nil {
+                hasAtariOrFriendly = true
+            }
+        }
+        if hasAtariOrFriendly { return false }
+
+        stamp &+= 1
+        if stamp == 0 {
+            for k in cavityStamp.indices { cavityStamp[k] = 0 }
+            stamp = 1
+        }
+        let curStamp = stamp
+
+        emptyQueue.removeAll(keepingCapacity: true)
+        oppSeeds.removeAll(keepingCapacity: true)
+        emptyQueue.append(idx)
+        cavityStamp[idx] = curStamp
+
+        var touchesFriendly = false
+        var head = 0
+        while head < emptyQueue.count {
+            let curr = emptyQueue[head]
+            head += 1
+            let cy = curr / size
+            let cx = curr - cy * size
+
+            @inline(__always)
+            func inspectEmptyAdj(_ nb: Int) {
+                if let g = grid[nb] {
+                    if g == color {
+                        touchesFriendly = true
+                    } else {
+                        oppSeeds.append(nb)
+                    }
+                } else if cavityStamp[nb] != curStamp {
+                    cavityStamp[nb] = curStamp
+                    emptyQueue.append(nb)
+                }
+            }
+
+            if cx > 0 { inspectEmptyAdj(curr - 1) }
+            if !touchesFriendly && cx + 1 < size { inspectEmptyAdj(curr + 1) }
+            if !touchesFriendly && cy > 0 { inspectEmptyAdj(curr - size) }
+            if !touchesFriendly && cy + 1 < size { inspectEmptyAdj(curr + size) }
+
+            if touchesFriendly || emptyQueue.count > 6 {
+                return false
+            }
+        }
+
+        guard !oppSeeds.isEmpty else { return false }
+
+        for seed in oppSeeds where cavityStamp[seed] != curStamp {
+            extStamp &+= 1
+            if extStamp == 0 {
+                for k in libStamp.indices { libStamp[k] = 0 }
+                extStamp = 1
+            }
+            let curExt = extStamp
+            var extLibs = 0
+            var internalLibs = 0
+
+            oppStack.removeAll(keepingCapacity: true)
+            oppStack.append(seed)
+            cavityStamp[seed] = curStamp
+
+            while let curr = oppStack.popLast() {
+                let cy = curr / size
+                let cx = curr - cy * size
+
+                @inline(__always)
+                func inspectChainAdj(_ nb: Int) {
+                    if let g = grid[nb] {
+                        if g == opp && cavityStamp[nb] != curStamp {
+                            cavityStamp[nb] = curStamp
+                            oppStack.append(nb)
+                        }
+                    } else if cavityStamp[nb] == curStamp {
+                        if libStamp[nb] != curExt {
+                            libStamp[nb] = curExt
+                            internalLibs += 1
+                        }
+                    } else if libStamp[nb] != curExt {
+                        libStamp[nb] = curExt
+                        extLibs += 1
+                    }
+                }
+
+                if cx > 0 { inspectChainAdj(curr - 1) }
+                if cx + 1 < size { inspectChainAdj(curr + 1) }
+                if cy > 0 { inspectChainAdj(curr - size) }
+                if cy + 1 < size { inspectChainAdj(curr + size) }
+
+                if extLibs >= 2 && (extLibs + internalLibs >= 4) {
+                    break
+                }
+            }
+
+            if extLibs < 2 || (extLibs + internalLibs < 4) {
+                return false
+            }
+        }
+
+        return true
+    }
 }

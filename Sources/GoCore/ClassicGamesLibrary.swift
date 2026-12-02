@@ -651,6 +651,248 @@ public enum ClassicGamesLibrary {
             highlightLabel: "第35手 半目鏖战",
             summary: "2016年第一届13路赛经典半决赛，双方激战152手最终石田芳夫仅以半目胜出。",
             sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[3]PB[石田芳夫九段]BR[9p, 24th Honinbo]PW[大桥拓文六段]WR[6p]KM[6.5]RE[B+0.5]DT[2016-07-23]PC[Nihon Ki-in]SZ[13]C[第一届13路赛最戏剧性的半目名局！老将石田芳夫与新锐大桥拓文鏖战152手并历经多次打劫，最终黑棋仅胜半目。];B[kd];W[cj];B[jj];W[dc];B[ek];W[id];B[de];W[dh];B[cc];W[cb]C[白10（C12）二路挡角，双方在左上角立刻爆发急所争夺与劫争伏笔。];B[cd];W[fd];B[bb];W[kc];B[lc];W[jc];B[le];W[kk];B[jk];W[kj];B[ki];W[li];B[lh];W[kh];B[ji];W[lg];B[lj];W[mh];B[lk];W[je];B[kb];W[jb];B[ka];W[ke];B[lf]C[黑35（M8）顺势长出抢攻右上白棋，在右侧攻杀中获取丰厚实利，奠定半目险胜根基。];W[jh];B[cl];W[hj];B[cg];W[dg];B[ch];W[ej];B[fk];W[cf];B[df];W[bf];B[ci];W[dj];B[bg];W[bi];B[be];W[hl];B[il];W[bl];B[gl];W[ik];B[jl];W[di];B[af];W[hm];B[hi];W[gj];B[bk];W[dl];B[al];W[dk];B[eb];W[bj];B[ih];W[kf];B[bm];W[ld];B[md];W[jd];B[ld];W[mb];B[lb];W[mf];B[ma];W[la];B[mc];W[ec];B[db];W[fb];B[gc];W[fc];B[gi];W[fj];B[he];W[ja];B[ma];W[ge];B[if];W[hg];B[ig];W[hf];B[jg];W[kg];B[ie];W[ij];B[gf];W[gg];B[ii];W[hd];B[ff];W[fg];B[fe];W[gd];B[fi];W[ea];B[ca];W[dm];B[im];W[fa];B[mj];W[da];B[mi];W[aj];B[ak];W[bh];B[ce];W[ah];B[lh];W[cb];B[db];W[li];B[eg];W[eh];B[ef];W[fh];B[lh];W[ck];B[cm];W[li];B[gm];W[hk];B[lh];W[eb];B[cb];W[li];B[dd];W[lh];B[ed];W[mg];B[kl];W[el];B[ag];W[jf];B[ei];W[me];B[gh];W[hh])"
+        ),
+        ClassicGame(
+            id: "2022-online13-final-yoshihara-kim",
+            title: "网络职业13路赛决赛 · 吉原由香里 vs 金秀俊",
+            players: "黑：吉原由香里六段  vs  白：金秀俊九段",
+            year: "2022",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 左下抢攻",
+            summary: "2022年日本网络职业13路锦标赛决赛，吉原由香里六段执黑85手中盘战胜金秀俊九段夺冠。",
+            sgf: "(;EV[Go online 13x13 pro tournament]RO[Final]PB[吉原由香里六段]BR[6p]PW[金秀俊九段]WR[9p]RE[B+R]DT[2022-07-02]SZ[13]CA[UTF-8]C[2022年网络职业13路赛决赛！开局即在上边与右上激烈角力，全盘仅85手黑棋中盘胜出。];B[kd];W[ic];B[cd];W[ec];B[jk];W[je];B[ke];W[jf];B[kg];W[ck]C[白10（C3）在左下三三守角并照应下边发展，拉开全盘攻防序幕。];B[dc];W[eb];B[cg];W[kc];B[jd];W[jc];B[id];W[hd];B[he];W[de];B[ce];W[kk];B[kl];W[jj];B[kj];W[lk];B[ll];W[ge];B[ki];W[ch];B[dg];W[bh];B[ek];W[gk];B[cl]C[黑35（C2）抢先贴攻左下白形要害，在左下与下边同时施压并占据先手主动。];W[bl];B[ei];W[dl];B[el];W[ie];B[hf];W[kf];B[lf];W[jg];B[jh];W[ik];B[jl];W[le];B[ld];W[lg];B[me];W[kh];B[ji];W[gf];B[hg];W[li];B[lj];W[gg];B[hh];W[lc];B[ig];W[gh];B[hi];W[mc];B[if];W[fj];B[cj];W[dk];B[ej];W[dh];B[eh];W[eg];B[ef];W[fg];B[bj];W[dj];B[di];W[ci];B[bk];W[cm];B[bg];W[ak];B[ah];W[aj];B[bi])"
+        ),
+        ClassicGame(
+            id: "2021-fujisawa13-ueno-hirose",
+            title: "藤泽塾13路赛 · 上野爱咲美 vs 广濑优一",
+            players: "黑：上野爱咲美四段  vs  白：广濑优一五段",
+            year: "2021",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 左边反击",
+            summary: "2021年藤泽塾13路锦标赛，“重锤少女”上野爱咲美迎战广濑优一五段，鏖战107手白胜1目半。",
+            sgf: "(;EV[Fujisawa School 13x13 Tournament]RO[1]PB[上野爱咲美四段]BR[4p]PW[广濑优一五段]WR[5p]KM[6.5]RE[W+1.5]DT[2021]SZ[13]CA[UTF-8]C[藤泽一门13路对抗名局！擅长力量搏杀的上野爱咲美与广濑优一鏖战107手，1目半决胜。];B[jd];W[dc];B[dk];W[jk];B[ce];W[ji];B[fc];W[fd];B[gc];W[ed]C[白10（E10）在上边扳粘定型，加固上方阵地并把战火引向左侧与中腹。];B[cc];W[cb];B[bd];W[eg];B[bb];W[he];B[jf];W[dj];B[ek];W[cj];B[ck];W[bk];B[bl];W[le];B[kg];W[jc];B[kc];W[kd];B[id];W[kb];B[lc];W[ic];B[hd];W[lb];B[dh]C[黑35（D6）抢先在左边贴出反击并切断白子联络，双方在左侧爆发激烈接触战。];W[dg];B[ch];W[fi];B[ei];W[gj];B[fj];W[fh];B[db];W[cg];B[bg];W[gk];B[bi];W[lh];B[ih];W[jh];B[ig];W[hi];B[lg];W[li];B[fl];W[gl];B[fk];W[hb];B[gg];W[de];B[ec];W[cf];B[dd];W[bf];B[ee];W[fe];B[df];W[ff];B[gm];W[hm];B[fm];W[hl];B[gh];W[gi];B[eh];W[fg];B[gb];W[ag];B[bh];W[ke];B[mf];W[mc];B[hf];W[ge];B[if];W[hc];B[gd];W[ga];B[fa];W[ha];B[ii];W[ij];B[kh];W[ki];B[me];W[ah];B[ai];W[af];B[mh];W[mi];B[mg];W[hh];B[be];W[ae];B[ad];W[ld];B[de])"
+        ),
+        ClassicGame(
+            id: "2021-fujisawa13-aoki-seki",
+            title: "藤泽塾13路赛 · 青木裕孝 vs 关航太郎",
+            players: "黑：青木裕孝二段  vs  白：关航太郎三段",
+            year: "2021",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 右边夹攻",
+            summary: "2021年藤泽塾13路赛，后来的日本天元关航太郎执白94手展现犀利中盘计算力胜出。",
+            sgf: "(;EV[Fujisawa School 13x13 Tournament]RO[1]PB[青木裕孝二段]BR[2p]PW[关航太郎三段]WR[3p]KM[6.5]RE[W+R]DT[2021]SZ[13]CA[UTF-8]C[藤泽塾新锐对决！日后夺得天元头衔的关航太郎在13路乱战中展现出极高计算精度。];B[jd];W[dj];B[jj];W[dd];B[fk];W[kc];B[kd];W[jc];B[id];W[ic]C[白10（J11）在上边退守求稳，先把上方白块安顿妥当再图反击右边与中腹。];B[hd];W[gb];B[ch];W[dh];B[dg];W[eh];B[cj];W[ck];B[ci];W[dl];B[cf];W[hk];B[hj];W[gj];B[gk];W[kj];B[kk];W[ij];B[hi];W[jk];B[ji];W[ii];B[ih];W[ik];B[jh]C[黑35（K6）在右边稳步扳接并压迫中央白棋联络，试图借外势扭转实地平衡。];W[kl];B[lk];W[ll];B[lj];W[fj];B[gh];W[ek];B[cc];W[cd];B[dc];W[ed];B[bd];W[be];B[bc];W[ce];B[bf];W[ec];B[ae];W[lc];B[ld];W[md];B[me];W[mc];B[li];W[le];B[mf];W[mk];B[lf];W[bj];B[bi];W[fe];B[eb];W[fb];B[db];W[ge];B[bk];W[bl];B[ml];W[mm];B[aj];W[if];B[gd];W[ef];B[jf];W[hg];B[hh];W[al];B[mj];W[ml];B[hl];W[jl];B[fl];W[gm];B[gg];W[hf];B[fc];W[eg];B[fa];W[hc])"
+        ),
+        ClassicGame(
+            id: "2021-fujisawa13-final-hirose-seki",
+            title: "藤泽塾13路决赛 · 广濑优一 vs 关航太郎",
+            players: "黑：广濑优一五段  vs  白：关航太郎三段",
+            year: "2021",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 上边接应",
+            summary: "2021年藤泽塾13路赛决赛，广濑优一五段执黑115手击败关航太郎夺冠。",
+            sgf: "(;EV[Fujisawa School 13x13 Tournament]RO[Final]PB[广濑优一五段]PW[关航太郎三段]KM[6.5]RE[B+R]DT[2021]SZ[13]CA[UTF-8]C[藤泽塾13路决赛名局！双方开局即在左路和中腹爆发密集接触战，115手寸土必争。];B[kd];W[dj];B[cd];W[jj];B[gc];W[ch];B[kh];W[ki];B[jh];W[hj]C[白10（H4）在下边中路跃出照应右中腹白子，同时牵制黑棋下边扩张。];B[fk];W[jd];B[kc];W[jf];B[kf];W[ek];B[fj];W[hh];B[fh];W[dd];B[cc];W[df];B[ck];W[el];B[bh];W[bi];B[ci];W[cj];B[cg];W[di];B[dg];W[bg];B[cf];W[gd];B[hc]C[黑35（H11）在上边中路积极向右上展开，兼顾中腹厚味与上方实空争夺。];W[fc];B[hd];W[ge];B[he];W[gf];B[hg];W[hf];B[ig];W[if];B[kk];W[gg];B[gh];W[jk];B[hi];W[dc];B[li];W[lj];B[kj];W[lk];B[hb];W[cb];B[bb];W[eb];B[ca];W[bf];B[ef];W[ee];B[db];W[de];B[ce];W[eg];B[fg];W[ff];B[dh];W[fb];B[ci];W[jc];B[kl];W[ji];B[lg];W[ll];B[bj];W[ch];B[jl];W[ah];B[hl];W[kb];B[lb];W[jb];B[fl];W[la];B[mb];W[jg];B[ih];W[ac];B[je];W[ie];B[ke];W[ab];B[ei];W[fm];B[gm];W[em];B[bl];W[cm];B[be];W[ae];B[ad];W[bd];B[af];W[ag];B[bc];W[ad];B[dk];W[ej];B[dl];W[dm];B[bm];W[aj];B[bk])"
+        ),
+        ClassicGame(
+            id: "2014-pro13-qf-takao-so",
+            title: "日本职业13路八强 · 高尾绅路 vs 苏耀国",
+            players: "黑：高尾绅路九段  vs  白：苏耀国八段",
+            year: "2014",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 右上定型",
+            summary: "2014年日本首届职业13路赛八强战，高尾绅路九段执黑101手中盘击败旅日棋手苏耀国八段。",
+            sgf: "(;EV[Pro 13x13 tournament]RO[1]PB[高尾绅路九段]BR[9p]PW[苏耀国八段]WR[8p]KM[6.5]RE[B+R]DT[2014-08-31]PC[高尾绅路与苏耀国在首届职业13路赛八强战相遇，黑方依靠犀利劫争与右边攻击掌控全局。]SZ[13]CA[UTF-8];B[jd];W[dj];B[kj];W[ik];B[cd];W[hc];B[ic];W[hd];B[jf];W[ed]C[白10（E10）在上边顶补稳固上方白块，同时对左侧黑阵保持牵制。];B[ec];W[dc];B[dd];W[cc];B[bc];W[bb];B[ee];W[fd];B[bd];W[eb];B[ch];W[df];B[dg];W[bi];B[bh];W[fk];B[hb];W[gb];B[jk];W[ke];B[je];W[kd];B[kf];W[jb];B[kc]C[黑35（L11）在右上及时拐出压迫白棋，顺势将右上角与右边厚味连成一片确立优势。];W[ib];B[ij];W[il];B[hj];W[ef];B[cf];W[eg];B[ci];W[cj];B[kb];W[de];B[bj];W[bk];B[ai];W[jc];B[ek];W[el];B[ej];W[dl];B[jl];W[ce];B[be];W[ig];B[jh];W[bf];B[cg];W[ac];B[af];W[lc];B[lb];W[le];B[lf];W[la];B[me];W[gl];B[bl];W[ka];B[ld];W[eh];B[cl];W[ck];B[ak];W[jm];B[km];W[im];B[kl];W[hk];B[hf];W[hh];B[he];W[gj];B[di];W[dk];B[ei];W[cm];B[cb];W[db];B[ab];W[aa];B[hg];W[ii];B[gh];W[gi];B[ih];W[hi];B[fe])"
+        ),
+        ClassicGame(
+            id: "2014-pro13-qf-mimura-chou",
+            title: "日本职业13路八强 · 三村智保 vs 张栩",
+            players: "黑：三村智保九段  vs  白：张栩九段",
+            year: "2014",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 右上跳出",
+            summary: "2014年日本职业13路赛八强战，张栩九段执白86手灵活转换轻取胜局。",
+            sgf: "(;EV[Pro 13x13 tournament]RO[1]PB[三村智保九段]BR[9p]PW[张栩九段]WR[9p]KM[6.5]RE[W+R]DT[2014-08-31]PC[13路赛高手对决：张栩在开局左下角的绞杀中行棋轻灵，仅86手便锁定胜局。]SZ[13]CA[UTF-8];B[jd];W[dc];B[kj];W[dk];B[di];W[cg];B[ck];W[cl];B[cj];W[gk]C[白10（G3）在下边中路轻灵一跳腾挪，分割左下黑形并抢占下腹要点。];B[eg];W[de];B[el];W[dl];B[ek];W[ej];B[dj];W[em];B[fj];W[fl];B[ei];W[ik];B[jl];W[ii];B[jh];W[kk];B[jk];W[jj];B[ji];W[ij];B[lk];W[ih];B[jg];W[jc];B[kc]C[黑35（L11）在右上贴出与上方白棋对攻，企图借外势反攻弥补左下失地。];W[ic];B[kb];W[ig];B[jf];W[id];B[je];W[il];B[kl];W[bl];B[fe];W[fc];B[ed];W[dd];B[ch];W[dg];B[bk];W[fk];B[bh];W[bg];B[ag];W[af];B[ah];W[be];B[he];W[jb];B[gc];W[gb];B[ec];W[eb];B[fd];W[fb];B[hc];W[hb];B[ja];W[ef];B[ff];W[fg];B[gg];W[fh];B[eh];W[gh];B[bi];W[hf];B[ie];W[gf];B[al];W[ej];B[gi];W[ia];B[ka];W[gd])"
+        ),
+        ClassicGame(
+            id: "2014-pro13-semi-ishida-omeien",
+            title: "日本职业13路半决赛 · 石田芳夫 vs 王铭琬",
+            players: "黑：石田芳夫九段  vs  白：王铭琬九段",
+            year: "2014",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 右上打劫",
+            summary: "2014年日本职业13路赛半决赛，冠军石田芳夫执黑89手击败王铭琬挺进决赛。",
+            sgf: "(;EV[Pro 13x13 tournament]RO[2]PB[石田芳夫九段]BR[9p, 24th Honinbo]PW[王铭琬九段]WR[9p]KM[6.5]RE[B+R]DT[2014-08-31]PC[半决赛强强对话：“电子计算机”石田芳夫精准算清右上大对杀，89手击败王铭琬晋级决赛。]SZ[13]CA[UTF-8];B[kd];W[id];B[gc];W[kc];B[lc];W[jc];B[le];W[dd];B[ge];W[if]C[白10（J8）在中腹及时镇出，配合右上与中央展开复杂对攻与联络战。];B[jg];W[ig];B[jh];W[fd];B[gd];W[ih];B[ji];W[jf];B[kf];W[ii];B[jj];W[fg];B[ie];W[je];B[jd];W[he];B[ic];W[ib];B[hc];W[lb];B[mb];W[ld];B[md];W[ke];B[ld]C[黑35（M10）在右上果断打吃做劫收紧对方气口，成为奠定本局右上胜负的决定性一手。];W[lf];B[kg];W[ka];B[jb];W[kb];B[hb];W[mf];B[lg];W[ma];B[la];W[ja];B[db];W[ma];B[mg];W[mc];B[me];W[dc];B[eb];W[cb];B[ff];W[eg];B[gg];W[gh];B[ef];W[df];B[dg];W[dh];B[cg];W[ch];B[hk];W[gk];B[hj];W[cf];B[fh];W[eh];B[hh];W[fi];B[hi];W[gl];B[gj];W[fj];B[hl];W[fb];B[fc];W[ec];B[fk];W[fl];B[ek];W[el];B[dk];W[dl];B[ck];W[cl];B[bl])"
+        ),
+        ClassicGame(
+            id: "2015-kansai13-seto-murakawa",
+            title: "关西棋院13路对抗 · 濑户大树 vs 村川大介",
+            players: "黑：濑户大树七段  vs  白：村川大介王座",
+            year: "2015",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 上边并补",
+            summary: "2015年关西棋院13路二番胜负第二局，村川大介王座执白再胜1目半零封对手。",
+            sgf: "(;EV[2015 Kansai Ki-in 2-game 13x13 matches]RO[2]PB[濑户大树七段]BR[7p]PW[村川大介王座]WR[Oza]TM[20m]KM[6.5]RE[W+1.5]SZ[13]CA[UTF-8]C[关西二番胜负次局再战：继首局执黑胜出后，村川大介次局执白117手再以1目半险胜。];B[kd];W[dj];B[dc];W[kj];B[ch];W[fk];B[gj];W[fj];B[gh];W[de]C[白10（D9）果断投入左边并抢占中上要点，试图打破黑棋左侧厚势。];B[dg];W[ff];B[fi];W[hi];B[gi];W[fd];B[cj];W[eh];B[ck];W[hk];B[fc];W[gc];B[ed];W[ee];B[gd];W[fe];B[hc];W[gb];B[hd];W[hb];B[ib];W[fb];B[ec];W[jc];B[ic]C[黑35（J11）在上边并出加强联络，准备在上方与白棋展开正面对决。];W[jd];B[hf];W[jf];B[jg];W[jb];B[ha];W[cc];B[eb];W[ig];B[if];W[je];B[gk];W[gl];B[ih];W[cb];B[kg];W[le];B[lf];W[hg];B[gg];W[hh];B[hj];W[ii];B[ij];W[ji];B[gf];W[kf];B[cf];W[be];B[hl];W[dk];B[el];W[eg];B[ei];W[di];B[dh];W[ci];B[bi];W[bj];B[bh];W[cl];B[bk];W[bl];B[aj];W[fl];B[dl];W[jl];B[ce];W[cd];B[kk];W[dm];B[al];W[kl];B[jk];W[lk];B[lj];W[li];B[bf];W[dd];B[fa];W[bd];B[gm];W[il];B[ik];W[mj];B[ja];W[im];B[hm];W[kb];B[ka];W[la];B[ia];W[lb];B[da];W[db];B[ga];W[bb];B[ae];W[ad];B[af];W[ca];B[ea])"
+        ),
+        ClassicGame(
+            id: "2015-kansai13-yun-yu",
+            title: "关西棋院13路对抗 · 尹春浩 vs 余正麒",
+            players: "黑：尹春浩三段  vs  白：余正麒七段",
+            year: "2015",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 右上反击",
+            summary: "2015年关西棋院13路二番胜负第一局，尹春浩三段71手力克关西主力余正麒七段。",
+            sgf: "(;EV[2015 Kansai Ki-in 2-game 13x13 matches]RO[3]PB[尹春浩三段]BR[3p]PW[余正麒七段]WR[7p]TM[20m]KM[6.5]RE[B+R]DT[2015-06-13]SZ[13]CA[UTF-8]C[全盘仅71手的快节奏激战！尹春浩三段开局即与余正麒七段在左侧近身搏杀并迅速取胜。];B[kd];W[dc];B[dk];W[ci];B[jj];W[ej];B[dj];W[di];B[ei];W[fj]C[白10（F4）在下边贴出强硬对抗黑左下阵势，挑起左侧大规模肉搏战。];B[eh];W[bk];B[fl];W[gk];B[bl];W[dg];B[gh];W[hi];B[de];W[df];B[bj];W[ce];B[gi];W[hj];B[jh];W[hh];B[gf];W[hg];B[ee];W[dd];B[he];W[jg];B[kh];W[je];B[jd]C[黑35（K10）在右上果断扳出反击，阻止白棋连通右上并牢牢掌握全盘主动权。];W[ie];B[id];W[jk];B[kk];W[kl];B[ik];W[jl];B[ij];W[gg];B[ef];W[gd];B[hd];W[il];B[lk];W[hk];B[gl];W[hl];B[kf];W[fg];B[eg];W[ff];B[cd];W[be];B[fe];W[bi];B[ak];W[ll];B[dh];W[bg];B[eb];W[kg];B[lg];W[lh];B[ig];W[ge];B[hf])"
+        ),
+        ClassicGame(
+            id: "2015-kansai13-yu-yun",
+            title: "关西棋院13路对抗 · 余正麒 vs 尹春浩",
+            players: "黑：余正麒七段  vs  白：尹春浩三段",
+            year: "2015",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 中腹抢攻",
+            summary: "2015年关西棋院13路二番胜负第二局，余正麒七段与尹春浩三段换先激战106手，白胜。",
+            sgf: "(;EV[2015 Kansai Ki-in 2-game 13x13 matches]RO[4]PB[余正麒七段]BR[7p]PW[尹春浩三段]WR[3p]TM[20m]KM[6.5]RE[W+R]DT[2015-07-11]SZ[13]CA[UTF-8]C[关西13路二番胜负次局：双方互换黑白后再次在中腹展开激烈转换战，鏖战至106手。];B[jd];W[dc];B[kj];W[dk];B[di];W[fk];B[ck];W[cl];B[cj];W[cf]C[白10（C8）在左边稳守边空，以厚实步调应对黑棋对左下阵型的攻势。];B[el];W[dl];B[hk];W[fi];B[dg];W[bh];B[df];W[ce];B[ed];W[ec];B[fd];W[hj];B[ij];W[hi];B[gk];W[fl];B[ii];W[ik];B[jk];W[il];B[hh];W[gj];B[ej];W[fg];B[ff]C[黑35（F8）在中腹及时挺出反击，抢占中央急所并争取切断白棋上下联系。];W[gg];B[fc];W[jl];B[kl];W[lk];B[kk];W[kd];B[ke];W[le];B[kc];W[ld];B[je];W[lc];B[kb];W[kg];B[lh];W[lg];B[bg];W[cg];B[ch];W[bi];B[cd];W[dd];B[de];W[bd];B[be];W[cc];B[bf];W[cd];B[bj];W[ek];B[ci];W[fb];B[gb];W[eb];B[kf];W[lf];B[fj];W[gi];B[lb];W[kh];B[li];W[ih];B[hg];W[hf];B[jh];W[ji];B[ig];W[ki];B[ll];W[jj];B[jg];W[ih];B[gf];W[km];B[lm];W[mj];B[lj];W[ml];B[mk];W[ae];B[ai];W[lk];B[bb];W[cb];B[mk];W[af];B[ah];W[lk];B[ga];W[mk])"
+        ),
+        ClassicGame(
+            id: "2015-kansai13-yukawa-kurahashi",
+            title: "关西棋院13路对抗 · 汤川光久 vs 仓桥正行",
+            players: "黑：汤川光久九段  vs  白：仓桥正行九段",
+            year: "2015",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 中腹粘接",
+            summary: "2015年关西棋院13路九段对抗，仓桥正行九段执白98手中盘胜汤川光久九段。",
+            sgf: "(;EV[2015 Kansai Ki-in 2-game 13x13 matches]RO[5]PB[汤川光久九段]BR[9p]PW[仓桥正行九段]WR[9p]TM[20m]KM[6.5]RE[W+R]SZ[13]CA[UTF-8]C[两位关西老牌九段展开13路智慧碰撞：开局即在两侧连番试手筋，最终98手见高低。];B[kd];W[kk];B[dc];W[cj];B[cf];W[ic];B[ek];W[jg];B[je];W[fc]C[白10（F11）在上边小飞压低黑阵，同时照应右上边白子联络。];B[cl];W[ch];B[ef];W[eh];B[hk];W[kb];B[ki];W[ik];B[il];W[ij];B[jl];W[kj];B[kg];W[gk];B[hj];W[kf];B[jf];W[kh];B[lg];W[jh];B[lf];W[fk];B[hh];W[gi];B[hi]C[黑35（H5）在中腹粘接补断并稳固中央厚味，反过来威胁白棋右上大龙退路。];W[fl];B[gl];W[gm];B[hl];W[li];B[kl];W[ll];B[hc];W[hb];B[ib];W[jb];B[gb];W[ia];B[lm];W[ml];B[fi];W[ej];B[gc];W[lc];B[el];W[fh];B[em];W[gh];B[gj];W[fj];B[fm];W[dk];B[dl];W[fb];B[bi];W[bj];B[bh];W[ci];B[ge];W[ga];B[cg];W[hg];B[gg];W[gf];B[fg];W[ck];B[hf];W[bl];B[ig];W[cm];B[hm];W[fe];B[ff];W[dd];B[cd];W[db];B[cb];W[ec];B[cc];W[ca];B[ba];W[da];B[lh];W[ji];B[bc];W[ld];B[le];W[bg])"
+        ),
+        ClassicGame(
+            id: "2015-kansai13-kurahashi-yukawa",
+            title: "关西棋院13路对抗 · 仓桥正行 vs 汤川光久",
+            players: "黑：仓桥正行九段  vs  白：汤川光久九段",
+            year: "2015",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 左下抢逼",
+            summary: "2015年关西棋院13路九段对抗第二局，仓桥正行执黑75手快速压制汤川光久胜出。",
+            sgf: "(;EV[2015 Kansai Ki-in 2-game 13x13 matches]RO[6]PB[仓桥正行九段]BR[9p]PW[汤川光久九段]WR[9p]TM[20m]KM[6.5]RE[B+R]SZ[13]CA[UTF-8]C[仓桥正行与汤川光久换先再战，黑方在前35手便牢牢把控上边实地与左路攻势。];B[kd];W[dc];B[dk];W[ci];B[jj];W[ic];B[de];W[cg];B[fd];W[ie]C[白10（J9）在中腹轻松跳出腾挪，避免在上方局部过早陷入被动。];B[kf];W[ig];B[cc];W[cb];B[cd];W[eb];B[fb];W[fc];B[gc];W[ec];B[hd];W[je];B[jc];W[id];B[gb];W[ed];B[ee];W[fe];B[gd];W[bb];B[ff];W[ke];B[le];W[ej];B[dj]C[黑35（D4）在左下压低并紧逼白左下联络，把左边白棋逼入苦战75手迅速获胜。];W[ei];B[ek];W[gj];B[gi];W[di];B[hi];W[fk];B[hf];W[lf];B[ld];W[kg];B[jh];W[hg];B[jg];W[gg];B[gf];W[if];B[fh];W[jf];B[lh];W[jb];B[kb];W[ia];B[hb];W[ib];B[lg];W[lb];B[mf];W[ka];B[kc];W[fg];B[eg];W[eh];B[hj];W[dg];B[ef];W[be];B[bd];W[ce];B[fa])"
+        ),
+        ClassicGame(
+            id: "2010-igofest13-umezawa-suzuki",
+            title: "东京围棋节女子13路 · 梅泽由香里 vs 铃木步",
+            players: "黑：梅泽由香里  vs  白：铃木步",
+            year: "2010",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 右边切断",
+            summary: "2010年东京围棋节女子13路名局，梅泽由香里对阵铃木步，白方在中盘转换后大胜。",
+            sgf: "(;EV[IGO Festival 2010 Ladies 13x13 match]RO[1]PB[梅泽由香里]PW[铃木步]KM[6.5]RE[W+15.5]DT[2010-10-15]PC[2010年东京围棋节特别企划女子13路赛：《棋魂》监修梅泽由香里对阵强手铃木步。]SZ[13]CA[UTF-8];B[kd];W[dj];B[jk];W[dc];B[de];W[id];B[jf];W[kc];B[lc];W[jc]C[白10（K11）在右上尖顶紧凑定型，迅速夺下右上角实地。];B[fd];W[ke];B[je];W[ld];B[jd];W[lb];B[fk];W[dh];B[be];W[fc];B[gc];W[ed];B[ee];W[gd];B[fe];W[hc];B[ck];W[dk];B[bj];W[gi];B[hj];W[hi];B[ij];W[jh];B[le]C[黑35（M9）在右边发力断开白子联络，意图通过猛攻右侧挽回上方实地损失。];W[mc];B[hf];W[fj];B[gj];W[fh];B[bh];W[kj];B[kk];W[lg];B[kf];W[li];B[lk];W[ge];B[gf];W[eg];B[kh];W[kg];B[ji];W[jg];B[ff];W[bg];B[cc];W[cb];B[bc];W[ch];B[bi];W[fl];B[gl];W[ek];B[gk];W[bb];B[gb];W[fb];B[hb];W[ic];B[dd];W[ec];B[cg];W[cf];B[ki];W[lh])"
+        ),
+        ClassicGame(
+            id: "2010-igofest13-xie-nagashima",
+            title: "东京围棋节女子13路 · 谢依旻 vs 长岛梢惠",
+            players: "黑：谢依旻  vs  白：长岛梢惠",
+            year: "2010",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 左上提劫",
+            summary: "2010年东京围棋节女子13路名局，女王谢依旻与长岛梢惠激战60手，白仅以半目险胜！",
+            sgf: "(;EV[IGO Festival 2010 Ladies 13x13 match]RO[2]PB[谢依旻]PW[长岛梢惠]KM[6.5]RE[W+0.5]DT[2010-10-15]PC[超紧凑的60手半目大战！日本女子围棋传奇谢依旻与长岛梢惠寸土不让，最终0.5目定胜负。]SZ[13]CA[UTF-8];B[jd];W[dc];B[kj];W[dk];B[ci];W[cg];B[fk];W[ej];B[fj];W[fi]C[白10（F5）在中腹紧气反攻，把左路战斗向中央延伸。];B[gi];W[eh];B[hj];W[gh];B[hh];W[gg];B[ce];W[hg];B[dg];W[cf];B[cc];W[de];B[dd];W[ed];B[cd];W[ee];B[ec];W[fc];B[db];W[eb];B[cl];W[dl];B[ck];W[dc];B[cb]C[黑35（C12）抢在左上提吃定型并争抢角部官子要点，13路棋盘半目胜负之细微可见一斑。];W[kc];B[kd];W[jc];B[id];W[ic];B[jg];W[be];B[bd];W[ih];B[bi];W[ki];B[ji];W[jh];B[kh];W[ii];B[li];W[kg];B[lg];W[jj];B[jk];W[ki];B[kf];W[kk];B[ji];W[bg])"
+        ),
+        ClassicGame(
+            id: "2010-igofest13-final-suzuki-nagashima",
+            title: "东京围棋节女子13路决赛 · 铃木步 vs 长岛梢惠",
+            players: "黑：铃木步五段  vs  白：长岛梢惠初段",
+            year: "2010",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 下边靠断",
+            summary: "2010年东京围棋节女子13路赛决赛，铃木步五段执黑63手速胜长岛梢惠夺冠。",
+            sgf: "(;EV[IGO Festival 2010 Ladies 13x13 match]RO[Final]PB[铃木步五段]BR[5p]PW[长岛梢惠初段]WR[1p]KM[6.5]RE[B+R]DT[2010-10-15]PC[女子13路赛决赛短兵相接仅63手结束，铃木步五段在中下腹展现出极强行棋厚味。]SZ[13]CA[UTF-8];B[kd];W[dc];B[ce];W[kj];B[fc];W[de];B[df];W[ee];B[cd];W[ec]C[白10（E11）在上边打吃定型后迅速转往中上布防，试图稳住上方实地。];B[ic];W[cj];B[cc];W[ge];B[ek];W[di];B[ik];W[jk];B[ij];W[kh];B[cl];W[jc];B[jd];W[ib];B[jb];W[hc];B[id];W[hb];B[cg];W[eh];B[il];W[le];B[fg];W[fk];B[ej]C[黑35（E4）在下边中路强硬靠出切入，配合左路厚势收网63手干净拿下冠军。];W[fj];B[fl];W[gl];B[el];W[fi];B[ei];W[fh];B[dh];W[gk];B[ih];W[eg];B[jg];W[bl];B[ck];W[kc];B[ld];W[kb];B[lb];W[lc];B[mc];W[ja];B[kg];W[lg];B[lf];W[kf];B[kk];W[jj];B[lk])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-takemiya-ohashi",
+            title: "第一届13路赛八强 · 武宫正树 vs 大桥拓文",
+            players: "黑：武宫正树九段  vs  白：大桥拓文六段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 中腹提打",
+            summary: "2016年第一届13路赛次轮，“宇宙流”宗师武宫正树与新锐大桥拓文鏖战101手，白胜半目。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[2]PB[武宫正树九段]BR[9p]PW[大桥拓文六段]WR[6p]KM[6.5]RE[W+0.5]DT[2016-07-05]SZ[13]CA[UTF-8]C[“宇宙流”宗师武宫正树挑战13路小棋盘！全盘激战101手直到终局仅差半目，极具观赏性。];B[jd];W[dj];B[jj];W[dc];B[de];W[fc];B[ch];W[ci];B[dh];W[fk]C[白10（F3）在下边小尖紧逼，配合左路阵地构筑边空迎战宇宙流。];B[cc];W[cb];B[cd];W[bb];B[kh];W[bh];B[bg];W[bi];B[ge];W[hd];B[he];W[hk];B[id];W[ib];B[jb];W[hi];B[ik];W[hl];B[il];W[ji];B[ki];W[ij];B[jh];W[jk];B[ii]C[黑35（J5）在中腹偏右及时挺出加固棋形，随即在右上角展开决定半目归属的大劫争。];W[hj];B[kk];W[hb];B[jl];W[kb];B[ja];W[jc];B[kc];W[ic];B[lb];W[kd];B[lc];W[ig];B[hh];W[ih];B[hg];W[ji];B[if];W[bf];B[cg];W[jg];B[ii];W[la];B[ka];W[ji];B[ej];W[di];B[ii];W[eh];B[ji];W[cf];B[df];W[eg];B[dg];W[fe];B[fd];W[ed];B[ff];W[gd];B[ef];W[fh];B[ag];W[ae];B[hm];W[gm];B[im];W[fl];B[be];W[ad];B[af];W[gg];B[gf];W[gh];B[hf];W[ia];B[ma];W[bc];B[ah];W[ai];B[ee];W[fd];B[bd];W[ac];B[dd];W[fg];B[jf])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-takemiya-okeii",
+            title: "第一届13路赛首轮 · 武宫正树 vs 王景怡",
+            players: "黑：武宫正树九段  vs  白：王景怡二段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 右边紧气",
+            summary: "2016年第一届13路赛首轮，武宫正树九段执黑激战114手以半目险胜王景怡晋级。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[1]PB[武宫正树九段]BR[9p]PW[王景怡二段]WR[2p]KM[6.5]RE[B+0.5]DT[2016-07-05]SZ[13]CA[UTF-8]C[连续两轮奉献半目名局！武宫正树面对女子强将王景怡激战114手，黑棋半目险胜晋级。];B[jd];W[dd];B[jk];W[dk];B[di];W[cg];B[fj];W[ci];B[dh];W[ch]C[白10（C6）在左路稳步挡下连片，把左侧势力与左下角连接成坚固阵地。];B[dj];W[cj];B[ek];W[dl];B[ki];W[hc];B[hd];W[gd];B[he];W[kc];B[kd];W[jc];B[gc];W[ic];B[fd];W[ef];B[ge];W[ld];B[le];W[lc];B[hb];W[lf];B[kf];W[me];B[ke]C[黑35（L9）在右边稳健紧气并把守右翼官子要点，成为半目险胜的重要铺垫。];W[lg];B[md];W[mc];B[kg];W[lh];B[li];W[ib];B[cc];W[cd];B[dc];W[fl];B[gk];W[gl];B[hk];W[bc];B[bb];W[bd];B[el];W[em];B[hl];W[fg];B[gg];W[fb];B[gb];W[ec];B[db];W[eb];B[da];W[ed];B[ab];W[fh];B[gh];W[dm];B[dg];W[df];B[ff];W[eg];B[ia];W[ja];B[ha];W[la];B[fi];W[hm];B[im];W[fm];B[kh];W[mf];B[mh];W[il];B[gm];W[ba];B[ca];W[hm];B[jm];W[jl];B[gm];W[id];B[hm];W[ie];B[if];W[ee];B[ac];W[ad];B[fe];W[je];B[jf];W[fc];B[fk];W[ei];B[ej];W[eh];B[mi];W[ea];B[aa];W[fa];B[gd];W[md];B[mg];W[ga])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-choriyu-takao",
+            title: "第一届13路赛首轮 · 张丰猷 vs 高尾绅路",
+            players: "黑：张丰猷八段  vs  白：高尾绅路九段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 左上守角",
+            summary: "2016年第一届13路赛首轮，张丰猷八段执黑110手以1目半力克强敌高尾绅路九段。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[1]PB[张丰猷八段]BR[8p]PW[高尾绅路九段]WR[9p]KM[6.5]RE[B+1.5]DT[2016-07-02]SZ[13]CA[UTF-8]C[实力派八段张丰猷对阵九段强豪高尾绅路，全盘攻防紧凑有序，黑棋1目半险胜晋级。];B[jd];W[dd];B[kj];W[dk];B[ci];W[cj];B[ej];W[ek];B[fj];W[gk]C[白10（G3）在下边虎补稳固阵形，迎击黑棋对左翼边空的压迫。];B[bj];W[bk];B[dj];W[ck];B[fc];W[cf];B[hi];W[hc];B[fe];W[ec];B[fb];W[kd];B[kc];W[jc];B[je];W[lc];B[kb];W[ke];B[ic];W[kg];B[jf];W[lb];B[cc];W[cd];B[db]C[黑35（D12）在左上冷静扳角守住实地，110手细棋收束中黑方始终保持微弱领先。];W[bc];B[bb];W[dc];B[cb];W[ch];B[di];W[bh];B[kf];W[jb];B[le];W[ld];B[ib];W[bi];B[ja];W[lf];B[lg];W[me];B[lh];W[ij];B[fk];W[kk];B[lk];W[jj];B[kl];W[jk];B[ki];W[ll];B[ml];W[fl];B[gj];W[hk];B[eg];W[ef];B[ff];W[eh];B[fh];W[dg];B[fg];W[bd];B[ab];W[jl];B[lm];W[eb];B[ea];W[ii];B[ih];W[dh];B[hl];W[gl];B[ji];W[fd];B[ee];W[hh];B[hg];W[ed];B[gd];W[jm];B[de];W[ce];B[la];W[km];B[ll];W[df];B[mg];W[mf];B[mb];W[mc];B[ac];W[ei];B[fi];W[hj];B[gh];W[ad];B[ka];W[ma])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-kono-choriyu",
+            title: "第一届13路赛八强 · 河野临 vs 张丰猷",
+            players: "黑：河野临九段  vs  白：张丰猷八段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 中腹点刺",
+            summary: "2016年第一届13路赛次轮名局，河野临九段执黑79手快胜张丰猷八段闯入四强。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[2]PB[河野临九段]BR[9p]PW[张丰猷八段]WR[8p]KM[6.5]RE[B+R]DT[2016-07-02]SZ[13]CA[UTF-8]C[亚军河野临的晋级之路！河野临在79手短局中展现出犀利的中腹攻击力与官子嗅觉。];B[kd];W[dd];B[jk];W[ic];B[cj];W[kh];B[kj];W[je];B[ke];W[jf]C[白10（K8）在右边高挂守角并照应上方白阵，力求先固实空再谋左路腾挪。];B[kf];W[jg];B[jb];W[ib];B[cc];W[kb];B[lb];W[dc];B[cd];W[cf];B[bf];W[cg];B[ce];W[de];B[bg];W[ch];B[gj];W[ej];B[bh];W[ij];B[ik];W[hj];B[gk];W[gi];B[fi]C[黑35（F5）在中腹点刺压迫并破坏白棋眼位与联络，一举奠定中盘攻杀优势。];W[fj];B[hi];W[gh];B[ii];W[ci];B[dj];W[fk];B[gl];W[di];B[bi];W[el];B[db];W[eb];B[cb];W[jc];B[kc];W[ja];B[lg];W[ea];B[dl];W[dm];B[dk];W[cl];B[hg];W[gg];B[hh];W[hf];B[lh];W[ki];B[li];W[bk];B[fl];W[ek];B[bj];W[la];B[jd];W[id];B[ei];W[em];B[fg];W[ff];B[eg];W[ef];B[eh])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-ogaki-shibano",
+            title: "第一届13路赛首轮 · 大垣雄作 vs 芝野龙之介",
+            players: "黑：大垣雄作九段  vs  白：芝野龙之介(业余8段)",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 中腹顶冲",
+            summary: "2016年职业业余13路赛首轮，大垣雄作九段迎战当时还是业余强豪的芝野龙之介（芝野虎丸兄长）。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[1]PB[大垣雄作九段]BR[9p]PW[芝野龙之介 业余8段]WR[8d ama]KM[6.5]RE[B+R]DT[2016-07-06]SZ[13]CA[UTF-8]C[职业 vs 业余强豪的代表对局！当时尚为业余棋手的芝野龙之介顽强抵抗121手并大打劫争。];B[kd];W[dc];B[dj];W[kj];B[ce];W[ic];B[ik];W[ck];B[dk];W[cj]C[白10（C4）在左下挡角防止黑棋进一步扩大实地，顺势在左边争夺先行主动。];B[ch];W[ci];B[di];W[bh];B[kh];W[ed];B[cg];W[ji];B[jh];W[jk];B[ij];W[ii];B[jj];W[ki];B[kk];W[lk];B[jl];W[kl];B[id];W[hd];B[hc];W[gc];B[hb];W[jd];B[ie]C[黑35（J9）在中腹顶出与白棋上方阵势缠斗，双方随后围绕右下角爆发惊心动魄的多次大劫争。];W[jc];B[je];W[kc];B[le];W[ld];B[ke];W[lc];B[gd];W[he];B[fc];W[ib];B[gb];W[ge];B[hg];W[fd];B[li];W[gj];B[gl];W[lj];B[lh];W[fl];B[fk];W[hl];B[gk];W[il];B[hk];W[jk];B[fe];W[ff];B[ee];W[gc];B[kk];W[gg];B[hf];W[de];B[ef];W[df];B[eg];W[dg];B[gf];W[gd];B[dh];W[jk];B[cc];W[cd];B[bd];W[dd];B[cf];W[cb];B[kk];W[km];B[mj];W[jk];B[bc];W[eb];B[kk];W[ml];B[lm];W[jk];B[bb];W[fb];B[kk];W[ig];B[if];W[jk];B[dl];W[gh];B[hi];W[bl];B[kk];W[eh];B[fg];W[jk];B[bg];W[ah];B[kk];W[fh];B[ff];W[jk];B[ag];W[bi];B[kk];W[hh];B[ih];W[jk];B[db])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-ogaki-redmond",
+            title: "第一届13路预选决赛 · 大垣雄作 vs 迈克·雷蒙德",
+            players: "黑：大垣雄作九段  vs  白：迈克·雷蒙德九段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 中腹靠出",
+            summary: "2016年第一届13路赛预选决赛，大垣雄作九段与欧美唯一九段迈克·雷蒙德激战133手，黑胜1目半。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[Preliminary Final]PB[大垣雄作九段]BR[9p]PW[迈克·雷蒙德九段]WR[9p]KM[6.5]RE[B+1.5]DT[2016-05-31]PC[极罕见的欧美九段名将13路实战！迈克·雷蒙德九段与大垣雄作九段鏖战133手仅1目半惜败。]SZ[13]CA[UTF-8];B[kd];W[dj];B[jk];W[dc];B[ic];W[ji];B[ki];W[ld];B[kc];W[jj]C[白10（K4）在右下小飞紧逼并巩固下边厚势，向黑棋右下角施加压力。];B[kj];W[ik];B[jh];W[kk];B[jl];W[lk];B[il];W[hj];B[lj];W[kh];B[lh];W[kg];B[ih];W[hi];B[lg];W[kf];B[ll];W[hg];B[jf];W[jg];B[ig];W[if];B[hf];W[je];B[hh]C[黑35（H6）在中腹贴靠反击，巧妙借用中央薄味稳步扭转局势并险胜1目半。];W[gh];B[gg];W[ii];B[hg];W[he];B[fh];W[fk];B[ff];W[gd];B[id];W[ie];B[de];W[ke];B[lc];W[gc];B[ch];W[hb];B[ib];W[ci];B[dh];W[bi];B[hl];W[fl];B[cc];W[cb];B[cd];W[bb];B[ec];W[eb];B[dd];W[db];B[ge];W[hd];B[bh];W[ah];B[ej];W[fj];B[ag];W[ai];B[ek];W[ei];B[di];W[ck];B[fi];W[el];B[eh];W[dk];B[bc];W[lf];B[mg];W[jd];B[la];W[ad];B[be];W[ac];B[fc];W[fd];B[ed];W[fb];B[jc];W[af];B[bg];W[ae];B[md];W[me];B[le];W[mj];B[li];W[ld];B[mc];W[fe];B[gi];W[hk];B[ha];W[ga];B[ia];W[bf];B[cf];W[gl];B[gj];W[gk];B[hc];W[gb];B[gm];W[fm];B[hm];W[ei];B[ej];W[ee];B[ef];W[ab];B[bd];W[le];B[gf];W[ek];B[ei];W[mf];B[kl])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-anzai-orissei",
+            title: "第一届13路预选 · 安斋伸彰 vs 王立诚",
+            players: "黑：安斋伸彰七段  vs  白：王立诚九段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 下腹冲断",
+            summary: "2016年第一届13路预选赛，安斋伸彰七段执黑77手战胜传奇名将王立诚九段。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[Preliminary, Round 2]PB[安斋伸彰七段]BR[7p]PW[王立诚九段]WR[9p]KM[6.5]RE[B+R]DT[2016-05-31]PC[昔日棋圣王立诚九段与安斋伸彰七段的13路交锋，前35手就在中腹与下边爆发强手连发的对攻。]SZ[13]CA[UTF-8];B[kd];W[dc];B[dk];W[kj];B[ce];W[ik];B[fc];W[ed];B[fd];W[ee]C[白10（E9）在中腹靠出挑起接触战，展现王立诚一贯诡谲犀利的局面构想。];B[ch];W[id];B[fe];W[ef];B[ff];W[kc];B[lc];W[jc];B[le];W[if];B[eg];W[cd];B[cb];W[be];B[db];W[cf];B[jg];W[ig];B[jh];W[gg];B[hc];W[gj];B[je];W[ie];B[hj]C[黑35（H4）在下腹及时冲断分投，将白棋孤子置于重重包围之中并77手速胜。];W[hi];B[hk];W[ij];B[gk];W[jf];B[kf];W[lh];B[lg];W[kh];B[kg];W[lb];B[mb];W[gi];B[fk];W[ci];B[bi];W[dh];B[cj];W[di];B[bh];W[fg];B[il];W[jl];B[hl];W[bc];B[kl];W[jm];B[kk];W[jk];B[lj];W[li];B[lk];W[ji];B[mj];W[ib];B[hb];W[bb];B[eb];W[fa];B[jd];W[ic];B[ga])"
         )
     ]
 }

@@ -265,9 +265,9 @@ final class GoCoreTests: XCTestCase {
     }
 
     func testAllClassicGamesParseCleanly() throws {
-        XCTAssertGreaterThanOrEqual(ClassicGamesLibrary.all.count, 56)
+        XCTAssertGreaterThanOrEqual(ClassicGamesLibrary.all.count, 78)
         let mediumCount = ClassicGamesLibrary.all.filter { $0.boardSize == .medium }.count
-        XCTAssertGreaterThanOrEqual(mediumCount, 13)
+        XCTAssertGreaterThanOrEqual(mediumCount, 35)
         for classic in ClassicGamesLibrary.all {
             let parsed = try SGFParser.parse(classic.sgf)
             XCTAssertEqual(parsed.boardSize, classic.boardSize)
@@ -666,5 +666,33 @@ final class GoCoreTests: XCTestCase {
         } else {
             XCTFail("Expected reopenForPlay to restore .playing status")
         }
+    }
+
+    func testMCTSAvoidsPointlessPlayInsideCapturedEnemyCavity() async throws {
+        // Real 9x9 sequence where Black captures 3 White stones in the top-left corner,
+        // leaving a 3-point enclosed cavity at (0,0), (1,0), (0,1) bordered by a solid connected Black wall.
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        let sequence = [
+            BoardPoint(x: 2, y: 0), BoardPoint(x: 0, y: 0),
+            BoardPoint(x: 2, y: 1), BoardPoint(x: 1, y: 0),
+            BoardPoint(x: 1, y: 1), BoardPoint(x: 0, y: 1),
+            BoardPoint(x: 1, y: 2), BoardPoint(x: 6, y: 6),
+            BoardPoint(x: 0, y: 2)
+        ]
+        for pt in sequence {
+            try game.play(move: .play(pt))
+        }
+        XCTAssertEqual(game.history.last?.capturedCount, 3)
+
+        let engine = MCTSGoEngine(difficulty: .beginner, style: .leesedol)
+        let move = try await engine.generateMove(for: game, color: .white)
+        guard case .play(let pt) = move else {
+            XCTFail("Expected White to play in open area rather than \(move)")
+            return
+        }
+        let deadPocket: Set<BoardPoint> = [
+            BoardPoint(x: 0, y: 0), BoardPoint(x: 1, y: 0), BoardPoint(x: 0, y: 1)
+        ]
+        XCTAssertFalse(deadPocket.contains(pt), "AI should not throw stone into Black's captured cavity \(pt)")
     }
 }
