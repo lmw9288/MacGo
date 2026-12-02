@@ -633,13 +633,15 @@ struct HomeHubView: View {
 
     private func quickPlayChip(title: String, size: BoardSize) -> some View {
         Button(title) {
+            let (pickedColor, _) = ColorSelectionOption.random.resolveColor()
             viewModel.startNewGame(
                 size: size,
-                humanColor: viewModel.humanColor,
+                humanColor: pickedColor,
                 difficulty: viewModel.aiDifficulty,
                 style: viewModel.aiStyle,
                 mode: .humanVsAI,
-                handicap: 0
+                handicap: 0,
+                statusMessage: "快棋随机执手：你执\(pickedColor.displayName)"
             )
         }
         .buttonStyle(.bordered)
