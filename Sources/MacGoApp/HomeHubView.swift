@@ -5,6 +5,7 @@ struct HomeHubView: View {
     @Bindable var viewModel: GameViewModel
     let onOpenPhotoBoard: () -> Void
     let onImportSGF: () -> Void
+    @State private var historyTab: HistoryRecordFilter = .regular
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -77,6 +78,8 @@ struct HomeHubView: View {
                 #endif
 
                 quickToolsBar
+
+                historyCard
 
                 lessonSpotlightCard
             }
@@ -216,8 +219,7 @@ struct HomeHubView: View {
     }
 
     private var playAndLANCard: some View {
-        let regularRecords = viewModel.historyStore.regularRecords
-        return VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("人机 / 双人联机对弈", systemImage: "cpu")
                     .font(.headline)
@@ -230,7 +232,7 @@ struct HomeHubView: View {
                         .background(Color.green.opacity(0.16), in: Capsule())
                         .foregroundStyle(.green)
                 } else {
-                    Text(regularRecords.isEmpty ? "AI · 本地 · 内网" : "对局 \(regularRecords.count) 盘")
+                    Text("AI · 本地 · 内网")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -264,24 +266,8 @@ struct HomeHubView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.teal)
-
-                Button {
-                    viewModel.historyInitialFilter = .regular
-                    viewModel.showHistorySheet = true
-                } label: {
-                    Label("对局记录", systemImage: "clock.arrow.circlepath")
-                }
-                .buttonStyle(.bordered)
             }
             .controlSize(.small)
-
-            if !regularRecords.isEmpty {
-                VStack(spacing: 6) {
-                    ForEach(regularRecords.prefix(2)) { record in
-                        historyRecordRow(record)
-                    }
-                }
-            }
 
             if let firstIP = viewModel.lanManager.localIPAddresses.first {
                 Text("本机内网 IP：\(firstIP)")
@@ -299,14 +285,13 @@ struct HomeHubView: View {
     }
 
     private var photoBoardCard: some View {
-        let photoRecords = viewModel.historyStore.photoRecords
-        return VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("拍照数子 / 续下", systemImage: "camera.viewfinder")
                     .font(.headline)
                     .foregroundStyle(.teal)
                 Spacer()
-                Text(photoRecords.isEmpty ? "支持 9/13/19 路" : "拍照 \(photoRecords.count) 条")
+                Text("支持 9/13/19 路")
                     .font(.caption2.bold())
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
@@ -314,42 +299,29 @@ struct HomeHubView: View {
                     .foregroundStyle(.teal)
             }
 
-            Text("拍摄或选取棋盘照片自动定子，仅展示拍照产生的历史记录；打开后续下、点目、死子微调与复盘同常规对局完全一致。")
+            Text("拍摄或选取棋盘照片自动识别黑白子与路数，可微调角点或落子纠错后直接进入点目数子、死子调整，或加载为常规棋局继续手谈。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if !photoRecords.isEmpty {
-                VStack(spacing: 6) {
-                    ForEach(photoRecords.prefix(2)) { record in
-                        historyRecordRow(record)
-                    }
-                }
-            } else {
-                Text("暂无拍照记录，点击下方开始拍照识图数子")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 4)
-            }
-
             HStack(spacing: 8) {
-                Button {
-                    onOpenPhotoBoard()
-                } label: {
-                    Label("拍照 / 识图数子", systemImage: "camera.viewfinder")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.teal)
-
-                Button {
-                    viewModel.historyInitialFilter = .photo
-                    viewModel.showHistorySheet = true
-                } label: {
-                    Label("拍照记录", systemImage: "clock.arrow.circlepath")
-                }
-                .buttonStyle(.bordered)
+                Label("相机拍照", systemImage: "camera")
+                Text("·")
+                Label("相册选图", systemImage: "photo")
+                Text("·")
+                Label("数子 / 续下", systemImage: "square.grid.3x3")
             }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+
+            Button {
+                onOpenPhotoBoard()
+            } label: {
+                Label("拍照 / 识图数子", systemImage: "camera.viewfinder")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.teal)
             .controlSize(.small)
         }
         .padding(14)
@@ -501,13 +473,6 @@ struct HomeHubView: View {
                     Label("从剪贴板导入 SGF", systemImage: "doc.on.clipboard")
                 }
 
-                Button {
-                    viewModel.historyInitialFilter = .all
-                    viewModel.showHistorySheet = true
-                } label: {
-                    Label("全部历史 (\(viewModel.historyStore.records.count))", systemImage: "clock.arrow.circlepath")
-                }
-
                 if viewModel.hasActiveBoardSession {
                     Button {
                         viewModel.copyBoardSnapshotToClipboard()
@@ -527,6 +492,54 @@ struct HomeHubView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
         }
+    }
+
+    private var historyCard: some View {
+        let regularRecords = viewModel.historyStore.regularRecords
+        let photoRecords = viewModel.historyStore.photoRecords
+        let shownRecords: [SavedGameRecord] = historyTab == .photo ? photoRecords : regularRecords
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("历史记录", systemImage: "clock.arrow.circlepath")
+                    .font(.subheadline.bold())
+
+                Spacer()
+
+                Button("查看全部") {
+                    viewModel.historyInitialFilter = historyTab
+                    viewModel.showHistorySheet = true
+                }
+                .font(.caption)
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
+            }
+
+            Picker("历史类型", selection: $historyTab) {
+                Text("对局记录 (\(regularRecords.count))").tag(HistoryRecordFilter.regular)
+                Text("拍照数子 (\(photoRecords.count))").tag(HistoryRecordFilter.photo)
+            }
+            .pickerStyle(.segmented)
+
+            if shownRecords.isEmpty {
+                Text(historyTab == .photo ? "暂无拍照数子记录，通过上方拍照数子后将自动记录于此。" : "暂无对局记录，开始一盘对弈后将自动保存于此。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 6)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(shownRecords.prefix(4)) { record in
+                        historyRecordRow(record)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+        )
     }
 
     private var lessonSpotlightCard: some View {
