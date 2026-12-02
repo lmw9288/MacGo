@@ -56,8 +56,15 @@ struct GoBoardView: View {
                     if let koPt = viewModel.displayedBoard.koPoint {
                         drawKoMarker(in: &context, point: koPt, margin: margin, cellSize: cellSize)
                     }
-                    if !viewModel.isReviewing, case .scoring = viewModel.game.status {
-                        drawScoringTerritoryOverlay(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
+                    if !viewModel.isReviewing {
+                        switch viewModel.game.status {
+                        case .scoring:
+                            drawScoringTerritoryOverlay(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
+                        case .finished(_, let reason) where !viewModel.game.deadStones.isEmpty || reason.contains("目"):
+                            drawScoringTerritoryOverlay(in: &context, boardCount: size, margin: margin, cellSize: cellSize)
+                        default:
+                            break
+                        }
                     }
                     if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
                         drawEvaluationOverlay(in: &context, evaluation: eval, boardCount: size, margin: margin, cellSize: cellSize)

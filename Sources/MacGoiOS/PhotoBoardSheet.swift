@@ -47,6 +47,7 @@ struct PhotoBoardSheet: View {
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showCamera = false
     @State private var sourceImage: UIImage?
+    @State private var sourcePhotoJPEGData: Data?
     @State private var boardSize: BoardSize = .standard
     @State private var quad: BoardQuad = .defaultCentered
     @State private var recognizedBoard: GoBoard?
@@ -77,6 +78,9 @@ struct PhotoBoardSheet: View {
                         alignmentSection(img)
                     } else {
                         emptyPrompt
+                        RecentPhotoRecordsSection(viewModel: viewModel) {
+                            dismiss()
+                        }
                     }
                 }
                 .frame(maxWidth: 720)
@@ -252,7 +256,8 @@ struct PhotoBoardSheet: View {
                         size: boardSize,
                         komi: komi,
                         nextTurn: nextTurn,
-                        enterScoringImmediately: true
+                        enterScoringImmediately: true,
+                        photoJPEGData: sourcePhotoJPEGData
                     )
                     dismiss()
                 } label: {
@@ -267,7 +272,8 @@ struct PhotoBoardSheet: View {
                         size: boardSize,
                         komi: komi,
                         nextTurn: nextTurn,
-                        enterScoringImmediately: false
+                        enterScoringImmediately: false,
+                        photoJPEGData: sourcePhotoJPEGData
                     )
                     dismiss()
                 } label: {
@@ -282,14 +288,17 @@ struct PhotoBoardSheet: View {
 
     private func loadNewImage(_ image: UIImage) {
         sourceImage = image
+        sourcePhotoJPEGData = nil
         recognizedBoard = nil
         isRecognizing = true
         Task.detached(priority: .userInitiated) {
             let result = BoardPhotoRecognizer.autoDetectAndRecognize(image: image, preferredBoardSize: nil)
+            let jpegData = BoardPhotoRecognizer.compressedJPEGData(from: image)
             await MainActor.run {
                 quad = result.quad
                 boardSize = result.boardSize
                 recognizedBoard = result.board
+                sourcePhotoJPEGData = jpegData
                 isRecognizing = false
             }
         }

@@ -24,6 +24,7 @@ public struct ParsedSGF: Sendable {
     public let dateText: String?
     public let blackRank: String?
     public let whiteRank: String?
+    public let markedDeadStones: [BoardPoint]
 
     public init(
         game: GoGame,
@@ -34,7 +35,8 @@ public struct ParsedSGF: Sendable {
         eventName: String? = nil,
         dateText: String? = nil,
         blackRank: String? = nil,
-        whiteRank: String? = nil
+        whiteRank: String? = nil,
+        markedDeadStones: [BoardPoint] = []
     ) {
         self.game = game
         self.blackName = blackName
@@ -45,6 +47,7 @@ public struct ParsedSGF: Sendable {
         self.dateText = dateText
         self.blackRank = blackRank
         self.whiteRank = whiteRank
+        self.markedDeadStones = markedDeadStones
     }
 
     public var formattedBlackName: String? {
@@ -63,7 +66,13 @@ public struct ParsedSGF: Sendable {
 }
 
 public enum SGFParser {
-    public static func export(game: GoGame, blackName: String = "黑方", whiteName: String = "白方") -> String {
+    public static func export(
+        game: GoGame,
+        blackName: String = "黑方",
+        whiteName: String = "白方",
+        eventName: String? = nil,
+        dateText: String? = nil
+    ) -> String {
         var parts: [String] = [
             "(;GM[1]FF[4]CA[UTF-8]AP[MacGo:1.0]",
             "SZ[\(game.boardSize.rawValue)]",
@@ -72,12 +81,29 @@ public enum SGFParser {
             "PW[\(escape(whiteName))]"
         ]
 
+        if let eventName, !eventName.isEmpty {
+            parts.append("EV[\(escape(eventName))]")
+        }
+        if let dateText, !dateText.isEmpty {
+            parts.append("DT[\(escape(dateText))]")
+        }
+
         if game.handicap > 0 {
             parts.append("HA[\(game.handicap)]")
         }
 
+        let isFinished: Bool
         if case .finished(_, let reason) = game.status {
             parts.append("RE[\(escape(reason))]")
+            isFinished = true
+        } else {
+            isFinished = false
+        }
+        let isScoring: Bool
+        if case .scoring = game.status {
+            isScoring = true
+        } else {
+            isScoring = false
         }
 
         if let rootComment = game.rootComment, !rootComment.isEmpty {
@@ -117,6 +143,11 @@ public enum SGFParser {
             }
         }
 
+        if (isScoring || isFinished), !game.deadStones.isEmpty {
+            let marks = game.deadStones.sorted().map { "[\($0.toSGF())]" }.joined()
+            parts.append("MA" + marks)
+        }
+
         parts.append(")")
         return parts.joined()
     }
@@ -149,6 +180,7 @@ public enum SGFParser {
         var whiteRank: String?
         var setupBlack: [BoardPoint] = []
         var setupWhite: [BoardPoint] = []
+        var markedDeadStones: [BoardPoint] = []
         var initialTurn: StoneColor = .black
         var explicitInitialTurn = false
         var moves: [(StoneColor, Move, String?)] = []
@@ -199,6 +231,8 @@ public enum SGFParser {
                 if let pt = BoardPoint.fromSGF(value) { setupBlack.append(pt) }
             case "AW":
                 if let pt = BoardPoint.fromSGF(value) { setupWhite.append(pt) }
+            case "MA":
+                if let pt = BoardPoint.fromSGF(value) { markedDeadStones.append(pt) }
             case "PL":
                 initialTurn = (value.uppercased() == "W") ? .white : .black
                 explicitInitialTurn = true
@@ -247,7 +281,8 @@ public enum SGFParser {
             eventName: eventName,
             dateText: dateText,
             blackRank: blackRank,
-            whiteRank: whiteRank
+            whiteRank: whiteRank,
+            markedDeadStones: markedDeadStones
         )
     }
 

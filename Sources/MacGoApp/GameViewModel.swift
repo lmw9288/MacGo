@@ -159,7 +159,7 @@ final class GameViewModel {
     var pendingExportSGF: String = ""
     var isShowingHome: Bool = true
     var hasActiveBoardSession: Bool {
-        !game.history.isEmpty || activePuzzle != nil || isLANMatchActive
+        !game.history.isEmpty || game.initialSetupBoard != nil || activePuzzle != nil || isLANMatchActive
     }
 
     var lanManager = LANMatchManager()
@@ -171,9 +171,32 @@ final class GameViewModel {
 
     var customBlackName: String?
     var customWhiteName: String?
+    var isPhotoRecord: Bool = false
+    var currentPhotoFilename: String?
 
     let historyStore = GameHistoryStore()
     private var currentGameID: UUID = UUID()
+
+    var currentPhotoURL: URL? {
+        if let record = historyStore.records.first(where: { $0.id == currentGameID }),
+           let url = historyStore.photoURL(for: record) {
+            return url
+        }
+        guard let currentPhotoFilename else { return nil }
+        let placeholder = SavedGameRecord(
+            id: currentGameID,
+            updatedAt: Date(),
+            boardSize: game.boardSize,
+            humanColor: humanColor,
+            opponentName: "",
+            moveCount: game.history.count,
+            resultText: "",
+            sgf: "",
+            isPhotoRecord: isPhotoRecord,
+            photoFilename: currentPhotoFilename
+        )
+        return historyStore.photoURL(for: placeholder)
+    }
 
     /// `nil` means viewing live board; `0...game.history.count` means reviewing that move index.
     var reviewMoveIndex: Int?
@@ -295,6 +318,8 @@ final class GameViewModel {
         clearVariationState()
         self.customBlackName = nil
         self.customWhiteName = nil
+        self.isPhotoRecord = false
+        self.currentPhotoFilename = nil
         self.activePuzzle = nil
         self.puzzleStatus = .none
         self.puzzleHintPoint = nil
@@ -814,6 +839,7 @@ final class GameViewModel {
             lanManager.send(.autoMarkDead(points: Array(game.deadStones)))
         }
         statusBanner = "终局点目中（点击棋盘死子可切换）"
+        persistCurrentGame()
     }
 
     func toggleDeadStone(at point: BoardPoint) {
@@ -822,6 +848,7 @@ final class GameViewModel {
         if isLANMatchActive {
             lanManager.send(.toggleDeadStone(x: point.x, y: point.y))
         }
+        persistCurrentGame()
     }
 
     func autoMarkDeadStones() {
@@ -830,6 +857,19 @@ final class GameViewModel {
             lanManager.send(.autoMarkDead(points: Array(game.deadStones)))
         }
         statusBanner = "已自动标记死子，可继续点击棋盘微调"
+        persistCurrentGame()
+    }
+
+    func reenterScoringMode() {
+        guard case .finished = game.status else { return }
+        reviewMoveIndex = nil
+        let existingDead = game.deadStones
+        game.restoreScoring(deadStones: existingDead)
+        if existingDead.isEmpty {
+            game.autoMarkDeadStones()
+        }
+        statusBanner = "已重新进入点目（点击棋盘死子可切换）"
+        persistCurrentGame()
     }
 
     func finalizeScoring() {
@@ -849,6 +889,7 @@ final class GameViewModel {
             lanManager.send(.resumeFromScoring)
         }
         statusBanner = "继续对局"
+        persistCurrentGame()
         triggerAIMoveIfNeeded()
     }
 
@@ -912,6 +953,8 @@ final class GameViewModel {
         humanColor = localColor
         customBlackName = localColor == .black ? lanManager.localDeviceName : lanManager.peerName
         customWhiteName = localColor == .white ? lanManager.localDeviceName : lanManager.peerName
+        isPhotoRecord = false
+        currentPhotoFilename = nil
         game = GoGame(boardSize: boardSize, komi: komi)
         winRateHistory = [0.5]
         blackElapsedSeconds = 0
@@ -1070,6 +1113,8 @@ final class GameViewModel {
             clearVariationState()
             self.customBlackName = parsed.formattedBlackName
             self.customWhiteName = parsed.formattedWhiteName
+            self.isPhotoRecord = parsed.eventName == "拍照数子" || parsed.eventName == "拍照续下"
+            self.currentPhotoFilename = nil
             self.game = parsed.game
             self.isShowingHome = false
             self.errorMessage = nil
@@ -1108,16 +1153,57 @@ final class GameViewModel {
             let parsed = try SGFParser.parseWithMetadata(record.sgf)
             cancelAI()
             stopAutoPlay()
+            self.activePuzzle = nil
+            self.puzzleStatus = .none
+            self.puzzleHintPoint = nil
+            self.isGuessMoveMode = false
+            self.guessFeedbackPoint = nil
             self.currentGameID = record.id
             self.humanColor = record.humanColor
+            self.isPhotoRecord = record.isPhotoRecord
+            self.currentPhotoFilename = record.photoFilename
+            if record.isPhotoRecord || record.opponentName.contains("本地") || record.opponentName.contains("拍照") {
+                self.gameMode = .humanVsHuman
+            }
             clearVariationState()
-            self.customBlackName = parsed.blackName
-            self.customWhiteName = parsed.whiteName
-            self.game = parsed.game
-            self.isShowingHome = false
-            self.reviewMoveIndex = parsed.game.history.isEmpty ? nil : parsed.game.history.count
-            self.errorMessage = nil
-            self.statusBanner = "已载入历史对局（共 \(parsed.game.history.count) 手）"
+            self.customBlackName = record.blackName ?? parsed.formattedBlackName
+            self.customWhiteName = record.whiteName ?? parsed.formattedWhiteName
+
+            var restoredGame = parsed.game
+            let deadSet = Set(record.deadStones.isEmpty ? parsed.markedDeadStones : record.deadStones)
+            if record.isScoring {
+                restoredGame.restoreScoring(deadStones: deadSet)
+                self.game = restoredGame
+                self.isShowingHome = false
+                self.reviewMoveIndex = nil
+                self.errorMessage = nil
+                self.statusBanner = record.isPhotoRecord
+                    ? "已载入拍照数子记录（可点击调整死子）"
+                    : "已载入点目对局（可点击调整死子）"
+            } else if record.resultText != "进行中" {
+                let winner: StoneColor
+                if record.resultText.contains("白") || record.resultText.contains("W+") {
+                    winner = .white
+                } else {
+                    winner = .black
+                }
+                restoredGame.restoreFinished(winner: winner, reason: record.resultText, deadStones: deadSet)
+                self.game = restoredGame
+                self.isShowingHome = false
+                self.reviewMoveIndex = restoredGame.history.isEmpty ? nil : restoredGame.history.count
+                self.errorMessage = nil
+                self.statusBanner = record.isPhotoRecord
+                    ? "已载入拍照数子记录（\(record.resultText)）"
+                    : "已载入历史对局（共 \(restoredGame.history.count) 手 · \(record.resultText)）"
+            } else {
+                self.game = restoredGame
+                self.isShowingHome = false
+                self.reviewMoveIndex = restoredGame.history.isEmpty ? nil : restoredGame.history.count
+                self.errorMessage = nil
+                self.statusBanner = record.isPhotoRecord
+                    ? "已载入拍照续下棋局（共 \(restoredGame.history.count) 手）"
+                    : "已载入历史对局（共 \(restoredGame.history.count) 手）"
+            }
             computeFullWinRateCurve()
             refreshEvaluation()
             refreshHints()
@@ -1142,6 +1228,8 @@ final class GameViewModel {
             self.gameMode = .humanVsHuman
             self.customBlackName = parsed.blackName
             self.customWhiteName = parsed.whiteName
+            self.isPhotoRecord = false
+            self.currentPhotoFilename = nil
             self.game = parsed.game
             self.isShowingHome = false
             self.winRateHistory = [0.5]
@@ -1171,6 +1259,8 @@ final class GameViewModel {
             self.gameMode = .humanVsHuman
             self.customBlackName = parsed.blackName ?? "黑方示例"
             self.customWhiteName = parsed.whiteName ?? "白方示例"
+            self.isPhotoRecord = false
+            self.currentPhotoFilename = nil
             self.game = parsed.game
             self.isShowingHome = false
             self.winRateHistory = [0.5]
@@ -1192,8 +1282,10 @@ final class GameViewModel {
         size: BoardSize,
         komi: Double,
         nextTurn: StoneColor,
-        enterScoringImmediately: Bool
+        enterScoringImmediately: Bool,
+        photoJPEGData: Data? = nil
     ) {
+        persistCurrentGame()
         cancelAI()
         stopAutoPlay()
         clearVariationState()
@@ -1202,8 +1294,13 @@ final class GameViewModel {
         puzzleStatus = .none
         puzzleHintPoint = nil
         pendingConfirmPoint = nil
-        currentGameID = UUID()
+        let newID = UUID()
+        currentGameID = newID
         reviewMoveIndex = nil
+        gameMode = .humanVsHuman
+        humanColor = nextTurn
+        isPhotoRecord = true
+        currentPhotoFilename = photoJPEGData.flatMap { historyStore.savePhotoData($0, for: newID) }
         customBlackName = "拍照棋局·黑"
         customWhiteName = "拍照棋局·白"
 
@@ -1216,14 +1313,13 @@ final class GameViewModel {
         self.game = newGame
         self.isShowingHome = false
         self.errorMessage = nil
-        self.statusBanner = enterScoringImmediately ? "拍照数子完成（可点击调整死子）" : "已加载拍照棋局，可继续对弈"
+        self.statusBanner = enterScoringImmediately
+            ? "拍照数子完成并已保存记录（可点击调整死子）"
+            : "已加载拍照棋局并保存记录，可继续对弈"
         persistCurrentGame()
         computeFullWinRateCurve()
         refreshEvaluation()
         refreshHints()
-        if !enterScoringImmediately {
-            triggerAIMoveIfNeeded()
-        }
     }
 
     func startPuzzle(_ puzzle: TsumegoPuzzle) {
@@ -1245,6 +1341,8 @@ final class GameViewModel {
         self.gameMode = .humanVsHuman
         self.customBlackName = "黑先（挑战者）"
         self.customWhiteName = "白方（题面）"
+        self.isPhotoRecord = false
+        self.currentPhotoFilename = nil
         self.game = puzzle.initialGame()
         self.puzzleHadMistakeThisAttempt = false
         self.isShowingHome = false
@@ -1622,6 +1720,8 @@ final class GameViewModel {
         let opponentLabel: String
         if isLANMatchActive {
             opponentLabel = "\(lanManager.peerName)（内网联机）"
+        } else if isPhotoRecord {
+            opponentLabel = "拍照识别"
         } else if gameMode == .humanVsHuman {
             opponentLabel = resolvedHumanColor == .black
                 ? (customWhiteName ?? "本地白方")
@@ -1633,7 +1733,11 @@ final class GameViewModel {
             id: currentGameID,
             game: game,
             humanColor: resolvedHumanColor,
-            opponentName: opponentLabel
+            opponentName: opponentLabel,
+            blackName: customBlackName,
+            whiteName: customWhiteName,
+            isPhotoRecord: isPhotoRecord,
+            photoFilename: currentPhotoFilename
         )
     }
 
@@ -1644,7 +1748,8 @@ final class GameViewModel {
         let filename = "MacGo-\(game.boardSize.rawValue)x\(game.boardSize.rawValue)-\(timestamp).sgf"
         let blackName = customBlackName ?? (humanColor == .black ? "玩家" : currentEngine().name)
         let whiteName = customWhiteName ?? (humanColor == .white ? "玩家" : currentEngine().name)
-        let sgf = SGFParser.export(game: game, blackName: blackName, whiteName: whiteName)
+        let eventName = isPhotoRecord ? "拍照数子" : nil
+        let sgf = SGFParser.export(game: game, blackName: blackName, whiteName: whiteName, eventName: eventName)
         return (filename, sgf)
     }
 

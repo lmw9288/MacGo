@@ -29,6 +29,7 @@ struct iOSContentView: View {
     @Bindable var viewModel: GameViewModel
     @State private var showSettingsDrawer = false
     @State private var showResignConfirm = false
+    @State private var showSavedPhotoPreview = false
 
     private var isRegularWidth: Bool {
         horizontalSizeClass == .regular
@@ -190,6 +191,11 @@ struct iOSContentView: View {
             }
             .sheet(isPresented: $viewModel.showPhotoBoardSheet) {
                 PhotoBoardSheet(viewModel: viewModel)
+            }
+            .sheet(isPresented: $showSavedPhotoPreview) {
+                if let photoURL = viewModel.currentPhotoURL {
+                    SavedPhotoPreviewSheet(url: photoURL, title: "拍照原图对比")
+                }
             }
             .sheet(isPresented: $viewModel.showLANLobbySheet) {
                 LANLobbySheet(viewModel: viewModel)
@@ -437,22 +443,42 @@ struct iOSContentView: View {
             }
 
             HStack(spacing: 8) {
-                gridActionButton(
-                    title: "逐手复盘",
-                    systemImage: "arrow.counterclockwise",
-                    disabled: viewModel.game.history.isEmpty
-                ) {
-                    viewModel.jumpToStart()
+                if viewModel.game.history.isEmpty && (viewModel.isPhotoRecord || viewModel.game.initialSetupBoard != nil) {
+                    gridActionButton(
+                        title: "重调死子",
+                        systemImage: "square.grid.3x3",
+                        tint: .accentColor
+                    ) {
+                        viewModel.reenterScoringMode()
+                    }
+                } else {
+                    gridActionButton(
+                        title: "逐手复盘",
+                        systemImage: "arrow.counterclockwise",
+                        disabled: viewModel.game.history.isEmpty
+                    ) {
+                        viewModel.jumpToStart()
+                    }
                 }
 
-                gridActionButton(
-                    title: "猜手复盘",
-                    systemImage: "sparkles",
-                    tint: .purple,
-                    disabled: viewModel.game.history.isEmpty
-                ) {
-                    viewModel.jumpToStart()
-                    viewModel.toggleGuessMoveMode()
+                if viewModel.currentPhotoURL != nil {
+                    gridActionButton(
+                        title: "查看原图",
+                        systemImage: "photo",
+                        tint: .teal
+                    ) {
+                        showSavedPhotoPreview = true
+                    }
+                } else {
+                    gridActionButton(
+                        title: "猜手复盘",
+                        systemImage: "sparkles",
+                        tint: .purple,
+                        disabled: viewModel.game.history.isEmpty
+                    ) {
+                        viewModel.jumpToStart()
+                        viewModel.toggleGuessMoveMode()
+                    }
                 }
 
                 ShareLink(item: payload.content, subject: Text("MacGo 棋谱"), message: Text(payload.filename)) {
@@ -695,13 +721,23 @@ struct iOSContentView: View {
                 }
                 .buttonStyle(.bordered)
 
-                Button {
-                    viewModel.resumeFromScoring()
-                } label: {
-                    Label("继续对局", systemImage: "play")
-                        .frame(maxWidth: .infinity)
+                if viewModel.currentPhotoURL != nil {
+                    Button {
+                        showSavedPhotoPreview = true
+                    } label: {
+                        Label("原图", systemImage: "photo")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                } else {
+                    Button {
+                        viewModel.resumeFromScoring()
+                    } label: {
+                        Label("继续对局", systemImage: "play")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
 
                 Button {
                     viewModel.finalizeScoring()

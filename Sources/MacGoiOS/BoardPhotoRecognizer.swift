@@ -21,6 +21,13 @@ extension BoardPhotoRecognizer {
         return recognize(cgImage: cg, quad: quad, boardSize: boardSize)
     }
 
+    static func compressedJPEGData(from image: UIImage, maxDimension: CGFloat = 1200, quality: CGFloat = 0.8) -> Data? {
+        guard let cg = makeUprightCGImage(from: image, maxDimension: maxDimension) else {
+            return image.jpegData(compressionQuality: quality)
+        }
+        return UIImage(cgImage: cg).jpegData(compressionQuality: quality)
+    }
+
     private static func makeUprightCGImage(from image: UIImage, maxDimension: CGFloat) -> CGImage? {
         let size = image.size
         guard size.width > 0, size.height > 0 else { return nil }

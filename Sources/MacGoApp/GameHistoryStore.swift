@@ -10,6 +10,86 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
     var moveCount: Int
     var resultText: String
     var sgf: String
+    var isPhotoRecord: Bool
+    var isScoring: Bool
+    var photoFilename: String?
+    var blackName: String?
+    var whiteName: String?
+    var scoreDetail: String?
+    var deadStones: [BoardPoint]
+
+    init(
+        id: UUID,
+        updatedAt: Date,
+        boardSize: BoardSize,
+        humanColor: StoneColor,
+        opponentName: String,
+        moveCount: Int,
+        resultText: String,
+        sgf: String,
+        isPhotoRecord: Bool = false,
+        isScoring: Bool = false,
+        photoFilename: String? = nil,
+        blackName: String? = nil,
+        whiteName: String? = nil,
+        scoreDetail: String? = nil,
+        deadStones: [BoardPoint] = []
+    ) {
+        self.id = id
+        self.updatedAt = updatedAt
+        self.boardSize = boardSize
+        self.humanColor = humanColor
+        self.opponentName = opponentName
+        self.moveCount = moveCount
+        self.resultText = resultText
+        self.sgf = sgf
+        self.isPhotoRecord = isPhotoRecord
+        self.isScoring = isScoring
+        self.photoFilename = photoFilename
+        self.blackName = blackName
+        self.whiteName = whiteName
+        self.scoreDetail = scoreDetail
+        self.deadStones = deadStones
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        boardSize = try container.decode(BoardSize.self, forKey: .boardSize)
+        humanColor = try container.decode(StoneColor.self, forKey: .humanColor)
+        opponentName = try container.decode(String.self, forKey: .opponentName)
+        moveCount = try container.decode(Int.self, forKey: .moveCount)
+        resultText = try container.decode(String.self, forKey: .resultText)
+        sgf = try container.decode(String.self, forKey: .sgf)
+        isPhotoRecord = try container.decodeIfPresent(Bool.self, forKey: .isPhotoRecord) ?? false
+        isScoring = try container.decodeIfPresent(Bool.self, forKey: .isScoring) ?? false
+        photoFilename = try container.decodeIfPresent(String.self, forKey: .photoFilename)
+        blackName = try container.decodeIfPresent(String.self, forKey: .blackName)
+        whiteName = try container.decodeIfPresent(String.self, forKey: .whiteName)
+        scoreDetail = try container.decodeIfPresent(String.self, forKey: .scoreDetail)
+        deadStones = try container.decodeIfPresent([BoardPoint].self, forKey: .deadStones) ?? []
+    }
+
+    var displayTitle: String {
+        if isPhotoRecord {
+            if moveCount == 0 {
+                return isScoring || resultText != "进行中" ? "拍照数子" : "拍照续下"
+            }
+            return "拍照续下 · 执\(humanColor == .black ? "黑" : "白") vs \(opponentName)"
+        }
+        return "执\(humanColor == .black ? "黑" : "白") vs \(opponentName)"
+    }
+
+    var actionButtonTitle: String {
+        if isScoring {
+            return "继续数子"
+        }
+        if isPhotoRecord && resultText != "进行中" {
+            return "查看结果"
+        }
+        return resultText == "进行中" ? "继续对弈" : "复盘"
+    }
 }
 
 @MainActor
@@ -17,37 +97,99 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
 final class GameHistoryStore {
     private(set) var records: [SavedGameRecord] = []
     private let fileURL: URL
+    private let photosDirectoryURL: URL
     private let ioQueue = DispatchQueue(label: "com.macgo.history-io", qos: .utility)
+
+    var photoRecords: [SavedGameRecord] {
+        records.filter(\.isPhotoRecord)
+    }
 
     init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let dir = appSupport.appendingPathComponent("MacGo", isDirectory: true)
+        let photosDir = dir.appendingPathComponent("photos", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: photosDir, withIntermediateDirectories: true)
         self.fileURL = dir.appendingPathComponent("history.json")
+        self.photosDirectoryURL = photosDir
         load()
+    }
+
+    @discardableResult
+    func savePhotoData(_ data: Data, for id: UUID) -> String? {
+        let filename = "\(id.uuidString).jpg"
+        let targetURL = photosDirectoryURL.appendingPathComponent(filename)
+        do {
+            try data.write(to: targetURL, options: .atomic)
+            return filename
+        } catch {
+            return nil
+        }
+    }
+
+    func photoURL(for record: SavedGameRecord) -> URL? {
+        guard let filename = record.photoFilename, !filename.isEmpty else { return nil }
+        let url = photosDirectoryURL.appendingPathComponent(filename)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
     func saveOrUpdate(
         id: UUID,
         game: GoGame,
         humanColor: StoneColor,
-        opponentName: String
+        opponentName: String,
+        blackName customBlack: String? = nil,
+        whiteName customWhite: String? = nil,
+        isPhotoRecord: Bool = false,
+        photoFilename: String? = nil
     ) {
         guard !game.history.isEmpty || game.initialSetupBoard != nil else { return }
 
-        let blackName = humanColor == .black ? "玩家" : opponentName
-        let whiteName = humanColor == .white ? "玩家" : opponentName
-        let sgf = SGFParser.export(game: game, blackName: blackName, whiteName: whiteName)
+        let blackName = customBlack ?? (humanColor == .black ? "玩家" : opponentName)
+        let whiteName = customWhite ?? (humanColor == .white ? "玩家" : opponentName)
 
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let dateString = formatter.string(from: Date())
+
+        let isScoringNow: Bool
         let resultText: String
+        var scoreDetail: String?
+
         switch game.status {
         case .playing:
+            isScoringNow = false
             resultText = "进行中"
+            if isPhotoRecord {
+                let blackStones = game.board.grid.reduce(0) { $0 + ($1 == .black ? 1 : 0) }
+                let whiteStones = game.board.grid.reduce(0) { $0 + ($1 == .white ? 1 : 0) }
+                scoreDetail = "黑 \(blackStones) 子 · 白 \(whiteStones) 子"
+            }
         case .scoring:
-            resultText = "点目中"
+            isScoringNow = true
+            let summary = game.currentScoreSummary()
+            scoreDetail = String(format: "黑 %.1f · 白 %.1f", summary.blackTotal, summary.whiteTotal)
+            resultText = "点目中（\(summary.formattedResult)）"
         case .finished(_, let reason):
+            isScoringNow = false
             resultText = reason
+            if isPhotoRecord || !game.deadStones.isEmpty || reason.contains("目") {
+                let summary = game.currentScoreSummary()
+                scoreDetail = String(format: "黑 %.1f · 白 %.1f", summary.blackTotal, summary.whiteTotal)
+            }
         }
+
+        let eventName: String? = isPhotoRecord ? (isScoringNow || (game.history.isEmpty && resultText != "进行中") ? "拍照数子" : "拍照续下") : nil
+        let sgf = SGFParser.export(
+            game: game,
+            blackName: blackName,
+            whiteName: whiteName,
+            eventName: eventName,
+            dateText: dateString
+        )
+
+        let existing = records.first(where: { $0.id == id })
+        let resolvedPhotoFilename = photoFilename ?? existing?.photoFilename
 
         let record = SavedGameRecord(
             id: id,
@@ -57,7 +199,14 @@ final class GameHistoryStore {
             opponentName: opponentName,
             moveCount: game.history.count,
             resultText: resultText,
-            sgf: sgf
+            sgf: sgf,
+            isPhotoRecord: isPhotoRecord,
+            isScoring: isScoringNow,
+            photoFilename: resolvedPhotoFilename,
+            blackName: customBlack,
+            whiteName: customWhite,
+            scoreDetail: scoreDetail,
+            deadStones: Array(game.deadStones).sorted()
         )
 
         if let idx = records.firstIndex(where: { $0.id == id }) {
@@ -70,11 +219,23 @@ final class GameHistoryStore {
     }
 
     func delete(id: UUID) {
+        if let record = records.first(where: { $0.id == id }),
+           let filename = record.photoFilename,
+           !filename.isEmpty {
+            let url = photosDirectoryURL.appendingPathComponent(filename)
+            try? FileManager.default.removeItem(at: url)
+        }
         records.removeAll { $0.id == id }
         persist()
     }
 
     func clearAll() {
+        for record in records {
+            if let filename = record.photoFilename, !filename.isEmpty {
+                let url = photosDirectoryURL.appendingPathComponent(filename)
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
         records.removeAll()
         persist()
     }

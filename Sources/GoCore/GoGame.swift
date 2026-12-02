@@ -251,6 +251,16 @@ public struct GoGame: Sendable {
         deadStones = stones
     }
 
+    public mutating func restoreScoring(deadStones: Set<BoardPoint>) {
+        self.deadStones = deadStones
+        self.status = .scoring
+    }
+
+    public mutating func restoreFinished(winner: StoneColor, reason: String, deadStones: Set<BoardPoint> = []) {
+        self.deadStones = deadStones
+        self.status = .finished(winner: winner, reason: reason)
+    }
+
     public mutating func loadSetupBoard(_ setupBoard: GoBoard, nextTurn: StoneColor) {
         self.board = setupBoard
         self.initialSetupBoard = setupBoard

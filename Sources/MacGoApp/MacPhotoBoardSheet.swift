@@ -10,6 +10,7 @@ struct MacPhotoBoardSheet: View {
 
     @State private var sourceImage: NSImage?
     @State private var sourceCGImage: CGImage?
+    @State private var sourcePhotoJPEGData: Data?
     @State private var boardSize: BoardSize = .standard
     @State private var quad: BoardQuad = .defaultCentered
     @State private var recognizedBoard: GoBoard?
@@ -44,7 +45,15 @@ struct MacPhotoBoardSheet: View {
             } else if let img = sourceImage {
                 alignmentSection(img)
             } else {
-                emptyPrompt
+                ScrollView {
+                    VStack(spacing: 12) {
+                        emptyPrompt
+                        RecentPhotoRecordsSection(viewModel: viewModel) {
+                            dismiss()
+                        }
+                    }
+                }
+                .frame(maxHeight: 520)
             }
 
             HStack {
@@ -171,14 +180,28 @@ struct MacPhotoBoardSheet: View {
 
             HStack(spacing: 10) {
                 Button("进入点目数子") {
-                    viewModel.loadPhotoBoard(board, size: boardSize, komi: komi, nextTurn: nextTurn, enterScoringImmediately: true)
+                    viewModel.loadPhotoBoard(
+                        board,
+                        size: boardSize,
+                        komi: komi,
+                        nextTurn: nextTurn,
+                        enterScoringImmediately: true,
+                        photoJPEGData: sourcePhotoJPEGData
+                    )
                     dismiss()
                 }
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity)
 
                 Button("加载棋局续下") {
-                    viewModel.loadPhotoBoard(board, size: boardSize, komi: komi, nextTurn: nextTurn, enterScoringImmediately: false)
+                    viewModel.loadPhotoBoard(
+                        board,
+                        size: boardSize,
+                        komi: komi,
+                        nextTurn: nextTurn,
+                        enterScoringImmediately: false,
+                        photoJPEGData: sourcePhotoJPEGData
+                    )
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)
@@ -202,6 +225,7 @@ struct MacPhotoBoardSheet: View {
               let cg = rep.cgImage else { return }
         sourceImage = image
         sourceCGImage = cg
+        sourcePhotoJPEGData = Self.makeCompressedJPEGData(from: cg, maxDimension: 1200)
         recognizedBoard = nil
         isRecognizing = true
 
@@ -214,6 +238,31 @@ struct MacPhotoBoardSheet: View {
                 isRecognizing = false
             }
         }
+    }
+
+    private static func makeCompressedJPEGData(from cgImage: CGImage, maxDimension: CGFloat) -> Data? {
+        let w = CGFloat(cgImage.width)
+        let h = CGFloat(cgImage.height)
+        guard w > 0, h > 0 else { return nil }
+        let scale = min(1.0, maxDimension / max(w, h))
+        let dstW = max(1, Int((w * scale).rounded()))
+        let dstH = max(1, Int((h * scale).rounded()))
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: dstW,
+            height: dstH,
+            bitsPerComponent: 8,
+            bytesPerRow: dstW * 4,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return NSBitmapImageRep(cgImage: cgImage).representation(using: .jpeg, properties: [.compressionFactor: 0.8])
+        }
+        ctx.interpolationQuality = .high
+        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: dstW, height: dstH))
+        guard let resized = ctx.makeImage() else { return nil }
+        return NSBitmapImageRep(cgImage: resized).representation(using: .jpeg, properties: [.compressionFactor: 0.8])
     }
 }
 

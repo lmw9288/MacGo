@@ -543,4 +543,50 @@ final class GoCoreTests: XCTestCase {
         XCTAssertEqual(parsed.resultText, "B+R")
         XCTAssertEqual(parsed.game.history.count, 2)
     }
+
+    func testSGFExportsAndRestoresPhotoScoringDeadStones() throws {
+        var setup = GoBoard(size: 9)
+        let aliveBlack = BoardPoint(x: 2, y: 2)
+        let deadWhite = BoardPoint(x: 6, y: 6)
+        setup.placeSetupStone(at: aliveBlack, color: .black)
+        setup.placeSetupStone(at: deadWhite, color: .white)
+
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        game.loadSetupBoard(setup, nextTurn: .black)
+        game.enterScoring()
+        game.setDeadStones([deadWhite])
+
+        let sgf = SGFParser.export(
+            game: game,
+            blackName: "拍照棋局·黑",
+            whiteName: "拍照棋局·白",
+            eventName: "拍照数子",
+            dateText: "2026-12-02"
+        )
+        XCTAssertTrue(sgf.contains("EV[拍照数子]"))
+        XCTAssertTrue(sgf.contains("DT[2026-12-02]"))
+        XCTAssertTrue(sgf.contains("MA[\(deadWhite.toSGF())]"))
+
+        let parsed = try SGFParser.parseWithMetadata(sgf)
+        XCTAssertEqual(parsed.eventName, "拍照数子")
+        XCTAssertEqual(parsed.dateText, "2026-12-02")
+        XCTAssertEqual(parsed.markedDeadStones, [deadWhite])
+
+        var restored = parsed.game
+        restored.restoreScoring(deadStones: Set(parsed.markedDeadStones))
+        if case .scoring = restored.status {
+            XCTAssertEqual(restored.deadStones, [deadWhite])
+        } else {
+            XCTFail("Expected scoring status after restoreScoring")
+        }
+
+        let summary = restored.currentScoreSummary()
+        restored.restoreFinished(winner: summary.winner, reason: summary.formattedResult, deadStones: Set(parsed.markedDeadStones))
+        if case .finished(_, let reason) = restored.status {
+            XCTAssertEqual(reason, summary.formattedResult)
+            XCTAssertEqual(restored.deadStones, [deadWhite])
+        } else {
+            XCTFail("Expected finished status after restoreFinished")
+        }
+    }
 }

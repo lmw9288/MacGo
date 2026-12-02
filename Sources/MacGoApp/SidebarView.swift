@@ -5,6 +5,7 @@ struct SidebarView: View {
     @Bindable var viewModel: GameViewModel
     var panelWidth: CGFloat? = 300
     @State private var showResignConfirm = false
+    @State private var showSavedPhotoPreview = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -34,6 +35,10 @@ struct SidebarView: View {
 
                     if case .scoring = viewModel.game.status {
                         scoringSection
+                    } else if case .finished(_, let reason) = viewModel.game.status,
+                              !viewModel.game.deadStones.isEmpty || reason.contains("目") || viewModel.isPhotoRecord {
+                        finishedScoringSection(reason: reason)
+                        controlsSection
                     } else {
                         controlsSection
                     }
@@ -63,6 +68,11 @@ struct SidebarView: View {
                 ? viewModel.lanLocalColor
                 : (viewModel.gameMode == .humanVsAI ? viewModel.humanColor : viewModel.game.currentTurn)
             Text("将判定\(mover.displayName)认输并立即结束本局。")
+        }
+        .sheet(isPresented: $showSavedPhotoPreview) {
+            if let photoURL = viewModel.currentPhotoURL {
+                SavedPhotoPreviewSheet(url: photoURL, title: "拍照原图对比")
+            }
         }
     }
 
@@ -524,6 +534,61 @@ struct SidebarView: View {
             }
             .buttonStyle(.borderedProminent)
             .frame(maxWidth: .infinity)
+
+            if viewModel.currentPhotoURL != nil {
+                Button {
+                    showSavedPhotoPreview = true
+                } label: {
+                    Label("查看拍照原图", systemImage: "photo")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+    }
+
+    private func finishedScoringSection(reason: String) -> some View {
+        let summary = viewModel.game.currentScoreSummary()
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(viewModel.isPhotoRecord ? "拍照数子结果" : "终局数子结果")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("黑方总目数：")
+                    Spacer()
+                    Text(String(format: "%.1f", summary.blackTotal)).monospacedDigit()
+                }
+                HStack {
+                    Text("白方总目数：")
+                    Spacer()
+                    Text(String(format: "%.1f", summary.whiteTotal)).monospacedDigit()
+                }
+                Text("结果：\(reason)")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.top, 2)
+            }
+            .font(.caption)
+            .padding(10)
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+
+            HStack(spacing: 8) {
+                Button("重调死子") {
+                    viewModel.reenterScoringMode()
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity)
+
+                if viewModel.currentPhotoURL != nil {
+                    Button("查看原图") {
+                        showSavedPhotoPreview = true
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity)
+                }
+            }
         }
     }
 
