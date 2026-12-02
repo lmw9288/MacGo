@@ -1721,7 +1721,11 @@ final class GameViewModel {
         if isLANMatchActive {
             opponentLabel = "\(lanManager.peerName)（内网联机）"
         } else if isPhotoRecord {
-            opponentLabel = "拍照识别"
+            if case .playing = game.status {
+                opponentLabel = "拍照续下"
+            } else {
+                opponentLabel = game.history.isEmpty ? "拍照数子" : "拍照续下"
+            }
         } else if gameMode == .humanVsHuman {
             opponentLabel = resolvedHumanColor == .black
                 ? (customWhiteName ?? "本地白方")

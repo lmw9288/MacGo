@@ -72,23 +72,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
     }
 
     var displayTitle: String {
-        if isPhotoRecord {
-            if moveCount == 0 {
-                return isScoring || resultText != "进行中" ? "拍照数子" : "拍照续下"
-            }
-            return "拍照续下 · 执\(humanColor == .black ? "黑" : "白") vs \(opponentName)"
-        }
-        return "执\(humanColor == .black ? "黑" : "白") vs \(opponentName)"
-    }
-
-    var actionButtonTitle: String {
-        if isScoring {
-            return "继续数子"
-        }
-        if isPhotoRecord && resultText != "进行中" {
-            return "查看结果"
-        }
-        return resultText == "进行中" ? "继续对弈" : "复盘"
+        "执\(humanColor == .black ? "黑" : "白") vs \(opponentName)"
     }
 }
 
@@ -169,7 +153,7 @@ final class GameHistoryStore {
             isScoringNow = true
             let summary = game.currentScoreSummary()
             scoreDetail = String(format: "黑 %.1f · 白 %.1f", summary.blackTotal, summary.whiteTotal)
-            resultText = "点目中（\(summary.formattedResult)）"
+            resultText = "点目中"
         case .finished(_, let reason):
             isScoringNow = false
             resultText = reason

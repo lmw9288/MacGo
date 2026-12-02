@@ -557,35 +557,18 @@ struct HomeHubView: View {
             VStack(spacing: 8) {
                 ForEach(viewModel.historyStore.records.prefix(3)) { record in
                     HStack(spacing: 10) {
-                        if let photoURL = viewModel.historyStore.photoURL(for: record) {
-                            SavedPhotoThumbnailView(url: photoURL, size: 32)
-                        } else {
-                            Text(record.boardSize.displayName)
-                                .font(.caption2.bold())
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(Color.accentColor.opacity(0.14), in: Capsule())
-                        }
+                        Text(record.boardSize.displayName)
+                            .font(.caption2.bold())
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Color.accentColor.opacity(0.14), in: Capsule())
 
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 5) {
-                                if record.isPhotoRecord {
-                                    Label(record.boardSize.displayName, systemImage: "camera.viewfinder")
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(.teal)
-                                }
-                                Text(record.displayTitle)
-                                    .font(.caption.weight(.semibold))
-                                    .lineLimit(1)
-                            }
+                            Text("执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
                             HStack(spacing: 4) {
-                                Text(Self.dateFormatter.string(from: record.updatedAt))
-                                if let detail = record.scoreDetail, !detail.isEmpty {
-                                    Text("· \(detail)")
-                                } else {
-                                    Text("· \(record.moveCount) 手")
-                                }
-                                Text("·")
+                                Text("\(Self.dateFormatter.string(from: record.updatedAt)) · \(record.moveCount) 手 ·")
                                 Text(record.resultText)
                                     .foregroundStyle(recordResultColor(record))
                             }
@@ -596,7 +579,7 @@ struct HomeHubView: View {
 
                         Spacer()
 
-                        Button(record.actionButtonTitle) {
+                        Button(record.resultText == "进行中" ? "继续对弈" : "复盘") {
                             viewModel.loadSavedGame(record)
                         }
                         .buttonStyle(.bordered)
@@ -617,14 +600,8 @@ struct HomeHubView: View {
     }
 
     private func recordResultColor(_ record: SavedGameRecord) -> Color {
-        if record.isScoring || record.resultText.hasPrefix("点目中") {
-            return .accentColor
-        }
-        if record.resultText == "进行中" {
+        if record.resultText == "进行中" || record.resultText == "点目中" {
             return .secondary
-        }
-        if record.isPhotoRecord {
-            return .teal
         }
         let humanWon = (record.humanColor == .black && record.resultText.contains("黑胜"))
             || (record.humanColor == .white && record.resultText.contains("白胜"))

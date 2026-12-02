@@ -45,15 +45,7 @@ struct MacPhotoBoardSheet: View {
             } else if let img = sourceImage {
                 alignmentSection(img)
             } else {
-                ScrollView {
-                    VStack(spacing: 12) {
-                        emptyPrompt
-                        RecentPhotoRecordsSection(viewModel: viewModel) {
-                            dismiss()
-                        }
-                    }
-                }
-                .frame(maxHeight: 520)
+                emptyPrompt
             }
 
             HStack {

@@ -248,7 +248,6 @@ struct GameHistorySheet: View {
     @Bindable var viewModel: GameViewModel
     @State private var searchText: String = ""
     @State private var sizeFilter: BoardSize?
-    @State private var photoOnly: Bool = false
     @State private var showClearConfirm: Bool = false
     @State private var previewPhotoItem: PhotoPreviewItem?
 
@@ -260,15 +259,12 @@ struct GameHistorySheet: View {
 
     private var filteredRecords: [SavedGameRecord] {
         viewModel.historyStore.records.filter { record in
-            if photoOnly && !record.isPhotoRecord { return false }
             if let sizeFilter, record.boardSize != sizeFilter { return false }
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !query.isEmpty else { return true }
-            return record.displayTitle.localizedCaseInsensitiveContains(query)
-                || record.opponentName.localizedCaseInsensitiveContains(query)
+            return record.opponentName.localizedCaseInsensitiveContains(query)
                 || record.resultText.localizedCaseInsensitiveContains(query)
                 || record.boardSize.displayName.localizedCaseInsensitiveContains(query)
-                || (record.scoreDetail?.localizedCaseInsensitiveContains(query) ?? false)
         }
     }
 
@@ -309,15 +305,7 @@ struct GameHistorySheet: View {
                             .font(.caption.bold())
                             .foregroundStyle(.teal)
                     }
-                    let photoCount = viewModel.historyStore.photoRecords.count
-                    if photoCount > 0 {
-                        Spacer()
-                        Toggle("只看拍照 (\(photoCount))", isOn: $photoOnly)
-                            .toggleStyle(.button)
-                            .controlSize(.mini)
-                    } else {
-                        Spacer()
-                    }
+                    Spacer()
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
@@ -380,20 +368,6 @@ struct GameHistorySheet: View {
                     ForEach(filteredRecords) { record in
                         let photoURL = viewModel.historyStore.photoURL(for: record)
                         HStack(spacing: 10) {
-                            if let photoURL {
-                                Button {
-                                    previewPhotoItem = PhotoPreviewItem(
-                                        id: record.id,
-                                        url: photoURL,
-                                        title: "\(record.displayTitle) · \(record.boardSize.displayName)"
-                                    )
-                                } label: {
-                                    SavedPhotoThumbnailView(url: photoURL, size: 40)
-                                }
-                                .buttonStyle(.plain)
-                                .help("查看拍照原图")
-                            }
-
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     Text(record.boardSize.displayName)
@@ -402,29 +376,15 @@ struct GameHistorySheet: View {
                                         .padding(.vertical, 2)
                                         .background(Color.accentColor.opacity(0.15), in: Capsule())
 
-                                    if record.isPhotoRecord {
-                                        Label("拍照", systemImage: "camera.viewfinder")
-                                            .font(.caption2.bold())
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(Color.teal.opacity(0.15), in: Capsule())
-                                            .foregroundStyle(.teal)
-                                    }
-
-                                    Text(record.displayTitle)
+                                    Text("玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
                                         .font(.subheadline.weight(.medium))
                                         .lineLimit(1)
                                 }
 
-                                HStack(spacing: 6) {
+                                HStack(spacing: 8) {
                                     Text(Self.dateFormatter.string(from: record.updatedAt))
-                                    if let detail = record.scoreDetail, !detail.isEmpty {
-                                        Text("·")
-                                        Text(detail)
-                                    } else {
-                                        Text("·")
-                                        Text("共 \(record.moveCount) 手")
-                                    }
+                                    Text("·")
+                                    Text("共 \(record.moveCount) 手")
                                     Text("·")
                                     Text(record.resultText)
                                         .foregroundStyle(record.resultText == "进行中" ? Color.secondary : Color.accentColor)
@@ -441,7 +401,7 @@ struct GameHistorySheet: View {
                                     previewPhotoItem = PhotoPreviewItem(
                                         id: record.id,
                                         url: photoURL,
-                                        title: "\(record.displayTitle) · \(record.boardSize.displayName)"
+                                        title: "玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)"
                                     )
                                 } label: {
                                     Image(systemName: "photo")
@@ -451,7 +411,7 @@ struct GameHistorySheet: View {
                                 .controlSize(.small)
                             }
 
-                            Button(record.actionButtonTitle) {
+                            Button("载入复盘") {
                                 viewModel.loadSavedGame(record)
                                 dismiss()
                             }
@@ -491,7 +451,7 @@ struct GameHistorySheet: View {
         }
         .padding(20)
         #if os(macOS)
-        .frame(width: 600)
+        .frame(width: 560)
         #endif
         .sheet(item: $previewPhotoItem) { item in
             SavedPhotoPreviewSheet(url: item.url, title: item.title)
@@ -731,48 +691,6 @@ struct PhotoPreviewItem: Identifiable {
     let title: String
 }
 
-struct SavedPhotoThumbnailView: View {
-    let url: URL
-    var size: CGFloat = 38
-
-    var body: some View {
-        Group {
-            #if os(macOS)
-            if let nsImage = NSImage(contentsOf: url) {
-                Image(nsImage: nsImage)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                fallbackIcon
-            }
-            #elseif os(iOS)
-            if let uiImage = UIImage(contentsOfFile: url.path) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                fallbackIcon
-            }
-            #endif
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .stroke(Color.primary.opacity(0.12), lineWidth: 0.75)
-        )
-    }
-
-    private var fallbackIcon: some View {
-        ZStack {
-            Color.teal.opacity(0.14)
-            Image(systemName: "camera.viewfinder")
-                .font(.caption)
-                .foregroundStyle(.teal)
-        }
-    }
-}
-
 struct SavedPhotoPreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     let url: URL
@@ -814,135 +732,5 @@ struct SavedPhotoPreviewSheet: View {
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 460)
         #endif
-    }
-}
-
-struct RecentPhotoRecordsSection: View {
-    @Bindable var viewModel: GameViewModel
-    let onOpenRecord: () -> Void
-    @State private var previewItem: PhotoPreviewItem?
-
-    private static let dateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "MM-dd HH:mm"
-        return f
-    }()
-
-    var body: some View {
-        let records = viewModel.historyStore.photoRecords
-        if !records.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Label("最近拍照记录（共 \(records.count) 条）", systemImage: "clock.arrow.circlepath")
-                        .font(.caption.bold())
-                    Spacer()
-                    Button("全部记录") {
-                        onOpenRecord()
-                        viewModel.showHistorySheet = true
-                    }
-                    .font(.caption)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
-                }
-
-                VStack(spacing: 6) {
-                    ForEach(records.prefix(5)) { record in
-                        let photoURL = viewModel.historyStore.photoURL(for: record)
-                        HStack(spacing: 8) {
-                            if let photoURL {
-                                Button {
-                                    previewItem = PhotoPreviewItem(
-                                        id: record.id,
-                                        url: photoURL,
-                                        title: "\(record.displayTitle) · \(record.boardSize.displayName)"
-                                    )
-                                } label: {
-                                    SavedPhotoThumbnailView(url: photoURL, size: 36)
-                                }
-                                .buttonStyle(.plain)
-                            } else {
-                                Text(record.boardSize.displayName)
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 4)
-                                    .background(Color.teal.opacity(0.14), in: Capsule())
-                            }
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 4) {
-                                    Text(record.boardSize.displayName)
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(.teal)
-                                    Text(record.displayTitle)
-                                        .font(.caption.weight(.semibold))
-                                        .lineLimit(1)
-                                }
-                                HStack(spacing: 4) {
-                                    Text(Self.dateFormatter.string(from: record.updatedAt))
-                                    if let detail = record.scoreDetail, !detail.isEmpty {
-                                        Text("· \(detail)")
-                                    }
-                                    Text("· \(record.resultText)")
-                                        .foregroundStyle(Color.accentColor)
-                                }
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                            }
-
-                            Spacer()
-
-                            if let photoURL {
-                                Button {
-                                    previewItem = PhotoPreviewItem(
-                                        id: record.id,
-                                        url: photoURL,
-                                        title: "\(record.displayTitle) · \(record.boardSize.displayName)"
-                                    )
-                                } label: {
-                                    Image(systemName: "photo")
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.mini)
-                                .help("查看原图")
-                            }
-
-                            Button(record.actionButtonTitle) {
-                                viewModel.loadSavedGame(record)
-                                onOpenRecord()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.mini)
-
-                            Button {
-                                viewModel.copySGFToClipboard(record.sgf)
-                            } label: {
-                                Image(systemName: "doc.on.doc")
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.mini)
-                            .help("复制 SGF")
-
-                            Button {
-                                viewModel.historyStore.delete(id: record.id)
-                            } label: {
-                                Image(systemName: "trash")
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.mini)
-                            .help("删除记录")
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    }
-                }
-            }
-            .padding(10)
-            .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .sheet(item: $previewItem) { item in
-                SavedPhotoPreviewSheet(url: item.url, title: item.title)
-            }
-        }
     }
 }

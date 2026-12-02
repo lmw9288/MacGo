@@ -78,9 +78,6 @@ struct PhotoBoardSheet: View {
                         alignmentSection(img)
                     } else {
                         emptyPrompt
-                        RecentPhotoRecordsSection(viewModel: viewModel) {
-                            dismiss()
-                        }
                     }
                 }
                 .frame(maxWidth: 720)
