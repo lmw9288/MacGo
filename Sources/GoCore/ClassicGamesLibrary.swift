@@ -541,6 +541,116 @@ public enum ClassicGamesLibrary {
             highlightLabel: "第10手 二路小尖先手",
             summary: "中后盘官子阶段是最容易逆转胜负的地方。本局演示「一路跳」「二路尖」与「先手双官」的先后次序，学会先收双方先手官子再占后手大官。",
             sgf: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[官子·黑]PW[应对·白]C[官子顺序铁律：先手官子 -> 逆收官子 -> 双方后手大官 -> 单方后手官子。];B[pd];W[dd];B[pq];W[dp];B[qk];W[nc];B[qf];W[pb];B[qc];W[pc]C[第10手白棋二路拐出抢占角落先手官子，黑方不得不应，价值极大。];B[qd];W[mc];B[pj];W[fq];B[cn];W[co];B[dn];W[fp];B[cl];W[qp])"
+        ),
+        ClassicGame(
+            id: "2014-pro13-final-takao-ishida",
+            title: "日本职业13路锦标赛决赛 · 高尾绅路 vs 石田芳夫",
+            players: "黑：高尾绅路九段  vs  白：石田芳夫二十四世本因坊",
+            year: "2014",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 13路中盘决战",
+            summary: "2014年日本职业13路锦标赛决赛真实对局原谱，二十四世本因坊石田芳夫执白完胜高尾绅路九段夺冠。",
+            sgf: "(;EV[Pro 13x13 tournament]RO[Final]PB[高尾绅路九段]BR[9p]PW[石田芳夫九段]WR[9p, 24th Honinbo]KM[6.5]RE[W+R]DT[2014-08-31]PC[Nihon Ki-in]SZ[13]C[2014年日本职业13路锦标赛决赛！13路棋盘紧凑激烈，开局即从右侧与下方直接碰撞。];B[jd];W[cj];B[kj];W[dc];B[ek];W[ij];B[gk];W[di];B[jh];W[kk]C[白10（L3）直接贴靠黑右下小目外侧，在小棋盘上不甘示弱抢攻边角联络。];B[lk];W[jk];B[hi];W[hk];B[hl];W[il];B[gl];W[ll];B[cl];W[ce];B[ic];W[gc];B[ee];W[de];B[ec];W[eb];B[ed];W[fb];B[lj];W[ml];B[dg];W[cg];B[eg];W[dh];B[hd]C[黑35（H10）在上边出头反击，双方围绕上方厚薄与中腹劫争展开全盘胜负关键对攻。];W[gd];B[ge];W[kc];B[kd];W[ld];B[lb];W[he];B[hf];W[ie];B[if];W[je];B[ke];W[jf];B[id];W[gf];B[fe];W[ig];B[hg];W[ji];B[kh];W[hh];B[gg];W[gh];B[fg];W[ih];B[jg];W[bl];B[ck];W[bk];B[hj];W[ki];B[lh];W[ii];B[li];W[hb];B[ik];W[jl];B[bj];W[bi];B[dj];W[aj];B[ei];W[hk];B[ib];W[cm];B[dm];W[bm];B[ik];W[jj];B[im];W[jm];B[el];W[ia];B[ja];W[ha];B[jb];W[df];B[dd];W[cd];B[gi];W[fh];B[eh];W[fi];B[fj];W[hk];B[ch];W[ci];B[ik];W[hm];B[ef];W[hk];B[cf];W[bf];B[bg];W[bh];B[ik];W[mk];B[mj];W[hk];B[db];W[cc];B[ik];W[dl];B[dk];W[hk];B[cb];W[gj];B[bb];W[bc];B[hc];W[gb];B[ab];W[ea])"
+        ),
+        ClassicGame(
+            id: "2014-pro13-semi-chou-takao",
+            title: "日本职业13路半决赛 · 张栩 vs 高尾绅路",
+            players: "黑：张栩九段  vs  白：高尾绅路九段",
+            year: "2014",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 细棋转换",
+            summary: "2014年职业13路锦标赛半决赛，张栩九段与高尾绅路九段苦战104手，白胜2目半。",
+            sgf: "(;EV[Pro 13x13 tournament]RO[2]PB[张栩九段]BR[9p]PW[高尾绅路九段]WR[9p]KM[6.5]RE[W+2.5]DT[2014-08-31]PC[Nihon Ki-in]SZ[13]C[13路高手强强对决：张栩与高尾绅路在左上大转换后进入精密官子争夺，最终2目半见分晓。];B[kd];W[dc];B[dk];W[kj];B[ce];W[ik];B[fc];W[cd];B[de];W[be]C[白10（B9）果断扳角搜刮，将左上角转化为紧凑实空与局部手筋战。];B[bf];W[bd];B[ki];W[ji];B[kh];W[jj];B[ig];W[ci];B[cj];W[di];B[fk];W[ed];B[ff];W[fd];B[hc];W[kc];B[ld];W[jd];B[jc];W[dg];B[je];W[bi];B[df];W[bk];B[eb]C[黑35（E12）强硬冲断上边白棋，迫使白棋外侧整形并在左翼展开收束大战。];W[cg];B[cf];W[db];B[bl];W[ck];B[cl];W[dj];B[ak];W[bj];B[el];W[id];B[hd];W[ge];B[he];W[gf];B[fh];W[ef];B[gg];W[eg];B[li];W[lj];B[mj];W[mk];B[mi];W[ll];B[gd];W[hf];B[if];W[hg];B[hh];W[fe];B[hl];W[da];B[il];W[jl];B[hk];W[fa];B[gb];W[fb];B[ga];W[ea];B[ij];W[jk];B[ii];W[jh];B[jg];W[gi];B[fi];W[gh];B[fg];W[gj];B[fj];W[ih];B[hj];W[hi];B[gk];W[hh];B[eh];W[aj];B[al];W[ej];B[dh];W[ek];B[dl];W[im];B[hm];W[jm];B[ch];W[bh])"
+        ),
+        ClassicGame(
+            id: "2014-pro13-qf-chochikun-omeien",
+            title: "日本职业13路八强 · 赵治勋 vs 王铭琬",
+            players: "黑：赵治勋二十五世本因坊  vs  白：王铭琬九段",
+            year: "2014",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 猛烈攻防",
+            summary: "2014年职业13路锦标赛八强名局，“治孤大师”赵治勋对阵爆发力著称的王铭琬九段。",
+            sgf: "(;EV[Pro 13x13 tournament]RO[1]PB[赵治勋九段]BR[9p, 25th Honinbo]PW[王铭琬九段]WR[9p]KM[6.5]RE[W+R]DT[2014-08-31]PC[Nihon Ki-in]SZ[13]C[赵治勋与王铭琬的13路快棋交锋。开局双方不按常理直接在中腹与右上角缠斗，充满个性构想。];B[kd];W[id];B[jk];W[cd];B[dj];W[ji];B[ii];W[ih];B[ij];W[jg]C[白10（K7）直接从中央跳起压迫，王铭琬尽显天马行空的中腹感觉。];B[ic];W[jc];B[jd];W[kc];B[lc];W[lb];B[hc];W[hd];B[ld];W[jb];B[gd];W[ge];B[gc];W[mb];B[ib];W[ja];B[kh];W[kg];B[lg];W[jh];B[lh];W[kk];B[kl];W[jj];B[il]C[黑35（J2）在下边抢占要津并紧逼白大龙，赵治勋试图借攻势挽回实空平衡。];W[lj];B[kf];W[je];B[lk];W[kj];B[ke];W[hf];B[jf];W[if];B[ll];W[ec];B[ed];W[mi];B[me];W[dd];B[fe];W[ff];B[ef];W[fg];B[ie];W[he];B[eb];W[db];B[eg];W[fh];B[cf];W[fb];B[fc];W[ea];B[fj];W[gi];B[cj];W[hk];B[ik];W[cg];B[ch];W[ei];B[be];W[bg];B[eh];W[de];B[ee];W[df];B[dg];W[bh];B[ia];W[la];B[fi];W[gj];B[bi];W[ej];B[bf];W[ek];B[dl];W[dk];B[ck];W[el];B[bd];W[bc];B[ac];W[bb];B[cl];W[hl];B[hm];W[mh];B[mg];W[gb];B[gl];W[gk];B[ab];W[hb];B[dh];W[em];B[gm];W[mc];B[lf];W[di];B[ag];W[ha])"
+        ),
+        ClassicGame(
+            id: "2014-pro13-qf-ishida-yamashita",
+            title: "日本职业13路八强 · 石田芳夫 vs 山下敬吾",
+            players: "黑：石田芳夫九段  vs  白：山下敬吾九段",
+            year: "2014",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 细算收束",
+            summary: "2014年职业13路八强战，“电脑”石田芳夫精确算路迎战力量派棋圣山下敬吾，黑胜1目半。",
+            sgf: "(;EV[Pro 13x13 tournament]RO[1]PB[石田芳夫九段]BR[9p, 24th Honinbo]PW[山下敬吾九段]WR[9p]KM[6.5]RE[B+1.5]DT[2014-08-31]PC[Nihon Ki-in]SZ[13]C[“电子计算机”石田芳夫对决猛攻派山下敬吾。双方围绕左上死活与右翼劫争鏖战106手，黑胜1目半。];B[kd];W[dd];B[fc];W[cf];B[jk];W[ki];B[kj];W[ji];B[hj];W[id]C[白10（J10）镇头与打入上边阵型，直接挑起上方至中腹的对杀攻防。];B[jf];W[hi];B[gi];W[if];B[ig];W[je];B[hf];W[kf];B[ie];W[jd];B[kg];W[ke];B[lg];W[he];B[gf];W[if];B[jg];W[gj];B[hk];W[ge];B[gh];W[ck];B[cc];W[dc];B[db]C[黑35（D12）二路冷静扳粘守住左上角实地，展现出小棋盘极致的官子与目数嗅觉。];W[eb];B[cb];W[ec];B[be];W[bf];B[ce];W[de];B[cd];W[ff];B[fg];W[ef];B[md];W[ld];B[ek];W[dj];B[ej];W[ae];B[ad];W[af];B[ab];W[di];B[me];W[mf];B[lf];W[le];B[mg];W[mc];B[dl];W[cl];B[mf];W[lc];B[cm];W[bm];B[dm];W[fi];B[ei];W[eh];B[eg];W[dg];B[fj];W[dk];B[el];W[da];B[bl];W[al];B[am];W[lj];B[lk];W[bm];B[fh];W[dh];B[am];W[hg];B[ie];W[bm];B[if];W[ca];B[ba];W[ea];B[am];W[kl];B[kk];W[bm];B[bk];W[bj];B[am];W[bc];B[bb];W[bm];B[];W[ak])"
+        ),
+        ClassicGame(
+            id: "2014-pro13-3rd-omeien-chou",
+            title: "日本职业13路季军战 · 王铭琬 vs 张栩",
+            players: "黑：王铭琬九段  vs  白：张栩九段",
+            year: "2014",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 中心绞杀",
+            summary: "2014年职业13路季军争夺战，两位旅日名将短兵相接仅89手见胜负。",
+            sgf: "(;EV[Pro 13x13 tournament]RO[3rd place playoff]PB[王铭琬九段]BR[9p]PW[张栩九段]WR[9p]KM[6.5]RE[B+R]DT[2014-08-31]PC[Nihon Ki-in]SZ[13]C[全盘仅89手的凌厉对局。王铭琬13路开局罕见落子小目外靠，并与张栩在中腹大杀小棋。];B[ke];W[dd];B[jk];W[dk];B[fc];W[id];B[fe];W[df];B[ei];W[ec]C[白10（E11）粘连防守上方，稳妥应对黑棋对左上阵势的快速冲击。];B[cj];W[ck];B[fk];W[ci];B[gb];W[if];B[eb];W[db];B[cc];W[dc];B[ch];W[bi];B[fg];W[gf];B[ee];W[cd];B[jg];W[hh];B[jh];W[hj];B[jc];W[ic];B[jb];W[eg];B[ff]C[黑35（F8）虎口断开并反击中央，黑方借助上边成空与右边厚味全面占据主动。];W[fh];B[gg];W[hg];B[gh];W[gi];B[fi];W[eh];B[di];W[gd];B[de];W[cf];B[ce];W[be];B[fd];W[bg];B[ib];W[hl];B[bj];W[bh];B[bk];W[dj];B[bl];W[fl];B[el];W[ek];B[dl];W[fj];B[gk];W[gj];B[cl];W[ej];B[ii];W[hi];B[jl];W[ea];B[gl];W[hb];B[ha];W[hk];B[fm];W[ki];B[ji];W[kj];B[lh];W[lk];B[ll];W[ml];B[kk];W[lm];B[kl];W[jj];B[ij];W[ik];B[jm])"
+        ),
+        ClassicGame(
+            id: "2015-kansai13-murakawa-seto",
+            title: "关西棋院13路对抗 · 村川大介 vs 濑户大树",
+            players: "黑：村川大介王座  vs  白：濑户大树七段",
+            year: "2015",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 大劫转换",
+            summary: "2015年关西棋院13路二番胜负第一局，王座村川大介执黑111手快胜。",
+            sgf: "(;EV[2015 Kansai Ki-in 2-game 13x13 matches]RO[1]PB[村川大介王座]BR[Oza]PW[濑户大树七段]WR[7p]TM[20m]KM[6.5]RE[B+R]SZ[13]C[关西棋院强豪对决：村川大介王座执黑先声夺人，右上角与左下边连续转换展现凌厉计算力。];B[jd];W[ck];B[kj];W[dc];B[de];W[fc];B[cc];W[cb];B[cd];W[bb]C[白10（B12）二路立守角空，左上形成极早爆发的角部攻防与劫争雏形。];B[di];W[ej];B[hk];W[ei];B[dh];W[eh];B[bj];W[dg];B[cg];W[cf];B[df];W[eg];B[bg];W[ld];B[kf];W[lf];B[ke];W[le];B[kg];W[kc];B[fk];W[ek];B[jc];W[lg];B[lh]C[黑35（M6）坚决顶断右边白棋，将战场扩展到右侧与右上，迫使白棋陷入苦战。];W[hi];B[ij];W[li];B[kh];W[mh];B[kb];W[lj];B[lk];W[kk];B[kl];W[lb];B[kd];W[lc];B[fe];W[bk];B[eb];W[ec];B[ib];W[ka];B[fb];W[gb];B[ga];W[ha];B[gc];W[fa];B[hb];W[db];B[ga];W[ee];B[ef];W[gb];B[ja];W[la];B[ga];W[ff];B[gf];W[fg];B[ea];W[ge];B[ed];W[fd];B[ce];W[ee];B[bi];W[gl];B[fe];W[bc];B[fl];W[gk];B[bd];W[ee];B[gj];W[jk];B[fe];W[da];B[ee];W[gd];B[hf];W[ac];B[ba];W[hc];B[gb];W[aa];B[hl];W[jj];B[el];W[ii];B[gi];W[gh];B[ji];W[ki];B[jh];W[dl];B[dj];W[dk];B[jl])"
+        ),
+        ClassicGame(
+            id: "2015-kansai13-yuki-sakai",
+            title: "关西棋院13路对抗 · 结城聪 vs 坂井秀至",
+            players: "黑：结城聪九段  vs  白：坂井秀至八段",
+            year: "2015",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 细棋角逐",
+            summary: "2015年关西棋院13路名局，快枪手结城聪九段与医学博士棋手坂井秀至八段激战149手，黑胜1目半。",
+            sgf: "(;EV[2015 Kansai Ki-in 2-game 13x13 matches]RO[7]PB[结城聪九段]BR[9p]PW[坂井秀至八段]WR[8p]TM[20m]KM[6.5]RE[B+1.5]SZ[13]C[关西两大著名战将对碰：全盘149手高密度对攻与打劫，最终黑棋仅以1目半险胜。];B[kd];W[cc];B[jk];W[dk];B[ci];W[cj];B[di];W[fk];B[de];W[fc]C[白10（F11）挂守上方与左上，准备迎击黑棋对白角的积极攻势。];B[gc];W[gd];B[hc];W[hd];B[ic];W[ed];B[cd];W[bc];B[ki];W[cf];B[fe];W[fd];B[df];W[cg];B[dg];W[bd];B[be];W[ce];B[dd];W[dc];B[gi];W[ld];B[kc];W[ke];B[je]C[黑35（K9）果断顶靠反击右上白棋，阻止白棋轻易将上方与右边连成巨空。];W[kf];B[lc];W[kh];B[ji];W[li];B[lj];W[hg];B[ie];W[lg];B[mi];W[mh];B[lh];W[id];B[jd];W[li];B[dj];W[ck];B[lh];W[gh];B[fj];W[gk];B[hi];W[li];B[ek];W[el];B[lh];W[ej];B[mg];W[ei];B[eh];W[hf];B[fh];W[jf];B[ch];W[bf];B[hl];W[hk];B[gl];W[ik];B[il];W[jl];B[kk];W[me];B[jh];W[jg];B[gb];W[bj];B[bg];W[ae];B[eb];W[fb];B[fa];W[db];B[mc];W[ec];B[ea];W[da];B[ga];W[gm];B[kg];W[fl];B[kl];W[kh];B[gf];W[he];B[kg];W[ek];B[fi];W[kh];B[bi];W[ai];B[ah];W[aj];B[kg];W[hm];B[jm];W[kh];B[fm];W[em];B[kg];W[lf];B[gg];W[ee];B[ef];W[hh];B[ij];W[fm];B[dh];W[im];B[jl];W[ge];B[ff];W[md];B[ih];W[mf];B[mh];W[kh];B[bl];W[cl];B[kg];W[jb];B[ib];W[kh];B[cm];W[dm];B[kg];W[kb];B[lb];W[kh];B[bm];W[al];B[kg];W[ia];B[kh])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-final-ishida-kono",
+            title: "第一届13路职业业余赛决赛 · 石田芳夫 vs 河野临",
+            players: "黑：石田芳夫九段  vs  白：河野临九段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 决赛夺冠",
+            summary: "2016年日本第一届13路职业业余锦标赛决赛，传奇九段石田芳夫再夺13路冠军！",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[Final]PB[石田芳夫九段]BR[9p]PW[河野临九段]WR[9p]TM[10m]KM[6.5]RE[B+R]DT[2016-07-23]PC[Nihon Ki-in]SZ[13]C[第一届13路职业业余公开赛决赛名局：2014年冠军石田芳夫再次杀入决赛，执黑力克河野临九段成功卫冕。];B[kd];W[dc];B[dj];W[kk];B[ce];W[ic];B[gc];W[je];B[ke];W[jf]C[白10（K8）反扳紧逼黑右上角，双方在前十手即于上边展开精彩接触定型。];B[kg];W[fd];B[jc];W[ib];B[gd];W[ge];B[he];W[fc];B[cc];W[cb];B[dd];W[eb];B[gf];W[fe];B[id];W[jd];B[kc];W[hf];B[gb];W[hd];B[hc];W[ie];B[hd];W[fb];B[hg]C[黑35（H7）冲入中腹并切断白棋薄味，牢牢控制上方到中央的主导权。];W[if];B[ig];W[gg];B[ff];W[ef];B[fg];W[ga];B[jg];W[hb];B[ik];W[lh];B[lg];W[ki];B[ci];W[gh];B[fh];W[gi];B[ii];W[ei];B[eg];W[dg];B[df];W[di];B[cg];W[cj];B[ck];W[bj];B[ej];W[gk];B[el];W[il];B[hl];W[ij];B[hj];W[hk];B[jj];W[jk];B[gj];W[gl];B[bc];W[cl];B[bk];W[dk];B[ek];W[dl];B[bi];W[em];B[aj];W[fl];B[fj];W[bb];B[mh];W[mi];B[kj];W[lj];B[lk];W[ll];B[mg];W[ac];B[ad];W[ab];B[cd];W[la];B[lb];W[jb];B[kb];W[ka];B[kh];W[li];B[mk];W[ml];B[jl];W[ij];B[ji];W[mj];B[ik];W[hm];B[lk];W[mk];B[kl];W[ij];B[fm];W[gm];B[ik];W[lk];B[bl];W[fm];B[bm])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-semi-muramatsu-kono",
+            title: "第一届13路半决赛 · 村松龙一 vs 河野临",
+            players: "黑：村松龙一八段  vs  白：河野临九段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 左边攻杀",
+            summary: "2016年第一届13路赛半决赛，河野临九段执白以1目半之差惊险逆转晋级决赛。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[3]PB[村松龙一八段]BR[8p]PW[河野临九段]WR[9p]KM[6.5]RE[W+1.5]DT[2016-07-23]PC[Nihon Ki-in]SZ[13]C[第一届13路半决赛：棋风扎实稳健的村松龙一迎战河野临九段，全盘紧咬直至1目半定输赢。];B[kd];W[dc];B[dk];W[kk];B[ce];W[ic];B[ch];W[ed];B[jc];W[id]C[白10（J10）镇住黑右上阵型并照应上方白阵，格局展开极为流畅。];B[kf];W[fk];B[hk];W[ki];B[di];W[dl];B[cl];W[fi];B[ii];W[hi];B[jk];W[kl];B[ih];W[df];B[cc];W[cb];B[bd];W[ek];B[dj];W[dg];B[kh];W[bf];B[bb];W[db];B[bg]C[黑35（B7）二路扳抢占左边急所，黑棋角部做活并与下边形成呼应。];W[cf];B[lj];W[jj];B[li];W[ij];B[hj];W[gj];B[hh];W[gi];B[kj];W[ik];B[il];W[jl];B[ji];W[jk];B[be];W[af];B[de];W[ee];B[dd];W[ba];B[ab];W[ib];B[he];W[kb];B[fc];W[ec];B[fd];W[fb];B[jb];W[ja];B[lc];W[lk];B[el];W[fl];B[dm];W[ie];B[hf];W[hd];B[ge];W[kc];B[jd];W[lb];B[ld];W[mb];B[fm];W[hl];B[gc];W[gb];B[gm];W[bh];B[bi];W[ah];B[ai];W[ag];B[im];W[gl];B[hm];W[if];B[jg];W[mc];B[md];W[je];B[ke];W[gg];B[hg];W[jm];B[em];W[ae];B[ad];W[fe];B[gd];W[dh];B[gh];W[fg];B[hc];W[hb];B[mk];W[ml];B[mj];W[fh];B[ej];W[cg];B[fj];W[gk];B[ci];W[gf];B[ei];W[eh])"
+        ),
+        ClassicGame(
+            id: "2016-proama13-semi-ishida-ohashi",
+            title: "第一届13路半决赛 · 石田芳夫 vs 大桥拓文",
+            players: "黑：石田芳夫九段  vs  白：大桥拓文六段",
+            year: "2016",
+            boardSize: .medium,
+            highlightMove: 35,
+            highlightLabel: "第35手 半目鏖战",
+            summary: "2016年第一届13路赛经典半决赛，双方激战152手最终石田芳夫仅以半目胜出。",
+            sgf: "(;EV[1st 13x13 Pro-Ama Tournament]RO[3]PB[石田芳夫九段]BR[9p, 24th Honinbo]PW[大桥拓文六段]WR[6p]KM[6.5]RE[B+0.5]DT[2016-07-23]PC[Nihon Ki-in]SZ[13]C[第一届13路赛最戏剧性的半目名局！老将石田芳夫与新锐大桥拓文鏖战152手并历经多次打劫，最终黑棋仅胜半目。];B[kd];W[cj];B[jj];W[dc];B[ek];W[id];B[de];W[dh];B[cc];W[cb]C[白10（C12）二路挡角，双方在左上角立刻爆发急所争夺与劫争伏笔。];B[cd];W[fd];B[bb];W[kc];B[lc];W[jc];B[le];W[kk];B[jk];W[kj];B[ki];W[li];B[lh];W[kh];B[ji];W[lg];B[lj];W[mh];B[lk];W[je];B[kb];W[jb];B[ka];W[ke];B[lf]C[黑35（M8）顺势长出抢攻右上白棋，在右侧攻杀中获取丰厚实利，奠定半目险胜根基。];W[jh];B[cl];W[hj];B[cg];W[dg];B[ch];W[ej];B[fk];W[cf];B[df];W[bf];B[ci];W[dj];B[bg];W[bi];B[be];W[hl];B[il];W[bl];B[gl];W[ik];B[jl];W[di];B[af];W[hm];B[hi];W[gj];B[bk];W[dl];B[al];W[dk];B[eb];W[bj];B[ih];W[kf];B[bm];W[ld];B[md];W[jd];B[ld];W[mb];B[lb];W[mf];B[ma];W[la];B[mc];W[ec];B[db];W[fb];B[gc];W[fc];B[gi];W[fj];B[he];W[ja];B[ma];W[ge];B[if];W[hg];B[ig];W[hf];B[jg];W[kg];B[ie];W[ij];B[gf];W[gg];B[ii];W[hd];B[ff];W[fg];B[fe];W[gd];B[fi];W[ea];B[ca];W[dm];B[im];W[fa];B[mj];W[da];B[mi];W[aj];B[ak];W[bh];B[ce];W[ah];B[lh];W[cb];B[db];W[li];B[eg];W[eh];B[ef];W[fh];B[lh];W[ck];B[cm];W[li];B[gm];W[hk];B[lh];W[eb];B[cb];W[li];B[dd];W[lh];B[ed];W[mg];B[kl];W[el];B[ag];W[jf];B[ei];W[me];B[gh];W[hh])"
         )
     ]
 }

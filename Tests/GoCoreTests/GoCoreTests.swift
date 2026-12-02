@@ -265,7 +265,9 @@ final class GoCoreTests: XCTestCase {
     }
 
     func testAllClassicGamesParseCleanly() throws {
-        XCTAssertFalse(ClassicGamesLibrary.all.isEmpty)
+        XCTAssertGreaterThanOrEqual(ClassicGamesLibrary.all.count, 56)
+        let mediumCount = ClassicGamesLibrary.all.filter { $0.boardSize == .medium }.count
+        XCTAssertGreaterThanOrEqual(mediumCount, 13)
         for classic in ClassicGamesLibrary.all {
             let parsed = try SGFParser.parse(classic.sgf)
             XCTAssertEqual(parsed.boardSize, classic.boardSize)
