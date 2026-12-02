@@ -88,6 +88,10 @@ final class GameHistoryStore {
         records.filter(\.isPhotoRecord)
     }
 
+    var regularRecords: [SavedGameRecord] {
+        records.filter { !$0.isPhotoRecord }
+    }
+
     init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let dir = appSupport.appendingPathComponent("MacGo", isDirectory: true)

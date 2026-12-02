@@ -8,6 +8,14 @@ import GoCore
 import Observation
 import UniformTypeIdentifiers
 
+enum HistoryRecordFilter: String, CaseIterable, Identifiable {
+    case all = "全部"
+    case regular = "常规对局"
+    case photo = "拍照数子"
+
+    var id: String { rawValue }
+}
+
 enum GameMode: String, CaseIterable, Identifiable {
     case humanVsAI = "人机对战"
     case humanVsHuman = "双人对战"
@@ -149,6 +157,7 @@ final class GameViewModel {
     var showNewGameSheet: Bool = false
     var showSettingsSheet: Bool = false
     var showHistorySheet: Bool = false
+    var historyInitialFilter: HistoryRecordFilter = .all
     var showClassicGamesSheet: Bool = false
     var showAcademySheet: Bool = false
     var showPhotoBoardSheet: Bool = false
@@ -307,7 +316,7 @@ final class GameViewModel {
         mode: GameMode = .humanVsAI,
         handicap: Int = 0,
         komi: Double = 7.5,
-        nigiriOutcome: NigiriOutcome? = nil
+        statusMessage: String? = nil
     ) {
         persistCurrentGame()
         cancelAI()
@@ -335,7 +344,7 @@ final class GameViewModel {
         self.winRateHistory = [handicap > 0 ? 0.65 : 0.5]
         self.blackElapsedSeconds = 0
         self.whiteElapsedSeconds = 0
-        self.statusBanner = nigiriOutcome?.summaryText
+        self.statusBanner = statusMessage
         self.errorMessage = nil
 
         if mode == .humanVsAI && game.currentTurn == aiColor {
@@ -897,28 +906,15 @@ final class GameViewModel {
 
     func startLANMatchAsHost() {
         guard lanManager.state.isConnected else { return }
-        let resolvedHostColor: StoneColor
-        let nigiriBanner: String?
-        switch lanHostColorChoice {
-        case .black:
-            resolvedHostColor = .black
-            nigiriBanner = nil
-        case .white:
-            resolvedHostColor = .white
-            nigiriBanner = nil
-        case .nigiri:
-            let outcome = NigiriOutcome.draw()
-            resolvedHostColor = outcome.challengerGetsBlack ? .black : .white
-            nigiriBanner = outcome.summaryText
-        }
+        let (resolvedHostColor, wasRandom) = lanHostColorChoice.resolveColor()
         lanHostPreferredColor = resolvedHostColor
         startLocalLANBoard(
             boardSize: lanHostPreferredBoardSize,
             localColor: resolvedHostColor,
             komi: 7.5
         )
-        if let nigiriBanner {
-            statusBanner = nigiriBanner
+        if wasRandom {
+            statusBanner = "随机分配先手：你执\(resolvedHostColor.displayName) vs \(lanManager.peerName)"
         }
         lanManager.send(
             .gameStart(

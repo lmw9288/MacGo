@@ -13,7 +13,6 @@ struct NewGameSheet: View {
     @State private var selectedSize: BoardSize
     @State private var selectedMode: GameMode
     @State private var selectedColorOption: ColorSelectionOption
-    @State private var nigiriOutcome: NigiriOutcome?
     @State private var selectedDifficulty: AIDifficulty
     @State private var selectedStyle: AIStyle
     @State private var selectedHandicap: Int
@@ -80,37 +79,11 @@ struct NewGameSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .onChange(of: selectedColorOption) { _, newValue in
-                        if newValue != .nigiri {
-                            nigiriOutcome = nil
-                        }
-                    }
 
-                    if selectedColorOption == .nigiri {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("传统猜先：对方抓一把白子，请落黑子猜单双定先手")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            HStack(spacing: 8) {
-                                Button("抓 1 子（猜单）") {
-                                    nigiriOutcome = NigiriOutcome.draw(guessOdd: true)
-                                }
-                                .buttonStyle(.bordered)
-
-                                Button("抓 2 子（猜双）") {
-                                    nigiriOutcome = NigiriOutcome.draw(guessOdd: false)
-                                }
-                                .buttonStyle(.bordered)
-                            }
-                            .controlSize(.small)
-
-                            if let outcome = nigiriOutcome {
-                                Text(outcome.summaryText)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(outcome.challengerGetsBlack ? Color.accentColor : Color.orange)
-                            }
-                        }
-                        .padding(.vertical, 4)
+                    if selectedColorOption == .random {
+                        Text("开始对局时将随机为您分配执黑先手或执白后手")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
 
                     Picker("AI 难度", selection: $selectedDifficulty) {
@@ -140,20 +113,10 @@ struct NewGameSheet: View {
                 Button("取消") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("开始对局") {
-                    let finalColor: StoneColor
-                    let resolvedNigiri: NigiriOutcome?
-                    switch selectedColorOption {
-                    case .black:
-                        finalColor = .black
-                        resolvedNigiri = nil
-                    case .white:
-                        finalColor = .white
-                        resolvedNigiri = nil
-                    case .nigiri:
-                        let outcome = nigiriOutcome ?? NigiriOutcome.draw()
-                        finalColor = outcome.challengerGetsBlack ? .black : .white
-                        resolvedNigiri = outcome
-                    }
+                    let (finalColor, wasRandom) = selectedColorOption.resolveColor()
+                    let statusMsg = (selectedMode == .humanVsAI && wasRandom)
+                        ? "随机执手：你执\(finalColor.displayName)"
+                        : nil
                     viewModel.startNewGame(
                         size: selectedSize,
                         humanColor: finalColor,
@@ -162,7 +125,7 @@ struct NewGameSheet: View {
                         mode: selectedMode,
                         handicap: selectedHandicap,
                         komi: selectedKomi,
-                        nigiriOutcome: resolvedNigiri
+                        statusMessage: statusMsg
                     )
                     dismiss()
                 }
@@ -248,8 +211,14 @@ struct GameHistorySheet: View {
     @Bindable var viewModel: GameViewModel
     @State private var searchText: String = ""
     @State private var sizeFilter: BoardSize?
+    @State private var sourceFilter: HistoryRecordFilter
     @State private var showClearConfirm: Bool = false
     @State private var previewPhotoItem: PhotoPreviewItem?
+
+    init(viewModel: GameViewModel) {
+        self.viewModel = viewModel
+        _sourceFilter = State(initialValue: viewModel.historyInitialFilter)
+    }
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -257,8 +226,19 @@ struct GameHistorySheet: View {
         return f
     }()
 
+    private var scopedRecords: [SavedGameRecord] {
+        switch sourceFilter {
+        case .all:
+            return viewModel.historyStore.records
+        case .regular:
+            return viewModel.historyStore.regularRecords
+        case .photo:
+            return viewModel.historyStore.photoRecords
+        }
+    }
+
     private var filteredRecords: [SavedGameRecord] {
-        viewModel.historyStore.records.filter { record in
+        scopedRecords.filter { record in
             if let sizeFilter, record.boardSize != sizeFilter { return false }
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !query.isEmpty else { return true }
@@ -283,9 +263,16 @@ struct GameHistorySheet: View {
                 }
             }
 
-            if !viewModel.historyStore.records.isEmpty {
-                let total = viewModel.historyStore.records.count
-                let finishedRecords = viewModel.historyStore.records.filter {
+            Picker("记录类型", selection: $sourceFilter) {
+                ForEach(HistoryRecordFilter.allCases) { filter in
+                    Text(filter.rawValue).tag(filter)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            if !scopedRecords.isEmpty {
+                let total = scopedRecords.count
+                let finishedRecords = scopedRecords.filter {
                     $0.resultText != "进行中" && $0.resultText != "点目中"
                 }
                 let winCount = finishedRecords.filter { rec in
@@ -294,7 +281,7 @@ struct GameHistorySheet: View {
                     return rec.resultText.contains(playerWinPrefix) || rec.resultText.contains(playerWinPrefix2)
                 }.count
                 HStack(spacing: 12) {
-                    Text("总对局 \(total) 盘")
+                    Text(sourceFilter == .photo ? "拍照共 \(total) 条" : "总对局 \(total) 盘")
                         .font(.caption.bold())
                     Text("已终局 \(finishedRecords.count) 盘")
                         .font(.caption)

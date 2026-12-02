@@ -465,17 +465,14 @@ final class GoCoreTests: XCTestCase {
         }
     }
 
-    func testNigiriOutcomeMatchesOddEvenParity() {
-        let oddMatch = NigiriOutcome(whiteStoneCount: 11, guessedOdd: true)
-        XCTAssertTrue(oddMatch.challengerGetsBlack)
-        XCTAssertTrue(oddMatch.summaryText.contains("单数"))
-
-        let evenMiss = NigiriOutcome(whiteStoneCount: 10, guessedOdd: true)
-        XCTAssertFalse(evenMiss.challengerGetsBlack)
-        XCTAssertTrue(evenMiss.summaryText.contains("双数"))
-
-        let randomDraw = NigiriOutcome.draw(guessOdd: false)
-        XCTAssertEqual(randomDraw.challengerGetsBlack, randomDraw.whiteStoneCount % 2 == 0)
+    func testColorSelectionOptionResolvesBlackWhiteAndRandom() {
+        XCTAssertEqual(ColorSelectionOption.black.resolveColor().color, .black)
+        XCTAssertFalse(ColorSelectionOption.black.resolveColor().wasRandom)
+        XCTAssertEqual(ColorSelectionOption.white.resolveColor().color, .white)
+        XCTAssertFalse(ColorSelectionOption.white.resolveColor().wasRandom)
+        let randomResolved = ColorSelectionOption.random.resolveColor()
+        XCTAssertTrue(randomResolved.wasRandom)
+        XCTAssertTrue(randomResolved.color == .black || randomResolved.color == .white)
     }
 
     func testOpeningBookDetectsMisalignedAndFacingKomokuFuseki() throws {

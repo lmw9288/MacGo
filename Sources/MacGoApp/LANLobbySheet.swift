@@ -135,12 +135,12 @@ struct LANLobbySheet: View {
                 Picker("房主执棋", selection: $viewModel.lanHostColorChoice) {
                     Text("黑棋先手").tag(ColorSelectionOption.black)
                     Text("白棋后手").tag(ColorSelectionOption.white)
-                    Text("猜先定先").tag(ColorSelectionOption.nigiri)
+                    Text("随机执手").tag(ColorSelectionOption.random)
                 }
                 .pickerStyle(.segmented)
 
-                if viewModel.lanHostColorChoice == .nigiri {
-                    Text("按此设置开局时，将自动按传统单双猜先随机分配黑白先手")
+                if viewModel.lanHostColorChoice == .random {
+                    Text("按此设置开局时，将随机分配双方黑白先手")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -179,12 +179,12 @@ struct LANLobbySheet: View {
             Picker("房主执棋", selection: $viewModel.lanHostColorChoice) {
                 Text("黑棋先手").tag(ColorSelectionOption.black)
                 Text("白棋后手").tag(ColorSelectionOption.white)
-                Text("猜先定先").tag(ColorSelectionOption.nigiri)
+                Text("随机执手").tag(ColorSelectionOption.random)
             }
             .pickerStyle(.segmented)
 
-            if viewModel.lanHostColorChoice == .nigiri {
-                Text("双方连接成功开局时，将自动按单双猜先决定黑白")
+            if viewModel.lanHostColorChoice == .random {
+                Text("双方连接成功开局时，将随机分配双方黑白先手")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

@@ -1045,16 +1045,16 @@ private struct iOSControlsPanel: View {
                             }
                             .pickerStyle(.segmented)
 
-                            Button("猜先") {
-                                let outcome = NigiriOutcome.draw()
+                            Button("随机") {
+                                let color: StoneColor = Bool.random() ? .black : .white
                                 viewModel.startNewGame(
                                     size: viewModel.game.boardSize,
-                                    humanColor: outcome.challengerGetsBlack ? .black : .white,
+                                    humanColor: color,
                                     difficulty: viewModel.aiDifficulty,
                                     style: viewModel.aiStyle,
                                     mode: .humanVsAI,
                                     handicap: 0,
-                                    nigiriOutcome: outcome
+                                    statusMessage: "随机执手：你执\(color.displayName)"
                                 )
                             }
                             .buttonStyle(.bordered)

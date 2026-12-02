@@ -79,10 +79,6 @@ struct HomeHubView: View {
                 quickToolsBar
 
                 lessonSpotlightCard
-
-                if !viewModel.historyStore.records.isEmpty {
-                    recentGamesCard
-                }
             }
             .padding(20)
             .frame(maxWidth: 980, alignment: .leading)
@@ -220,7 +216,8 @@ struct HomeHubView: View {
     }
 
     private var playAndLANCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let regularRecords = viewModel.historyStore.regularRecords
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("人机 / 双人联机对弈", systemImage: "cpu")
                     .font(.headline)
@@ -233,7 +230,7 @@ struct HomeHubView: View {
                         .background(Color.green.opacity(0.16), in: Capsule())
                         .foregroundStyle(.green)
                 } else {
-                    Text("AI · 本地 · 内网")
+                    Text(regularRecords.isEmpty ? "AI · 本地 · 内网" : "对局 \(regularRecords.count) 盘")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -252,25 +249,9 @@ struct HomeHubView: View {
 
             HStack(spacing: 8) {
                 Button {
-                    let outcome = NigiriOutcome.draw()
-                    viewModel.startNewGame(
-                        size: .standard,
-                        humanColor: outcome.challengerGetsBlack ? .black : .white,
-                        difficulty: viewModel.aiDifficulty,
-                        style: viewModel.aiStyle,
-                        mode: .humanVsAI,
-                        handicap: 0,
-                        nigiriOutcome: outcome
-                    )
-                } label: {
-                    Label("猜先", systemImage: "dice")
-                }
-                .buttonStyle(.bordered)
-
-                Button {
                     viewModel.showNewGameSheet = true
                 } label: {
-                    Label("开局", systemImage: "plus.circle.fill")
+                    Label("自定义开局", systemImage: "plus.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -283,8 +264,24 @@ struct HomeHubView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.teal)
+
+                Button {
+                    viewModel.historyInitialFilter = .regular
+                    viewModel.showHistorySheet = true
+                } label: {
+                    Label("对局记录", systemImage: "clock.arrow.circlepath")
+                }
+                .buttonStyle(.bordered)
             }
             .controlSize(.small)
+
+            if !regularRecords.isEmpty {
+                VStack(spacing: 6) {
+                    ForEach(regularRecords.prefix(2)) { record in
+                        historyRecordRow(record)
+                    }
+                }
+            }
 
             if let firstIP = viewModel.lanManager.localIPAddresses.first {
                 Text("本机内网 IP：\(firstIP)")
@@ -309,7 +306,7 @@ struct HomeHubView: View {
                     .font(.headline)
                     .foregroundStyle(.teal)
                 Spacer()
-                Text(photoRecords.isEmpty ? "支持 9/13/19 路" : "已存 \(photoRecords.count) 条记录")
+                Text(photoRecords.isEmpty ? "支持 9/13/19 路" : "拍照 \(photoRecords.count) 条")
                     .font(.caption2.bold())
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
@@ -317,7 +314,7 @@ struct HomeHubView: View {
                     .foregroundStyle(.teal)
             }
 
-            Text("拍摄或选取棋盘照片自动定子，支持直接进入点目数子与死子微调，或加载续下；数子结果同常规对局一样记入历史。")
+            Text("拍摄或选取棋盘照片自动定子，仅展示拍照产生的历史记录；打开后续下、点目、死子微调与复盘同常规对局完全一致。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -328,6 +325,11 @@ struct HomeHubView: View {
                         historyRecordRow(record)
                     }
                 }
+            } else {
+                Text("暂无拍照记录，点击下方开始拍照识图数子")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 4)
             }
 
             HStack(spacing: 8) {
@@ -341,9 +343,10 @@ struct HomeHubView: View {
                 .tint(.teal)
 
                 Button {
+                    viewModel.historyInitialFilter = .photo
                     viewModel.showHistorySheet = true
                 } label: {
-                    Label("历史记录", systemImage: "clock.arrow.circlepath")
+                    Label("拍照记录", systemImage: "clock.arrow.circlepath")
                 }
                 .buttonStyle(.bordered)
             }
@@ -499,6 +502,7 @@ struct HomeHubView: View {
                 }
 
                 Button {
+                    viewModel.historyInitialFilter = .all
                     viewModel.showHistorySheet = true
                 } label: {
                     Label("全部历史 (\(viewModel.historyStore.records.count))", systemImage: "clock.arrow.circlepath")
@@ -567,34 +571,6 @@ struct HomeHubView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(Color.teal.opacity(0.22), lineWidth: 1)
-        )
-    }
-
-    private var recentGamesCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("最近对局记录", systemImage: "clock.arrow.circlepath")
-                    .font(.subheadline.bold())
-                Spacer()
-                Button("查看全部") {
-                    viewModel.showHistorySheet = true
-                }
-                .font(.caption)
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
-            }
-
-            VStack(spacing: 8) {
-                ForEach(viewModel.historyStore.records.prefix(3)) { record in
-                    historyRecordRow(record)
-                }
-            }
-        }
-        .padding(14)
-        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
         )
     }
 
