@@ -46,8 +46,8 @@ struct HomeHubView: View {
 
                 #if os(macOS)
                 HStack(alignment: .top, spacing: 14) {
-                    playCard
-                    lanCard
+                    playAndLANCard
+                    photoBoardCard
                 }
                 HStack(alignment: .top, spacing: 14) {
                     puzzleCard
@@ -57,8 +57,8 @@ struct HomeHubView: View {
                 ViewThatFits(in: .horizontal) {
                     VStack(spacing: 14) {
                         HStack(alignment: .top, spacing: 12) {
-                            playCard
-                            lanCard
+                            playAndLANCard
+                            photoBoardCard
                         }
                         HStack(alignment: .top, spacing: 12) {
                             puzzleCard
@@ -68,8 +68,8 @@ struct HomeHubView: View {
                     .frame(minWidth: 660)
 
                     VStack(spacing: 12) {
-                        playCard
-                        lanCard
+                        playAndLANCard
+                        photoBoardCard
                         puzzleCard
                         classicCard
                     }
@@ -149,7 +149,7 @@ struct HomeHubView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text("MacGo 围棋玄关")
                     .font(.title2.bold())
-                Text("手谈对弈 · 局域网双人对战 · \(TsumegoLibrary.all.count) 关死活详解 · \(ClassicGamesLibrary.all.count) 局名谱赏析")
+                Text("人机与局域网对弈 · 拍照数子记录 · \(TsumegoLibrary.all.count) 关死活详解 · \(ClassicGamesLibrary.all.count) 局名谱赏析")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -219,18 +219,27 @@ struct HomeHubView: View {
         )
     }
 
-    private var playCard: some View {
+    private var playAndLANCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("人机 / 本地对弈", systemImage: "cpu")
+                Label("人机 / 双人联机对弈", systemImage: "cpu")
                     .font(.headline)
                 Spacer()
-                Text("支持五大师风")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                if viewModel.isLANMatchActive {
+                    Text("联机中")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.green.opacity(0.16), in: Capsule())
+                        .foregroundStyle(.green)
+                } else {
+                    Text("AI · 本地 · 内网")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
 
-            Text("内置 MCTS + RAVE 引擎（支持入门/进阶/高手/GTP 接入），也可以同屏双人手谈或让子对局。")
+            Text("内置 MCTS + RAVE 引擎（支持 GTP 接入），也支持同屏双人或同一 Wi-Fi 下 Mac 与 iPhone/iPad 联机手谈。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -254,19 +263,34 @@ struct HomeHubView: View {
                         nigiriOutcome: outcome
                     )
                 } label: {
-                    Label("猜先开局", systemImage: "dice")
+                    Label("猜先", systemImage: "dice")
                 }
                 .buttonStyle(.bordered)
 
                 Button {
                     viewModel.showNewGameSheet = true
                 } label: {
-                    Label("自定义开局", systemImage: "plus.circle.fill")
+                    Label("开局", systemImage: "plus.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+
+                Button {
+                    viewModel.showLANLobbySheet = true
+                } label: {
+                    Label(viewModel.isLANMatchActive ? "联机房" : "内网联机", systemImage: "wifi")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
             }
             .controlSize(.small)
+
+            if let firstIP = viewModel.lanManager.localIPAddresses.first {
+                Text("本机内网 IP：\(firstIP)")
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -277,40 +301,52 @@ struct HomeHubView: View {
         )
     }
 
-    private var lanCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private var photoBoardCard: some View {
+        let photoRecords = viewModel.historyStore.photoRecords
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("内网双人联机", systemImage: "wifi")
+                Label("拍照数子 / 续下", systemImage: "camera.viewfinder")
                     .font(.headline)
                     .foregroundStyle(.teal)
                 Spacer()
-                Text(viewModel.isLANMatchActive ? "已连接" : "Mac ↔ iPhone")
+                Text(photoRecords.isEmpty ? "支持 9/13/19 路" : "已存 \(photoRecords.count) 条记录")
                     .font(.caption2.bold())
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background((viewModel.isLANMatchActive ? Color.green : Color.teal).opacity(0.16), in: Capsule())
-                    .foregroundStyle(viewModel.isLANMatchActive ? .green : .teal)
+                    .background(Color.teal.opacity(0.14), in: Capsule())
+                    .foregroundStyle(.teal)
             }
 
-            Text("同一 Wi-Fi 下自动发现附近设备，支持一键建房或 IP:端口直连，同步落子、AI 辅助、协同标死子与认输确认。")
+            Text("拍摄或选取棋盘照片自动定子，支持直接进入点目数子与死子微调，或加载续下；数子结果同常规对局一样记入历史。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if let firstIP = viewModel.lanManager.localIPAddresses.first {
-                Text("本机内网 IP：\(firstIP)")
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
+            if !photoRecords.isEmpty {
+                VStack(spacing: 6) {
+                    ForEach(photoRecords.prefix(2)) { record in
+                        historyRecordRow(record)
+                    }
+                }
             }
 
-            Button {
-                viewModel.showLANLobbySheet = true
-            } label: {
-                Label(viewModel.isLANMatchActive ? "查看联机房间" : "创建 / 加入联机房间", systemImage: "antenna.radiowaves.left.and.right")
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 8) {
+                Button {
+                    onOpenPhotoBoard()
+                } label: {
+                    Label("拍照 / 识图数子", systemImage: "camera.viewfinder")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
+
+                Button {
+                    viewModel.showHistorySheet = true
+                } label: {
+                    Label("历史记录", systemImage: "clock.arrow.circlepath")
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.teal)
             .controlSize(.small)
         }
         .padding(14)
@@ -451,12 +487,6 @@ struct HomeHubView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 Button {
-                    onOpenPhotoBoard()
-                } label: {
-                    Label("拍照 / 识图数子", systemImage: "camera.viewfinder")
-                }
-
-                Button {
                     onImportSGF()
                 } label: {
                     Label("导入 SGF 文件", systemImage: "folder")
@@ -556,38 +586,7 @@ struct HomeHubView: View {
 
             VStack(spacing: 8) {
                 ForEach(viewModel.historyStore.records.prefix(3)) { record in
-                    HStack(spacing: 10) {
-                        Text(record.boardSize.displayName)
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(Color.accentColor.opacity(0.14), in: Capsule())
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                            HStack(spacing: 4) {
-                                Text("\(Self.dateFormatter.string(from: record.updatedAt)) · \(record.moveCount) 手 ·")
-                                Text(record.resultText)
-                                    .foregroundStyle(recordResultColor(record))
-                            }
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        }
-
-                        Spacer()
-
-                        Button(record.resultText == "进行中" ? "继续对弈" : "复盘") {
-                            viewModel.loadSavedGame(record)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.mini)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    historyRecordRow(record)
                 }
             }
         }
@@ -597,6 +596,41 @@ struct HomeHubView: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(Color.primary.opacity(0.07), lineWidth: 1)
         )
+    }
+
+    private func historyRecordRow(_ record: SavedGameRecord) -> some View {
+        HStack(spacing: 10) {
+            Text(record.boardSize.displayName)
+                .font(.caption2.bold())
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Color.accentColor.opacity(0.14), in: Capsule())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text("\(Self.dateFormatter.string(from: record.updatedAt)) · \(record.moveCount) 手 ·")
+                    Text(record.resultText)
+                        .foregroundStyle(recordResultColor(record))
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            }
+
+            Spacer()
+
+            Button(record.resultText == "进行中" ? "继续对弈" : "复盘") {
+                viewModel.loadSavedGame(record)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.mini)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private func recordResultColor(_ record: SavedGameRecord) -> Color {
