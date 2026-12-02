@@ -640,4 +640,31 @@ final class GoCoreTests: XCTestCase {
         XCTAssertEqual(recognized[BoardPoint(x: 6, y: 6)], .white)
         XCTAssertNil(recognized[BoardPoint(x: 4, y: 4)])
     }
+
+    func testEvaluationMatchesChineseScoreOnEnclosedBoardAndScoring() throws {
+        var board = GoBoard(size: 9)
+        // Build a fully partitioned 9x9 wall: Black owns rows 0..3, White owns rows 5..8, row 4 split neatly
+        for x in 0..<9 {
+            try board.play(at: BoardPoint(x: x, y: 3), color: .black)
+            try board.play(at: BoardPoint(x: x, y: 5), color: .white)
+        }
+        let score = board.chineseScore(komi: 7.5)
+        let eval = board.estimatePosition(komi: 7.5, nextTurn: .black)
+        let exact = board.evaluationFromScoring(komi: 7.5)
+
+        XCTAssertEqual(exact.blackEstimate, score.blackTotal, accuracy: 0.001)
+        XCTAssertEqual(exact.whiteEstimate, score.whiteTotal, accuracy: 0.001)
+        // All empty intersections strictly enclosed on one side match chineseScore closely once walls settle
+        XCTAssertEqual(eval.blackEstimate, score.blackTotal, accuracy: 1.5)
+
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        try game.play(move: .play(BoardPoint(x: 4, y: 4)))
+        try game.resign(by: .black)
+        game.reopenForPlay()
+        if case .playing = game.status {
+            try game.play(move: .play(BoardPoint(x: 2, y: 2)))
+        } else {
+            XCTFail("Expected reopenForPlay to restore .playing status")
+        }
+    }
 }

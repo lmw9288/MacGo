@@ -25,8 +25,44 @@ public struct PositionEvaluation: Equatable, Sendable {
 public extension GoBoard {
     private static let influenceDistanceWeights: [Double] = (0...10).map { 1.0 / Double(1 + $0 * $0) }
 
+    /// Exact evaluation matching `chineseScore(komi:deadStones:)` and `territoryMap(deadStones:)`
+    /// once the game is in scoring or finished with known dead stones.
+    func evaluationFromScoring(komi: Double, deadStones: Set<BoardPoint> = []) -> PositionEvaluation {
+        let total = size * size
+        let summary = chineseScore(komi: komi, deadStones: deadStones)
+        let owners = territoryMap(deadStones: deadStones)
+        var ownership = Array(repeating: 0.0, count: total)
+
+        for i in 0..<total {
+            let pt = point(for: i)
+            if let stone = grid[i] {
+                if !deadStones.contains(pt) {
+                    ownership[i] = stone == .black ? 1.0 : -1.0
+                }
+            } else if let owner = owners[i] {
+                ownership[i] = owner == .black ? 1.0 : -1.0
+            }
+        }
+
+        let lead = summary.blackTotal - summary.whiteTotal
+        let winRate: Double
+        if abs(lead) < 0.05 {
+            winRate = 0.5
+        } else {
+            winRate = lead > 0 ? 0.98 : 0.02
+        }
+
+        return PositionEvaluation(
+            ownership: ownership,
+            blackEstimate: summary.blackTotal,
+            whiteEstimate: summary.whiteTotal,
+            komi: komi,
+            blackWinRate: winRate
+        )
+    }
+
     /// Estimates current territory ownership, area score, and win rate using
-    /// deterministic single-pass group strength + influence diffusion + half-move tempo correction.
+    /// deterministic single-pass group strength + enclosed territory + influence diffusion + decaying tempo correction.
     func estimatePosition(komi: Double, nextTurn: StoneColor = .black, simulations: Int = 24) -> PositionEvaluation {
         let total = size * size
 
@@ -127,10 +163,19 @@ public extension GoBoard {
             }
         }
 
-        // 2. Smooth territory ownership in [-1, 1]
+        // 2. Smooth territory ownership in [-1, 1], treating strictly single-color enclosed regions (when both colors are on board and border is healthy) as solid territory
+        var blackStones = 0
+        var whiteStones = 0
+        for g in grid {
+            if g == .black { blackStones += 1 }
+            else if g == .white { whiteStones += 1 }
+        }
+        let bothColorsPresent = blackStones > 0 && whiteStones > 0
+        let enclosedOwners: [StoneColor?] = bothColorsPresent ? territoryMap() : Array(repeating: nil, count: total)
         var finalOwnership = Array(repeating: 0.0, count: total)
         var blackArea = 0.0
         var whiteArea = 0.0
+        var openUnsettledCount = 0
 
         for i in 0..<total {
             if let stone = grid[i] {
@@ -138,7 +183,29 @@ public extension GoBoard {
                 let val = (stone == .black ? 1.0 : -1.0) * aliveWeight
                 finalOwnership[i] = val
                 if stone == .black { blackArea += aliveWeight } else { whiteArea += aliveWeight }
+            } else if let solidOwner = enclosedOwners[i] {
+                let py = i / size
+                let px = i - py * size
+                var borderHealthy = true
+                if px > 0, grid[i - 1] == solidOwner, stoneStrength[i - 1] < 0.65 { borderHealthy = false }
+                if px + 1 < size, grid[i + 1] == solidOwner, stoneStrength[i + 1] < 0.65 { borderHealthy = false }
+                if py > 0, grid[i - size] == solidOwner, stoneStrength[i - size] < 0.65 { borderHealthy = false }
+                if py + 1 < size, grid[i + size] == solidOwner, stoneStrength[i + size] < 0.65 { borderHealthy = false }
+
+                if borderHealthy {
+                    let val = solidOwner == .black ? 1.0 : -1.0
+                    finalOwnership[i] = val
+                    if solidOwner == .black { blackArea += 1.0 } else { whiteArea += 1.0 }
+                } else {
+                    openUnsettledCount += 1
+                    let inf = influence[i]
+                    if inf == 0.0 { continue }
+                    let own = tanh(inf * 0.55)
+                    finalOwnership[i] = own
+                    if own > 0 { blackArea += own } else { whiteArea += -own }
+                }
             } else {
+                openUnsettledCount += 1
                 let inf = influence[i]
                 if inf == 0.0 { continue }
                 let own = tanh(inf * 0.55)
@@ -151,8 +218,9 @@ public extension GoBoard {
             }
         }
 
-        // 3. Half-move tempo correction
-        let tempoCredit = 2.8
+        // 3. Half-move tempo correction that scales down smoothly as open space settles
+        let openRatio = min(1.0, Double(openUnsettledCount) / Double(max(18, total / 4)))
+        let tempoCredit = 2.8 * openRatio
         let tempoAdjustment = (nextTurn == .black) ? tempoCredit : -tempoCredit
 
         let whiteTotal = whiteArea + komi

@@ -261,6 +261,12 @@ public struct GoGame: Sendable {
         self.status = .finished(winner: winner, reason: reason)
     }
 
+    public mutating func reopenForPlay() {
+        self.deadStones.removeAll()
+        self.consecutivePasses = 0
+        self.status = .playing
+    }
+
     public mutating func loadSetupBoard(_ setupBoard: GoBoard, nextTurn: StoneColor) {
         self.board = setupBoard
         self.initialSetupBoard = setupBoard

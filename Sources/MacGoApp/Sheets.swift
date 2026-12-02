@@ -398,7 +398,7 @@ struct GameHistorySheet: View {
                                 .controlSize(.small)
                             }
 
-                            Button("载入复盘") {
+                            Button(record.resultText == "进行中" ? "继续对弈" : "载入复盘") {
                                 viewModel.loadSavedGame(record)
                                 dismiss()
                             }

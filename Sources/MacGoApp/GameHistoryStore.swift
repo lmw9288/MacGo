@@ -17,6 +17,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
     var whiteName: String?
     var scoreDetail: String?
     var deadStones: [BoardPoint]
+    var gameModeRaw: String?
 
     init(
         id: UUID,
@@ -33,7 +34,8 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
         blackName: String? = nil,
         whiteName: String? = nil,
         scoreDetail: String? = nil,
-        deadStones: [BoardPoint] = []
+        deadStones: [BoardPoint] = [],
+        gameModeRaw: String? = nil
     ) {
         self.id = id
         self.updatedAt = updatedAt
@@ -50,6 +52,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
         self.whiteName = whiteName
         self.scoreDetail = scoreDetail
         self.deadStones = deadStones
+        self.gameModeRaw = gameModeRaw
     }
 
     init(from decoder: Decoder) throws {
@@ -69,6 +72,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
         whiteName = try container.decodeIfPresent(String.self, forKey: .whiteName)
         scoreDetail = try container.decodeIfPresent(String.self, forKey: .scoreDetail)
         deadStones = try container.decodeIfPresent([BoardPoint].self, forKey: .deadStones) ?? []
+        gameModeRaw = try container.decodeIfPresent(String.self, forKey: .gameModeRaw)
     }
 
     var displayTitle: String {
@@ -129,7 +133,8 @@ final class GameHistoryStore {
         blackName customBlack: String? = nil,
         whiteName customWhite: String? = nil,
         isPhotoRecord: Bool = false,
-        photoFilename: String? = nil
+        photoFilename: String? = nil,
+        gameModeRaw: String? = nil
     ) {
         guard !game.history.isEmpty || game.initialSetupBoard != nil else { return }
 
@@ -194,7 +199,8 @@ final class GameHistoryStore {
             blackName: customBlack,
             whiteName: customWhite,
             scoreDetail: scoreDetail,
-            deadStones: Array(game.deadStones).sorted()
+            deadStones: Array(game.deadStones).sorted(),
+            gameModeRaw: gameModeRaw
         )
 
         if let idx = records.firstIndex(where: { $0.id == id }) {

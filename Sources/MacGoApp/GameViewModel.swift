@@ -831,17 +831,23 @@ final class GameViewModel {
 
     func resumeFromReviewedMove() {
         guard isReviewing, let idx = reviewMoveIndex else { return }
-        let stepsToUndo = game.history.count - idx
-        guard stepsToUndo > 0 else { return }
+        let stepsToUndo = max(0, game.history.count - idx)
         cancelAI()
+        stopAutoPlay()
         reviewMoveIndex = nil
-        _ = game.undo(steps: stepsToUndo)
-        statusBanner = "从第 \(idx) 手继续对局"
+        if stepsToUndo > 0 {
+            _ = game.undo(steps: stepsToUndo)
+        } else {
+            game.reopenForPlay()
+        }
+        if winRateHistory.count > idx + 1 {
+            winRateHistory = Array(winRateHistory.prefix(idx + 1))
+        }
+        statusBanner = "从第 \(idx) 手继续对局（轮到\(game.currentTurn.displayName)）"
+        persistCurrentGame()
         refreshEvaluation()
         refreshHints()
-        if game.currentTurn == aiColor {
-            triggerAIMove()
-        }
+        triggerAIMoveIfNeeded()
     }
 
     func enterScoringMode() {
@@ -856,6 +862,7 @@ final class GameViewModel {
         }
         statusBanner = "终局点目中（点击棋盘死子可切换）"
         persistCurrentGame()
+        refreshEvaluation()
     }
 
     func toggleDeadStone(at point: BoardPoint) {
@@ -865,6 +872,7 @@ final class GameViewModel {
             lanManager.send(.toggleDeadStone(x: point.x, y: point.y))
         }
         persistCurrentGame()
+        refreshEvaluation()
     }
 
     func autoMarkDeadStones() {
@@ -874,6 +882,7 @@ final class GameViewModel {
         }
         statusBanner = "已自动标记死子，可继续点击棋盘微调"
         persistCurrentGame()
+        refreshEvaluation()
     }
 
     func reenterScoringMode() {
@@ -886,6 +895,7 @@ final class GameViewModel {
         }
         statusBanner = "已重新进入点目（点击棋盘死子可切换）"
         persistCurrentGame()
+        refreshEvaluation()
     }
 
     func finalizeScoring() {
@@ -897,6 +907,7 @@ final class GameViewModel {
             statusBanner = reason
         }
         persistCurrentGame()
+        refreshEvaluation()
     }
 
     func resumeFromScoring() {
@@ -906,6 +917,7 @@ final class GameViewModel {
         }
         statusBanner = "继续对局"
         persistCurrentGame()
+        refreshEvaluation()
         triggerAIMoveIfNeeded()
     }
 
@@ -1165,8 +1177,12 @@ final class GameViewModel {
             self.humanColor = record.humanColor
             self.isPhotoRecord = record.isPhotoRecord
             self.currentPhotoFilename = record.photoFilename
-            if record.isPhotoRecord || record.opponentName.contains("本地") || record.opponentName.contains("拍照") {
+            if let modeRaw = record.gameModeRaw {
+                self.gameMode = modeRaw == "humanVsHuman" ? .humanVsHuman : .humanVsAI
+            } else if record.isPhotoRecord || record.opponentName.contains("本地") || record.opponentName.contains("拍照") || record.opponentName.contains("联机") {
                 self.gameMode = .humanVsHuman
+            } else {
+                self.gameMode = .humanVsAI
             }
             clearVariationState()
             self.customBlackName = record.blackName ?? parsed.formattedBlackName
@@ -1174,7 +1190,7 @@ final class GameViewModel {
 
             var restoredGame = parsed.game
             let deadSet = Set(record.deadStones.isEmpty ? parsed.markedDeadStones : record.deadStones)
-            if record.isScoring {
+            if record.isScoring || record.resultText == "点目中" {
                 restoredGame.restoreScoring(deadStones: deadSet)
                 self.game = restoredGame
                 self.isShowingHome = false
@@ -1201,15 +1217,18 @@ final class GameViewModel {
             } else {
                 self.game = restoredGame
                 self.isShowingHome = false
-                self.reviewMoveIndex = restoredGame.history.isEmpty ? nil : restoredGame.history.count
+                self.reviewMoveIndex = nil
                 self.errorMessage = nil
                 self.statusBanner = record.isPhotoRecord
-                    ? "已载入拍照续下棋局（共 \(restoredGame.history.count) 手）"
-                    : "已载入历史对局（共 \(restoredGame.history.count) 手）"
+                    ? "已载入拍照续下棋局，轮到\(restoredGame.currentTurn.displayName)落子"
+                    : "继续对局（共 \(restoredGame.history.count) 手，轮到\(restoredGame.currentTurn.displayName)）"
             }
             computeFullWinRateCurve()
             refreshEvaluation()
             refreshHints()
+            if record.resultText == "进行中" && !record.isScoring {
+                triggerAIMoveIfNeeded()
+            }
         } catch {
             self.errorMessage = "载入历史对局失败：\(error.localizedDescription)"
         }
@@ -1736,6 +1755,7 @@ final class GameViewModel {
         } else {
             opponentLabel = currentEngine().name
         }
+        let modeTag = (isPhotoRecord || isLANMatchActive || gameMode == .humanVsHuman) ? "humanVsHuman" : "humanVsAI"
         historyStore.saveOrUpdate(
             id: currentGameID,
             game: game,
@@ -1744,7 +1764,8 @@ final class GameViewModel {
             blackName: customBlackName,
             whiteName: customWhiteName,
             isPhotoRecord: isPhotoRecord,
-            photoFilename: currentPhotoFilename
+            photoFilename: currentPhotoFilename,
+            gameModeRaw: modeTag
         )
     }
 
@@ -1996,6 +2017,26 @@ final class GameViewModel {
         let komi = game.komi
         let gen = moveGeneration
         let targetIdx = displayedMoveIndex
+        let isScoringLive: Bool
+        if !isReviewing {
+            switch game.status {
+            case .scoring:
+                isScoringLive = true
+            case .finished(_, let reason):
+                isScoringLive = !game.deadStones.isEmpty || reason.contains("目")
+            case .playing:
+                isScoringLive = false
+            }
+        } else {
+            isScoringLive = false
+        }
+        let deadSnapshot = game.deadStones
+
+        if isScoringLive {
+            self.currentEvaluation = boardSnapshot.evaluationFromScoring(komi: komi, deadStones: deadSnapshot)
+            return
+        }
+
         evalTask = Task { [weak self] in
             let evaluation = await Task.detached(priority: .utility) {
                 boardSnapshot.estimatePosition(komi: komi, nextTurn: turnSnapshot, simulations: 24)
