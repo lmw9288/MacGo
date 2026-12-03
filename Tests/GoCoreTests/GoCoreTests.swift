@@ -695,4 +695,136 @@ final class GoCoreTests: XCTestCase {
         ]
         XCTAssertFalse(deadPocket.contains(pt), "AI should not throw stone into Black's captured cavity \(pt)")
     }
+
+    func testBoardPhotoRecognizerHandlesClusteredCoolWhiteStonesAndWoodGlare() throws {
+        let size = 9
+        let dim = 360
+        var bytes = [UInt8](repeating: 0, count: dim * dim * 4)
+        for i in 0..<(dim * dim) {
+            bytes[i * 4] = 196
+            bytes[i * 4 + 1] = 160
+            bytes[i * 4 + 2] = 104
+            bytes[i * 4 + 3] = 255
+        }
+        let quad = BoardQuad(
+            topLeft: CGPoint(x: 0.1, y: 0.1),
+            topRight: CGPoint(x: 0.9, y: 0.1),
+            bottomRight: CGPoint(x: 0.9, y: 0.9),
+            bottomLeft: CGPoint(x: 0.1, y: 0.9)
+        )
+        let transform = quad.homography()
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let ctx = CGContext(data: &bytes, width: dim, height: dim, bitsPerComponent: 8, bytesPerRow: dim * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+
+        func ptCG(_ u: Double, _ v: Double) -> CGPoint {
+            let p = transform.map(u: u, v: v)
+            return CGPoint(x: p.x * Double(dim), y: (1.0 - p.y) * Double(dim))
+        }
+
+        // Paint dark grid lines
+        ctx.setStrokeColor(red: 0.14, green: 0.12, blue: 0.10, alpha: 1.0)
+        ctx.setLineWidth(1.5)
+        for k in 0..<size {
+            let t = Double(k) / Double(size - 1)
+            ctx.move(to: ptCG(0, t)); ctx.addLine(to: ptCG(1, t)); ctx.strokePath()
+            ctx.move(to: ptCG(t, 0)); ctx.addLine(to: ptCG(t, 1)); ctx.strokePath()
+        }
+
+        // Glare patch on empty intersection (6, 2): bright washed-out wood (still crosses grid lines!)
+        let glareP = ptCG(6.0 / Double(size - 1), 2.0 / Double(size - 1))
+        for dy in -14...14 {
+            for dx in -14...14 where dx * dx + dy * dy <= 196 {
+                let x = Int(glareP.x) + dx
+                let y = dim - 1 - (Int(glareP.y) + dy)
+                guard x >= 0, x < dim, y >= 0, y < dim else { continue }
+                let off = (y * dim + x) * 4
+                let l = 0.299 * Double(bytes[off]) + 0.587 * Double(bytes[off + 1]) + 0.114 * Double(bytes[off + 2])
+                if l > 120 { // keep dark grid crosshair intact while washing out wood tint
+                    bytes[off] = 206
+                    bytes[off + 1] = 200
+                    bytes[off + 2] = 186
+                }
+            }
+        }
+
+        // Paint a large 4x3 cluster of cool-tinted white stones (b > r, lum ~ 0.80)
+        var whiteCluster: [(Int, Int)] = []
+        for r in 4...6 {
+            for c in 4...7 {
+                whiteCluster.append((c, r))
+                let p = ptCG(Double(c) / Double(size - 1), Double(r) / Double(size - 1))
+                ctx.setFillColor(red: 0.78, green: 0.80, blue: 0.87, alpha: 1.0)
+                ctx.fillEllipse(in: CGRect(x: p.x - 13, y: p.y - 13, width: 26, height: 26))
+            }
+        }
+        let cgImage = ctx.makeImage()!
+        let recognized = BoardPhotoRecognizer.recognize(cgImage: cgImage, quad: quad, boardSize: .small)
+        for (c, r) in whiteCluster {
+            XCTAssertEqual(recognized[BoardPoint(x: c, y: r)], .white, "Expected white stone at (\(c), \(r))")
+        }
+        XCTAssertNil(recognized[BoardPoint(x: 6, y: 2)], "Wood glare with grid crosshair should stay empty")
+    }
+
+    func testBoardPhotoRecognizerAutoDetectsTilted19x19Board() throws {
+        let dim = 640
+        var bytes = [UInt8](repeating: 0, count: dim * dim * 4)
+        for i in 0..<(dim * dim) {
+            bytes[i * 4] = 165; bytes[i * 4 + 1] = 160; bytes[i * 4 + 2] = 155; bytes[i * 4 + 3] = 255
+        }
+        let trueQuad = BoardQuad(
+            topLeft: CGPoint(x: 0.14, y: 0.14),
+            topRight: CGPoint(x: 0.86, y: 0.15),
+            bottomRight: CGPoint(x: 0.90, y: 0.86),
+            bottomLeft: CGPoint(x: 0.10, y: 0.85)
+        )
+        let inv = ProjectiveTransform(p00: trueQuad.topLeft, p10: trueQuad.topRight, p11: trueQuad.bottomRight, p01: trueQuad.bottomLeft)
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let ctx = CGContext(data: &bytes, width: dim, height: dim, bitsPerComponent: 8, bytesPerRow: dim * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+
+        func ptCG(_ u: Double, _ v: Double) -> CGPoint {
+            let p = inv.map(u: u, v: v)
+            return CGPoint(x: p.x * Double(dim), y: (1.0 - p.y) * Double(dim))
+        }
+
+        let bp = CGMutablePath()
+        bp.move(to: ptCG(-0.05, -0.05))
+        bp.addLine(to: ptCG(1.05, -0.05))
+        bp.addLine(to: ptCG(1.05, 1.05))
+        bp.addLine(to: ptCG(-0.05, 1.05))
+        bp.closeSubpath()
+        ctx.setFillColor(red: 0.82, green: 0.67, blue: 0.41, alpha: 1.0)
+        ctx.addPath(bp)
+        ctx.fillPath()
+
+        ctx.setStrokeColor(red: 0.12, green: 0.10, blue: 0.08, alpha: 1.0)
+        ctx.setLineWidth(1.6)
+        for k in 0..<19 {
+            let t = Double(k) / 18.0
+            ctx.move(to: ptCG(0, t)); ctx.addLine(to: ptCG(1, t)); ctx.strokePath()
+            ctx.move(to: ptCG(t, 0)); ctx.addLine(to: ptCG(t, 1)); ctx.strokePath()
+        }
+
+        let blacks = [(3, 3), (15, 3), (3, 15), (15, 15), (9, 9)]
+        let whites = [(16, 3), (16, 4), (3, 16), (4, 16), (10, 10)]
+        for (cx, cy) in blacks {
+            let p = ptCG(Double(cx) / 18.0, Double(cy) / 18.0)
+            ctx.setFillColor(red: 0.08, green: 0.08, blue: 0.09, alpha: 1.0)
+            ctx.fillEllipse(in: CGRect(x: p.x - 10, y: p.y - 10, width: 20, height: 20))
+        }
+        for (cx, cy) in whites {
+            let p = ptCG(Double(cx) / 18.0, Double(cy) / 18.0)
+            ctx.setFillColor(red: 0.93, green: 0.93, blue: 0.94, alpha: 1.0)
+            ctx.fillEllipse(in: CGRect(x: p.x - 10, y: p.y - 10, width: 20, height: 20))
+        }
+
+        let cgImage = ctx.makeImage()!
+        let res = BoardPhotoRecognizer.autoDetectAndRecognize(cgImage: cgImage, preferredBoardSize: nil)
+        XCTAssertEqual(res.boardSize, .standard)
+        for (cx, cy) in blacks {
+            XCTAssertEqual(res.board[BoardPoint(x: cx, y: cy)], .black)
+        }
+        for (cx, cy) in whites {
+            XCTAssertEqual(res.board[BoardPoint(x: cx, y: cy)], .white)
+        }
+    }
 }

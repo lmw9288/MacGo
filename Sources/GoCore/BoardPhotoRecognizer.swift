@@ -132,62 +132,150 @@ public enum BoardPhotoRecognizer {
         for y in 3..<(cb.height - 3) {
             for x in 3..<(cb.width - 3) {
                 let c = grayCB[y * cb.width + x]
-                let rh = min(grayCB[y * cb.width + (x - 2)] - c, grayCB[y * cb.width + (x + 2)] - c)
-                let rv = min(grayCB[(y - 2) * cb.width + x] - c, grayCB[(y + 2) * cb.width + x] - c)
-                if rh > 0.025 { ridgeH[y * cb.width + x] = min(0.22, rh) }
-                if rv > 0.025 { ridgeV[y * cb.width + x] = min(0.22, rv) }
+                let lx0 = grayCB[y * cb.width + (x - 2)]
+                let lx1 = grayCB[y * cb.width + (x + 2)]
+                let rh = min(lx0 - c, lx1 - c)
+                if rh > 0.025 && max(lx0, lx1) > 0.24 {
+                    let balancePenalty = abs(lx0 - lx1) > 0.22 ? 0.35 : 1.0
+                    ridgeH[y * cb.width + x] = min(0.18, rh) * balancePenalty
+                }
+                let ly0 = grayCB[(y - 2) * cb.width + x]
+                let ly1 = grayCB[(y + 2) * cb.width + x]
+                let rv = min(ly0 - c, ly1 - c)
+                if rv > 0.025 && max(ly0, ly1) > 0.24 {
+                    let balancePenalty = abs(ly0 - ly1) > 0.22 ? 0.35 : 1.0
+                    ridgeV[y * cb.width + x] = min(0.18, rv) * balancePenalty
+                }
             }
         }
 
         let (bx0, bx1, by0, by1) = detectCoarseBBox(cb: cb, grayCB: grayCB, ridgeH: ridgeH, ridgeV: ridgeV)
 
-        var colProf = [Double](repeating: 0, count: bx1 - bx0 + 1)
-        var rowProf = [Double](repeating: 0, count: by1 - by0 + 1)
-        for y in by0...by1 {
-            for x in bx0...bx1 {
-                colProf[x - bx0] += ridgeH[y * cb.width + x]
-                rowProf[y - by0] += ridgeV[y * cb.width + x]
+        func makeColProfile(yStart: Int, yEnd: Int) -> [Double] {
+            var prof = [Double](repeating: 0, count: bx1 - bx0 + 1)
+            guard yEnd >= yStart else { return prof }
+            for y in yStart...yEnd {
+                let rowOff = y * cb.width
+                for x in bx0...bx1 {
+                    prof[x - bx0] += ridgeH[rowOff + x]
+                }
             }
+            return prof
         }
+
+        func makeRowProfile(xStart: Int, xEnd: Int) -> [Double] {
+            var prof = [Double](repeating: 0, count: by1 - by0 + 1)
+            guard xEnd >= xStart else { return prof }
+            for y in by0...by1 {
+                let rowOff = y * cb.width
+                for x in xStart...xEnd {
+                    prof[y - by0] += ridgeV[rowOff + x]
+                }
+            }
+            return prof
+        }
+
+        let bw = max(1, bx1 - bx0)
+        let bh = max(1, by1 - by0)
+        let colProfFull = makeColProfile(yStart: by0 + Int(Double(bh) * 0.10), yEnd: by0 + Int(Double(bh) * 0.90))
+        let colProfTop = makeColProfile(yStart: by0 + Int(Double(bh) * 0.14), yEnd: by0 + Int(Double(bh) * 0.46))
+        let colProfBot = makeColProfile(yStart: by0 + Int(Double(bh) * 0.54), yEnd: by0 + Int(Double(bh) * 0.86))
+
+        let rowProfFull = makeRowProfile(xStart: bx0 + Int(Double(bw) * 0.10), xEnd: bx0 + Int(Double(bw) * 0.90))
+        let rowProfLeft = makeRowProfile(xStart: bx0 + Int(Double(bw) * 0.14), xEnd: bx0 + Int(Double(bw) * 0.46))
+        let rowProfRight = makeRowProfile(xStart: bx0 + Int(Double(bw) * 0.54), xEnd: bx0 + Int(Double(bw) * 0.86))
 
         let sizesToTest = preferredBoardSize.map { [$0] } ?? BoardSize.allCases
         var bestSize: BoardSize = preferredBoardSize ?? .standard
-        var bestScore = -1.0
-        var xL = bx0, xR = bx1, yT = by0, yB = by1
+        var bestJointScore = -Double.infinity
+        var bestPixelQuad = BoardQuad.defaultCentered
 
         for candidate in sizesToTest {
-            let rx = fit1DGrid(colProf, lineCount: candidate.rawValue)
-            let ry = fit1DGrid(rowProf, lineCount: candidate.rawValue)
-            let total = rx.score + ry.score
-            if total > bestScore {
-                bestScore = total
+            let n = candidate.rawValue
+            let fullX = fit1DGrid(colProfFull, lineCount: n)
+            let topX = fit1DGrid(colProfTop, lineCount: n)
+            let botX = fit1DGrid(colProfBot, lineCount: n)
+
+            let fullY = fit1DGrid(rowProfFull, lineCount: n)
+            let leftY = fit1DGrid(rowProfLeft, lineCount: n)
+            let rightY = fit1DGrid(rowProfRight, lineCount: n)
+
+            let useStripX = abs((topX.end - topX.start) - (botX.end - botX.start)) < max(12, bw / 5)
+                && abs(((topX.start + topX.end) / 2) - ((botX.start + botX.end) / 2)) < max(12, bw / 7)
+            let xTL0 = Double(bx0 + (useStripX ? topX.start : fullX.start))
+            let xTR0 = Double(bx0 + (useStripX ? topX.end : fullX.end))
+            let xBL0 = Double(bx0 + (useStripX ? botX.start : fullX.start))
+            let xBR0 = Double(bx0 + (useStripX ? botX.end : fullX.end))
+
+            let useStripY = abs((leftY.end - leftY.start) - (rightY.end - rightY.start)) < max(12, bh / 5)
+                && abs(((leftY.start + leftY.end) / 2) - ((rightY.start + rightY.end) / 2)) < max(12, bh / 7)
+            let yTL0 = Double(by0 + (useStripY ? leftY.start : fullY.start))
+            let yBL0 = Double(by0 + (useStripY ? leftY.end : fullY.end))
+            let yTR0 = Double(by0 + (useStripY ? rightY.start : fullY.start))
+            let yBR0 = Double(by0 + (useStripY ? rightY.end : fullY.end))
+
+            let initialPixelQuad = BoardQuad(
+                topLeft: CGPoint(x: xTL0, y: yTL0),
+                topRight: CGPoint(x: xTR0, y: yTR0),
+                bottomRight: CGPoint(x: xBR0, y: yBR0),
+                bottomLeft: CGPoint(x: xBL0, y: yBL0)
+            )
+
+            var (refinedPixelQuad, score) = refineQuadJointly(
+                initial: initialPixelQuad,
+                boardSize: n,
+                width: cb.width,
+                height: cb.height,
+                boardWidth: Double(bw),
+                boardHeight: Double(bh),
+                ridgeH: ridgeH,
+                ridgeV: ridgeV
+            )
+
+            // Also try a board-bbox-inset seed so foreshortened or slightly tilted grids
+            // whose 1D strip projections missed an outer line still refine cleanly.
+            let insetY = Double(bh) * 0.07
+            let insetX = Double(bw) * 0.07
+            let altSeed = BoardQuad(
+                topLeft: CGPoint(x: Double(bx0) + insetX, y: Double(by0) + insetY),
+                topRight: CGPoint(x: Double(bx1) - insetX, y: Double(by0) + insetY),
+                bottomRight: CGPoint(x: Double(bx1) - insetX, y: Double(by1) - insetY),
+                bottomLeft: CGPoint(x: Double(bx0) + insetX, y: Double(by1) - insetY)
+            )
+            let (altRefined, altScore) = refineQuadJointly(
+                initial: altSeed,
+                boardSize: n,
+                width: cb.width,
+                height: cb.height,
+                boardWidth: Double(bw),
+                boardHeight: Double(bh),
+                ridgeH: ridgeH,
+                ridgeV: ridgeV
+            )
+            if altScore > score {
+                score = altScore
+                refinedPixelQuad = altRefined
+            }
+
+            if score > bestJointScore {
+                bestJointScore = score
                 bestSize = candidate
-                xL = bx0 + rx.start
-                xR = bx0 + rx.end
-                yT = by0 + ry.start
-                yB = by0 + ry.end
+                bestPixelQuad = refinedPixelQuad
             }
         }
 
-        let (yTL, yTR) = refineHorizontalEdge(xStart: xL, xEnd: xR, yBase: yT, width: cb.width, height: cb.height, ridgeV: ridgeV)
-        let (yBL, yBR) = refineHorizontalEdge(xStart: xL, xEnd: xR, yBase: yB, width: cb.width, height: cb.height, ridgeV: ridgeV)
-        let (xTL, xBL) = refineVerticalEdge(yStart: yT, yEnd: yB, xBase: xL, width: cb.width, height: cb.height, ridgeH: ridgeH)
-        let (xTR, xBR) = refineVerticalEdge(yStart: yT, yEnd: yB, xBase: xR, width: cb.width, height: cb.height, ridgeH: ridgeH)
-
-        let topP1 = CGPoint(x: Double(xL), y: yTL), topP2 = CGPoint(x: Double(xR), y: yTR)
-        let botP1 = CGPoint(x: Double(xL), y: yBL), botP2 = CGPoint(x: Double(xR), y: yBR)
-        let leftP1 = CGPoint(x: xTL, y: Double(yT)), leftP2 = CGPoint(x: xBL, y: Double(yB))
-        let rightP1 = CGPoint(x: xTR, y: Double(yT)), rightP2 = CGPoint(x: xBR, y: Double(yB))
-
         func norm(_ pt: CGPoint) -> CGPoint {
-            CGPoint(x: pt.x / Double(cb.width), y: pt.y / Double(cb.height))
+            CGPoint(
+                x: max(0.01, min(0.99, pt.x / Double(cb.width))),
+                y: max(0.01, min(0.99, pt.y / Double(cb.height)))
+            )
         }
 
         let refinedQuad = BoardQuad(
-            topLeft: norm(intersectLines(topP1, topP2, leftP1, leftP2)),
-            topRight: norm(intersectLines(topP1, topP2, rightP1, rightP2)),
-            bottomRight: norm(intersectLines(botP1, botP2, rightP1, rightP2)),
-            bottomLeft: norm(intersectLines(botP1, botP2, leftP1, leftP2))
+            topLeft: norm(bestPixelQuad.topLeft),
+            topRight: norm(bestPixelQuad.topRight),
+            bottomRight: norm(bestPixelQuad.bottomRight),
+            bottomLeft: norm(bestPixelQuad.bottomLeft)
         )
 
         let board = recognize(buffer: fullBuffer, quad: refinedQuad, boardSize: bestSize)
@@ -301,7 +389,7 @@ public enum BoardPhotoRecognizer {
             return (0, cb.width - 1, 0, cb.height - 1)
         }
 
-        let pad = 2
+        let pad = 1
         let minBX = max(0, (bestComp.map(\.0).min() ?? 0) - pad)
         let maxBX = min(gw - 1, (bestComp.map(\.0).max() ?? gw - 1) + pad)
         let minBY = max(0, (bestComp.map(\.1).min() ?? 0) - pad)
@@ -314,30 +402,37 @@ public enum BoardPhotoRecognizer {
         return (bx0, bx1, by0, by1)
     }
 
-    // MARK: - Stage 2 & 3: Grid Fitting & 4-Edge Perspective Refinement
+    // MARK: - Stage 2 & 3: Grid Fitting & Joint Perspective Refinement
 
     private static func fit1DGrid(_ prof: [Double], lineCount: Int) -> (start: Int, end: Int, score: Double) {
         let m = prof.count
         guard m > 20, lineCount > 1 else { return (0, max(1, m - 1), 0.0) }
 
-        var bs = 0, be = m - 1, best = -1.0
-        let maxM = Int(Double(m) * 0.22)
+        var bs = 0, be = m - 1, best = -Double.infinity
+        let maxM = Int(Double(m) * 0.24)
         for s in 2...max(3, maxM) {
             for e in (m - max(3, maxM))..<(m - 2) {
                 let span = Double(e - s)
-                guard span > Double(m) * 0.55 else { continue }
+                guard span > Double(m) * 0.50 else { continue }
                 let step = span / Double(lineCount - 1)
-                var sum = 0.0, p0 = 0.0, pLast = 0.0
+                guard step >= 4.0 else { continue }
+                var sumLine = 0.0, sumMid = 0.0, p0 = 0.0, pLast = 0.0
                 for k in 0..<lineCount {
                     let pos = Int((Double(s) + Double(k) * step).rounded())
-                    let v = max(prof[pos], 0.65 * max(prof[pos - 1], prof[pos + 1]))
+                    let v = max(prof[pos], 0.72 * max(prof[pos - 1], prof[pos + 1]))
                     if k == 0 { p0 = v }
                     if k == lineCount - 1 { pLast = v }
-                    sum += v
+                    sumLine += v
+                    if k + 1 < lineCount {
+                        let mid = Int((Double(s) + (Double(k) + 0.5) * step).rounded())
+                        sumMid += prof[mid]
+                    }
                 }
-                let avg = (sum + min(p0, pLast) * 2.5) / Double(lineCount)
-                if avg > best {
-                    best = avg
+                let meanLine = sumLine / Double(lineCount)
+                let meanMid = sumMid / Double(lineCount - 1)
+                let contrast = (meanLine - 0.72 * meanMid) + (min(p0, pLast) * 1.1) / Double(lineCount)
+                if contrast > best {
+                    best = contrast
                     bs = s
                     be = e
                 }
@@ -346,74 +441,206 @@ public enum BoardPhotoRecognizer {
         return (bs, be, best)
     }
 
-    private static func refineHorizontalEdge(
-        xStart: Int,
-        xEnd: Int,
-        yBase: Int,
+    private static func refineQuadJointly(
+        initial: BoardQuad,
+        boardSize n: Int,
         width: Int,
         height: Int,
+        boardWidth: Double,
+        boardHeight: Double,
+        ridgeH: [Double],
         ridgeV: [Double]
-    ) -> (yLeft: Double, yRight: Double) {
-        var bestL = 0, bestR = 0, bestSum = -1.0
-        let steps = 60
-        for dL in -10...10 {
-            for dR in -10...10 where abs(dL - dR) <= 14 {
-                var s = 0.0
-                for i in 0...steps {
-                    let t = Double(i) / Double(steps)
-                    let x = Int((Double(xStart) + t * Double(xEnd - xStart)).rounded())
-                    let y = Int((Double(yBase + dL) + t * Double(dR - dL)).rounded())
-                    if x >= 1 && x < width - 1 && y >= 1 && y < height - 1 {
-                        s += max(ridgeV[y * width + x], 0.5 * max(ridgeV[(y - 1) * width + x], ridgeV[(y + 1) * width + x]))
-                    }
+    ) -> (quad: BoardQuad, score: Double) {
+        let sampleCount = 16
+
+        func lineScore(p0: CGPoint, p1: CGPoint, grid: [Double], isHorizontal: Bool) -> Double {
+            var total = 0.0
+            for i in 0..<sampleCount {
+                let t = 0.06 + (0.88 * Double(i)) / Double(sampleCount - 1)
+                let x = Int((Double(p0.x) + t * Double(p1.x - p0.x)).rounded())
+                let y = Int((Double(p0.y) + t * Double(p1.y - p0.y)).rounded())
+                guard x >= 1, x < width - 1, y >= 1, y < height - 1 else { continue }
+                let idx = y * width + x
+                if isHorizontal {
+                    total += max(grid[idx], 0.5 * max(grid[idx - width], grid[idx + width]))
+                } else {
+                    total += max(grid[idx], 0.5 * max(grid[idx - 1], grid[idx + 1]))
                 }
-                if s > bestSum {
-                    bestSum = s
-                    bestL = dL
-                    bestR = dR
+            }
+            return total / Double(sampleCount)
+        }
+
+        func evaluate(_ q: BoardQuad) -> Double {
+            let transform = ProjectiveTransform(p00: q.topLeft, p10: q.topRight, p11: q.bottomRight, p01: q.bottomLeft)
+            var hLineSum = 0.0, hMidSum = 0.0
+            var vLineSum = 0.0, vMidSum = 0.0
+            var hHits = 0, vHits = 0
+            var hValues = [Double]()
+            var vValues = [Double]()
+            hValues.reserveCapacity(n)
+            vValues.reserveCapacity(n)
+
+            for k in 0..<n {
+                let t = n > 1 ? Double(k) / Double(n - 1) : 0.5
+                let hp0 = transform.map(u: 0, v: t)
+                let hp1 = transform.map(u: 1, v: t)
+                let hs = lineScore(p0: hp0, p1: hp1, grid: ridgeV, isHorizontal: true)
+                hLineSum += hs
+                hValues.append(hs)
+
+                let vp0 = transform.map(u: t, v: 0)
+                let vp1 = transform.map(u: t, v: 1)
+                let vs = lineScore(p0: vp0, p1: vp1, grid: ridgeH, isHorizontal: false)
+                vLineSum += vs
+                vValues.append(vs)
+
+                if k + 1 < n {
+                    let tm = (Double(k) + 0.5) / Double(n - 1)
+                    let hm0 = transform.map(u: 0, v: tm)
+                    let hm1 = transform.map(u: 1, v: tm)
+                    hMidSum += lineScore(p0: hm0, p1: hm1, grid: ridgeV, isHorizontal: true)
+
+                    let vm0 = transform.map(u: tm, v: 0)
+                    let vm1 = transform.map(u: tm, v: 1)
+                    vMidSum += lineScore(p0: vm0, p1: vm1, grid: ridgeH, isHorizontal: false)
+                }
+            }
+
+            let hMean = hLineSum / Double(n)
+            let vMean = vLineSum / Double(n)
+            let hMidMean = hMidSum / Double(max(1, n - 1))
+            let vMidMean = vMidSum / Double(max(1, n - 1))
+
+            for hs in hValues where hs > max(0.015, hMean * 0.45) { hHits += 1 }
+            for vs in vValues where vs > max(0.015, vMean * 0.45) { vHits += 1 }
+            let hitRatio = Double(hHits + vHits) / Double(2 * n)
+
+            let edgeMinH = min(hValues.first ?? 0, hValues.last ?? 0)
+            let edgeMinV = min(vValues.first ?? 0, vValues.last ?? 0)
+
+            let contrast = (hMean - 0.72 * hMidMean) + (vMean - 0.72 * vMidMean)
+            let spanW = max(q.topRight.x - q.topLeft.x, q.bottomRight.x - q.bottomLeft.x)
+            let spanH = max(q.bottomLeft.y - q.topLeft.y, q.bottomRight.y - q.topRight.y)
+            let covX = min(1.0, Double(spanW) / max(1.0, boardWidth * 0.80))
+            let covY = min(1.0, Double(spanH) / max(1.0, boardHeight * 0.80))
+            let covFactor = 0.40 + 0.60 * covX * covY
+            return max(0.0, contrast + 0.025 * hitRatio + 0.25 * (edgeMinH + edgeMinV)) * covFactor
+        }
+
+        var current = initial
+        var bestScore = evaluate(current)
+
+        func runCoordinatePass(steps: [Double]) {
+            for step in steps {
+                var improved = true
+                var passes = 0
+                while improved && passes < 4 {
+                    improved = false
+                    passes += 1
+                    for cornerIdx in 0..<4 {
+                        for axis in 0..<2 {
+                            for dir in [-step, step] {
+                                var trial = current
+                                switch (cornerIdx, axis) {
+                                case (0, 0): trial.topLeft.x += dir
+                                case (0, 1): trial.topLeft.y += dir
+                                case (1, 0): trial.topRight.x += dir
+                                case (1, 1): trial.topRight.y += dir
+                                case (2, 0): trial.bottomRight.x += dir
+                                case (2, 1): trial.bottomRight.y += dir
+                                case (3, 0): trial.bottomLeft.x += dir
+                                default: trial.bottomLeft.y += dir
+                                }
+                                let topSpan = trial.topRight.x - trial.topLeft.x
+                                let botSpan = trial.bottomRight.x - trial.bottomLeft.x
+                                let leftSpan = trial.bottomLeft.y - trial.topLeft.y
+                                let rightSpan = trial.bottomRight.y - trial.topRight.y
+                                guard topSpan > 40, botSpan > 40, leftSpan > 40, rightSpan > 40 else { continue }
+
+                                let sc = evaluate(trial)
+                                if sc > bestScore {
+                                    bestScore = sc
+                                    current = trial
+                                    improved = true
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-        return (Double(yBase + bestL), Double(yBase + bestR))
-    }
 
-    private static func refineVerticalEdge(
-        yStart: Int,
-        yEnd: Int,
-        xBase: Int,
-        width: Int,
-        height: Int,
-        ridgeH: [Double]
-    ) -> (xTop: Double, xBot: Double) {
-        var bestT = 0, bestB = 0, bestSum = -1.0
-        let steps = 60
-        for dT in -10...10 {
-            for dB in -10...10 where abs(dT - dB) <= 14 {
-                var s = 0.0
-                for i in 0...steps {
-                    let t = Double(i) / Double(steps)
-                    let y = Int((Double(yStart) + t * Double(yEnd - yStart)).rounded())
-                    let x = Int((Double(xBase + dT) + t * Double(dB - dT)).rounded())
-                    if x >= 1 && x < width - 1 && y >= 1 && y < height - 1 {
-                        s += max(ridgeH[y * width + x], 0.5 * max(ridgeH[y * width + (x - 1)], ridgeH[y * width + (x + 1)]))
+        // First fit coarse perspective corners, then test whole-grid / outer-edge cell shifts
+        // so foreshortened outer rows snap cleanly, then finish with sub-pixel fine alignment.
+        runCoordinatePass(steps: [12.0, 5.0])
+
+        for _ in 0..<2 {
+            var edgeChanged = false
+            for factor in [1.0, 0.5] {
+                for axis in 0..<2 {
+                    let curH = max(40.0, hypot(current.bottomLeft.x - current.topLeft.x, current.bottomLeft.y - current.topLeft.y))
+                    let curW = max(40.0, hypot(current.topRight.x - current.topLeft.x, current.topRight.y - current.topLeft.y))
+                    let delta = ((axis == 0 ? curW : curH) / Double(max(1, n - 1))) * factor
+                    for dir in [-delta, delta] {
+                        var trial = current
+                        if axis == 0 {
+                            trial.topLeft.x += dir; trial.topRight.x += dir
+                            trial.bottomRight.x += dir; trial.bottomLeft.x += dir
+                        } else {
+                            trial.topLeft.y += dir; trial.topRight.y += dir
+                            trial.bottomRight.y += dir; trial.bottomLeft.y += dir
+                        }
+                        let sc = evaluate(trial)
+                        if sc > bestScore {
+                            bestScore = sc
+                            current = trial
+                            edgeChanged = true
+                        }
                     }
                 }
-                if s > bestSum {
-                    bestSum = s
-                    bestT = dT
-                    bestB = dB
+            }
+            for factor in [1.25, 1.0, 0.75, 0.5] {
+                for edgeIdx in 0..<4 {
+                    let curH = max(40.0, hypot(current.bottomLeft.x - current.topLeft.x, current.bottomLeft.y - current.topLeft.y))
+                    let curW = max(40.0, hypot(current.topRight.x - current.topLeft.x, current.topRight.y - current.topLeft.y))
+                    let curCell = (edgeIdx < 2 ? curH : curW) / Double(max(1, n - 1))
+                    let delta = curCell * factor
+                    for dir in [-delta, delta] {
+                        var trial = current
+                        switch edgeIdx {
+                        case 0:
+                            trial.topLeft.y += dir
+                            trial.topRight.y += dir
+                        case 1:
+                            trial.bottomLeft.y += dir
+                            trial.bottomRight.y += dir
+                        case 2:
+                            trial.topLeft.x += dir
+                            trial.bottomLeft.x += dir
+                        default:
+                            trial.topRight.x += dir
+                            trial.bottomRight.x += dir
+                        }
+                        let topSpan = trial.topRight.x - trial.topLeft.x
+                        let botSpan = trial.bottomRight.x - trial.bottomLeft.x
+                        let leftSpan = trial.bottomLeft.y - trial.topLeft.y
+                        let rightSpan = trial.bottomRight.y - trial.topRight.y
+                        guard topSpan > 40, botSpan > 40, leftSpan > 40, rightSpan > 40 else { continue }
+                        let sc = evaluate(trial)
+                        if sc > bestScore {
+                            bestScore = sc
+                            current = trial
+                            edgeChanged = true
+                        }
+                    }
                 }
             }
+            if !edgeChanged { break }
         }
-        return (Double(xBase + bestT), Double(xBase + bestB))
-    }
 
-    private static func intersectLines(_ p1: CGPoint, _ p2: CGPoint, _ p3: CGPoint, _ p4: CGPoint) -> CGPoint {
-        let a1 = Double(p2.y - p1.y), b1 = Double(p1.x - p2.x), c1 = a1 * Double(p1.x) + b1 * Double(p1.y)
-        let a2 = Double(p4.y - p3.y), b2 = Double(p3.x - p4.x), c2 = a2 * Double(p3.x) + b2 * Double(p3.y)
-        let den = a1 * b2 - a2 * b1
-        guard abs(den) > 1e-6 else { return p1 }
-        return CGPoint(x: (b2 * c1 - b1 * c2) / den, y: (a1 * c2 - a2 * c1) / den)
+        runCoordinatePass(steps: [5.0, 2.0, 1.0])
+
+        return (current, bestScore)
     }
 
     // MARK: - Stage 4: Stone Classification
@@ -432,6 +659,7 @@ public enum BoardPhotoRecognizer {
             let r50: Double
             let g50: Double
             let b50: Double
+            let lum10: Double
             let lum25: Double
             let lum50: Double
             let lum75: Double
@@ -474,6 +702,7 @@ public enum BoardPhotoRecognizer {
                     r50: cCount > 0 ? rs[mid] : 0.5,
                     g50: cCount > 0 ? gs[mid] : 0.5,
                     b50: cCount > 0 ? bs[mid] : 0.5,
+                    lum10: cCount > 0 ? lums[cCount / 10] : 0.5,
                     lum25: cCount > 0 ? lums[cCount / 4] : 0.5,
                     lum50: cCount > 0 ? lums[mid] : 0.5,
                     lum75: cCount > 0 ? lums[(cCount * 3) / 4] : 0.5,
@@ -484,8 +713,44 @@ public enum BoardPhotoRecognizer {
             }
         }
 
-        let midSamples = gridStats.filter { $0.lum50 > 0.24 && $0.lum50 < 0.84 }
-        let bgPool = midSamples.isEmpty ? gridStats : midSamples
+        // Isolate true empty-board intersections so clusters of white/black stones never contaminate local background.
+        let sortedChromas = gridStats.map(\.chroma50).sorted()
+        let sortedWarmths = gridStats.map(\.warmth50).sorted()
+        let p75Chroma = sortedChromas.isEmpty ? 0.0 : sortedChromas[(sortedChromas.count * 3) / 4]
+        let p75Warmth = sortedWarmths.isEmpty ? 0.0 : sortedWarmths[(sortedWarmths.count * 3) / 4]
+        let isWarmWoodBoard = p75Warmth >= 0.09
+        let isChromaticBoard = p75Chroma >= 0.11
+        let bgChromaFloor = max(0.09, p75Chroma * 0.45)
+        let bgWarmthFloor = max(0.06, p75Warmth * 0.35)
+
+        var isBgCandidate = [Bool](repeating: false, count: gridStats.count)
+        for (i, s) in gridStats.enumerated() {
+            if isWarmWoodBoard {
+                isBgCandidate[i] = s.lum50 > 0.24 && s.lum50 < 0.86
+                    && s.chroma50 >= bgChromaFloor
+                    && s.warmth50 >= bgWarmthFloor
+            } else if isChromaticBoard {
+                isBgCandidate[i] = s.lum50 > 0.24 && s.lum50 < 0.86 && s.chroma50 >= bgChromaFloor
+            } else {
+                isBgCandidate[i] = s.lum50 > 0.28 && s.lum50 < 0.78
+            }
+        }
+
+        var bgPool = gridStats.enumerated().compactMap { isBgCandidate[$0.offset] ? $0.element : nil }
+        if bgPool.count < 4 {
+            for (i, s) in gridStats.enumerated() {
+                if isWarmWoodBoard {
+                    isBgCandidate[i] = s.lum50 > 0.24 && s.lum50 < 0.82 && s.warmth50 > 0.04
+                } else {
+                    isBgCandidate[i] = s.lum50 > 0.24 && s.lum50 < 0.78
+                }
+            }
+            bgPool = gridStats.enumerated().compactMap { isBgCandidate[$0.offset] ? $0.element : nil }
+        }
+        if bgPool.isEmpty {
+            bgPool = gridStats
+        }
+
         let bgR = bgPool.map(\.r50).sorted()[bgPool.count / 2]
         let bgG = bgPool.map(\.g50).sorted()[bgPool.count / 2]
         let bgB = bgPool.map(\.b50).sorted()[bgPool.count / 2]
@@ -502,15 +767,15 @@ public enum BoardPhotoRecognizer {
                 var localLums: [Double] = [], localChromas: [Double] = [], localWarmths: [Double] = []
                 for ny in max(0, row - 2)...min(n - 1, row + 2) {
                     for nx in max(0, col - 2)...min(n - 1, col + 2) {
-                        let ns = gridStats[ny * n + nx]
-                        if ns.lum50 > 0.24 && ns.lum50 < 0.84 {
-                            localRs.append(ns.r50)
-                            localGs.append(ns.g50)
-                            localBs.append(ns.b50)
-                            localLums.append(ns.lum50)
-                            localChromas.append(ns.chroma50)
-                            localWarmths.append(ns.warmth50)
-                        }
+                        let nIdx = ny * n + nx
+                        guard isBgCandidate[nIdx] else { continue }
+                        let ns = gridStats[nIdx]
+                        localRs.append(ns.r50)
+                        localGs.append(ns.g50)
+                        localBs.append(ns.b50)
+                        localLums.append(ns.lum50)
+                        localChromas.append(ns.chroma50)
+                        localWarmths.append(ns.warmth50)
                     }
                 }
                 let localCount = localLums.count
@@ -525,17 +790,42 @@ public enum BoardPhotoRecognizer {
                 let rgbDistFromLocalBg = hypot(hypot(s.r50 - localBgR, s.g50 - localBgG), s.b50 - localBgB)
                 let point = BoardPoint(x: col, y: row)
 
-                let isGlareBlackStone = s.lum25 < min(0.22, localBgLum - 0.24) && s.lum50 < localBgLum - 0.14
-                let isDarkStone = (s.lum75 < min(0.35, localBgLum - 0.15) || s.lum50 < min(0.28, localBgLum - 0.18) || isGlareBlackStone)
+                let isGlareBlackStone = s.lum25 < min(0.24, localBgLum - 0.22)
+                    && s.lum50 < max(0.36, localBgLum - 0.14)
+                    && s.chroma50 < max(0.18, localBgChroma * 0.78)
+                let isNormalBlackStone = (s.lum75 < min(0.36, localBgLum - 0.14) || s.lum50 < min(0.28, localBgLum - 0.18))
                     && s.chroma50 < 0.24
+                let notEmptyStarPoint = s.lum75 < max(0.50, localBgLum - 0.05) || s.lum25 < 0.16
+                let isDarkStone = (isNormalBlackStone || isGlareBlackStone)
+                    && notEmptyStarPoint
                     && abs(s.warmth50) < max(0.18, abs(localBgWarmth) * 0.75)
 
-                let whiteWarmthLimit = max(0.12, abs(localBgWarmth) * 0.72)
-                let whiteChromaLimit = max(0.16, min(0.24, localBgChroma + 0.03))
-                let isNeutralBright = s.lum50 > max(0.56, localBgLum + 0.06) && s.chroma50 < whiteChromaLimit
-                let isWhiteStone = (isNeutralBright || s.lum50 > max(0.66, localBgLum + 0.10) || (s.lum25 > 0.64 && rgbDistFromLocalBg > 0.14))
-                    && s.chroma50 < whiteChromaLimit
-                    && abs(s.warmth50) < whiteWarmthLimit
+                let hasGridCrosshair = (s.lum10 < 0.38 || (s.lum10 < 0.44 && s.warmth50 > 0.04))
+                    && (s.lum75 - s.lum10) > 0.32
+                let isWhiteStone: Bool
+                if localBgChroma >= 0.10 {
+                    let whiteChromaLimit = max(0.14, min(0.24, localBgChroma * 0.65))
+                    let whiteWarmthLimit = max(0.14, abs(localBgWarmth) * 0.72)
+                    let warmthDrop = localBgWarmth - s.warmth50
+                    let brighterNeutral = s.lum50 > max(0.66, localBgLum + 0.05) && s.chroma50 < whiteChromaLimit
+                    let colorSeparatedWhite = s.lum50 > localBgLum - 0.04
+                        && s.lum25 > 0.56
+                        && s.chroma50 < min(0.14, localBgChroma * 0.55)
+                        && (rgbDistFromLocalBg > 0.14 || warmthDrop > 0.12)
+                    let brightEdgeWhite = s.lum75 > max(0.74, localBgLum + 0.08)
+                        && s.lum25 > 0.50
+                        && s.chroma50 < whiteChromaLimit
+                    isWhiteStone = !isDarkStone
+                        && !hasGridCrosshair
+                        && (brighterNeutral || colorSeparatedWhite || brightEdgeWhite)
+                        && abs(s.warmth50) < whiteWarmthLimit
+                } else {
+                    isWhiteStone = !isDarkStone
+                        && !hasGridCrosshair
+                        && s.lum50 > max(0.74, localBgLum + 0.10)
+                        && s.lum25 > 0.58
+                        && s.chroma50 < 0.14
+                }
 
                 if isDarkStone {
                     board.placeSetupStone(at: point, color: .black)

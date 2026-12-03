@@ -89,9 +89,19 @@ struct MacPhotoBoardSheet: View {
     private func alignmentSection(_ image: NSImage) -> some View {
         let imgRatio = image.size.width / max(1, image.size.height)
         return VStack(spacing: 10) {
-            Text("拖动 4 个蓝色角点对齐最外圈交叉点后点击识别")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Text("拖动 4 个蓝色角点对齐最外圈交叉点")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Picker("路数", selection: $boardSize) {
+                    ForEach(BoardSize.allCases) { size in
+                        Text(size.displayName).tag(size)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 190)
+            }
 
             MacQuadAlignmentView(image: image, boardSize: boardSize, quad: $quad)
                 .aspectRatio(imgRatio, contentMode: .fit)
@@ -128,8 +138,15 @@ struct MacPhotoBoardSheet: View {
                     .foregroundStyle(.secondary)
 
                 if sourceImage != nil {
-                    Toggle("查看原图识别网格", isOn: $showPhotoOverlay)
-                        .font(.caption)
+                    HStack {
+                        Toggle("查看原图识别网格", isOn: $showPhotoOverlay)
+                            .font(.caption)
+                        if showPhotoOverlay {
+                            Text("绿点 = 黑子 · 红点 = 白子")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
             .padding(10)
@@ -212,17 +229,16 @@ struct MacPhotoBoardSheet: View {
     }
 
     private func loadImage(_ image: NSImage) {
-        guard let tiff = image.tiffRepresentation,
-              let rep = NSBitmapImageRep(data: tiff),
-              let cg = rep.cgImage else { return }
-        sourceImage = image
-        sourceCGImage = cg
-        sourcePhotoJPEGData = Self.makeCompressedJPEGData(from: cg, maxDimension: 1200)
+        guard let uprightCG = Self.makeUprightCGImage(from: image, maxDimension: 1400) else { return }
+        let uprightNS = NSImage(cgImage: uprightCG, size: NSSize(width: uprightCG.width, height: uprightCG.height))
+        sourceImage = uprightNS
+        sourceCGImage = uprightCG
+        sourcePhotoJPEGData = Self.makeCompressedJPEGData(from: uprightCG, maxDimension: 1200)
         recognizedBoard = nil
         isRecognizing = true
 
         Task.detached(priority: .userInitiated) {
-            let res = BoardPhotoRecognizer.autoDetectAndRecognize(cgImage: cg, preferredBoardSize: nil)
+            let res = BoardPhotoRecognizer.autoDetectAndRecognize(cgImage: uprightCG, preferredBoardSize: nil)
             await MainActor.run {
                 quad = res.quad
                 boardSize = res.boardSize
@@ -230,6 +246,32 @@ struct MacPhotoBoardSheet: View {
                 isRecognizing = false
             }
         }
+    }
+
+    private static func makeUprightCGImage(from image: NSImage, maxDimension: CGFloat) -> CGImage? {
+        let size = image.size
+        guard size.width > 0, size.height > 0 else { return nil }
+        let scale = min(1.0, maxDimension / max(size.width, size.height))
+        let dstW = max(1, Int((size.width * scale).rounded()))
+        let dstH = max(1, Int((size.height * scale).rounded()))
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(
+                data: nil,
+                width: dstW,
+                height: dstH,
+                bitsPerComponent: 8,
+                bytesPerRow: dstW * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else {
+            return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        }
+        let rep = NSGraphicsContext(cgContext: ctx, flipped: false)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = rep
+        image.draw(in: CGRect(x: 0, y: 0, width: dstW, height: dstH), from: .zero, operation: .copy, fraction: 1.0)
+        NSGraphicsContext.restoreGraphicsState()
+        return ctx.makeImage()
     }
 
     private static func makeCompressedJPEGData(from cgImage: CGImage, maxDimension: CGFloat) -> Data? {

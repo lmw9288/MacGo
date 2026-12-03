@@ -159,6 +159,13 @@ struct PhotoBoardSheet: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
+            Picker("路数", selection: $boardSize) {
+                ForEach(BoardSize.allCases) { size in
+                    Text(size.displayName).tag(size)
+                }
+            }
+            .pickerStyle(.segmented)
+
             QuadAlignmentView(image: image, boardSize: boardSize, quad: $quad)
                 .aspectRatio(image.size.width / max(1, image.size.height), contentMode: .fit)
                 .frame(maxHeight: UIDevice.current.userInterfaceIdiom == .pad ? 520 : 380)
@@ -203,8 +210,15 @@ struct PhotoBoardSheet: View {
                     .foregroundStyle(.secondary)
 
                 if sourceImage != nil {
-                    Toggle("查看原图识别网格", isOn: $showPhotoOverlay)
-                        .font(.caption)
+                    HStack {
+                        Toggle("查看原图识别网格", isOn: $showPhotoOverlay)
+                            .font(.caption)
+                        if showPhotoOverlay {
+                            Text("绿点 = 黑子 · 红点 = 白子")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
