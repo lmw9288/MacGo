@@ -89,7 +89,7 @@ struct iOSContentView: View {
                         }
                     }
                 }
-                .navigationTitle("MacGo 围棋")
+                .navigationTitle(viewModel.isShowingHome ? "MacGo 围棋" : "MacGo")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(isPadSplitStudio ? .hidden : .visible, for: .navigationBar)
                 .toolbar {
@@ -283,44 +283,56 @@ struct iOSContentView: View {
     }
 
     private var compactPortraitView: some View {
-        VStack(spacing: 8) {
-            statusHeader
-            GoBoardView(viewModel: viewModel)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 6)
+        GeometryReader { geo in
+            let maxBoardHeight = max(250, geo.size.height * 0.56)
+            let boardSide = max(240, min(geo.size.width - 8, maxBoardHeight))
 
-            if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
-                iOSEvaluationStrip(eval: eval)
-                    .padding(.horizontal, 12)
-            }
+            VStack(spacing: 6) {
+                statusHeader
 
-            if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
-                iOSHintsStrip(viewModel: viewModel)
-                    .padding(.horizontal, 12)
-            } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil {
-                iOSJosekiStrip(joseki: joseki)
-                    .padding(.horizontal, 12)
-            }
+                GoBoardView(viewModel: viewModel)
+                    .frame(width: boardSide, height: boardSide)
+                    .frame(maxWidth: .infinity)
 
-            if viewModel.showWinRateCurve && !viewModel.winRateHistory.isEmpty {
-                iOSWinRateStrip(viewModel: viewModel)
-                    .padding(.horizontal, 12)
-            }
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 8) {
+                        if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
+                            iOSEvaluationStrip(eval: eval)
+                                .padding(.horizontal, 12)
+                        }
 
-            if let puzzle = viewModel.activePuzzle {
-                puzzleActionBar(puzzle)
-            } else if case .scoring = viewModel.game.status {
-                scoringActionPanel
-            } else if viewModel.isReviewing {
-                ReplayBarView(viewModel: viewModel)
-                    .padding(.horizontal, 10)
-            } else if isGameFinished {
-                finishedActionBar
-            } else {
-                playActionBar
+                        if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
+                            iOSHintsStrip(viewModel: viewModel)
+                                .padding(.horizontal, 12)
+                        } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil {
+                            iOSJosekiStrip(joseki: joseki)
+                                .padding(.horizontal, 12)
+                        }
+
+                        if viewModel.showWinRateCurve && !viewModel.winRateHistory.isEmpty {
+                            iOSWinRateStrip(viewModel: viewModel)
+                                .padding(.horizontal, 12)
+                        }
+
+                        if let puzzle = viewModel.activePuzzle {
+                            puzzleActionBar(puzzle)
+                        } else if case .scoring = viewModel.game.status {
+                            scoringActionPanel
+                        } else if viewModel.isReviewing {
+                            ReplayBarView(viewModel: viewModel)
+                                .padding(.horizontal, 10)
+                        } else if isGameFinished {
+                            finishedActionBar
+                        } else {
+                            playActionBar
+                        }
+                    }
+                    .padding(.top, 2)
+                    .padding(.bottom, 8)
+                }
             }
+            .padding(.top, 4)
         }
-        .padding(.vertical, 6)
     }
 
     private var boardColumn: some View {
@@ -358,41 +370,48 @@ struct iOSContentView: View {
     private var statusHeader: some View {
         let snapshot = viewModel.displayedSnapshot
         return VStack(spacing: 4) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 playerPill(
                     color: .black,
                     name: blackDisplayName,
                     captures: snapshot.board.blackCaptures,
                     isActive: snapshot.currentTurn == .black
                 )
-                Spacer(minLength: 4)
+                .fixedSize(horizontal: true, vertical: false)
+
                 VStack(spacing: 1) {
                     Text(viewModel.statusBanner ?? "对局中")
                         .font(.caption.bold())
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     if let eval = viewModel.currentEvaluation {
                         Text("第 \(viewModel.displayedMoveIndex) 手 · \(eval.leadDescription)")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     } else if let lastLabel = viewModel.displayedLastMoveLabel {
                         Text("第 \(viewModel.displayedMoveIndex) 手 · \(lastLabel)")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     } else {
                         Text("第 \(viewModel.displayedMoveIndex) 手")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                 }
-                Spacer(minLength: 4)
+                .frame(maxWidth: .infinity)
+
                 playerPill(
                     color: .white,
                     name: whiteDisplayName,
                     captures: snapshot.board.whiteCaptures,
                     isActive: snapshot.currentTurn == .white
                 )
+                .fixedSize(horizontal: true, vertical: false)
             }
             .padding(.horizontal, 12)
 
@@ -400,24 +419,27 @@ struct iOSContentView: View {
                 Text(error)
                     .font(.caption2)
                     .foregroundStyle(.red)
+                    .lineLimit(2)
                     .padding(.horizontal, 12)
             }
         }
     }
 
     private func playerPill(color: StoneColor, name: String, captures: Int, isActive: Bool) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             Circle()
                 .fill(color == .black ? Color.black : Color.white)
                 .overlay(Circle().stroke(Color.gray.opacity(0.6), lineWidth: 1))
-                .frame(width: 12, height: 12)
+                .frame(width: 11, height: 11)
             VStack(alignment: .leading, spacing: 0) {
                 Text(name)
                     .font(.caption2.bold())
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Text("提 \(captures)")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
         .padding(.horizontal, 8)
@@ -440,74 +462,81 @@ struct iOSContentView: View {
                 Text("终局结果：\(reason)")
                     .font(.subheadline.bold())
                     .foregroundStyle(Color.accentColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
 
-            HStack(spacing: 8) {
-                if viewModel.game.history.isEmpty && (viewModel.isPhotoRecord || viewModel.game.initialSetupBoard != nil) {
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    if viewModel.game.history.isEmpty && (viewModel.isPhotoRecord || viewModel.game.initialSetupBoard != nil) {
+                        gridActionButton(
+                            title: "重调死子",
+                            systemImage: "square.grid.3x3",
+                            tint: .accentColor
+                        ) {
+                            viewModel.reenterScoringMode()
+                        }
+                    } else {
+                        gridActionButton(
+                            title: "逐手复盘",
+                            systemImage: "arrow.counterclockwise",
+                            disabled: viewModel.game.history.isEmpty
+                        ) {
+                            viewModel.jumpToStart()
+                        }
+                    }
+
+                    if viewModel.currentPhotoURL != nil {
+                        gridActionButton(
+                            title: "查看原图",
+                            systemImage: "photo",
+                            tint: .teal
+                        ) {
+                            showSavedPhotoPreview = true
+                        }
+                    } else {
+                        gridActionButton(
+                            title: "猜手复盘",
+                            systemImage: "sparkles",
+                            tint: .purple,
+                            disabled: viewModel.game.history.isEmpty
+                        ) {
+                            viewModel.jumpToStart()
+                            viewModel.toggleGuessMoveMode()
+                        }
+                    }
+
                     gridActionButton(
-                        title: "重调死子",
-                        systemImage: "square.grid.3x3",
+                        title: "再来一局",
+                        systemImage: "plus.circle.fill",
                         tint: .accentColor
                     ) {
-                        viewModel.reenterScoringMode()
+                        viewModel.showNewGameSheet = true
                     }
-                } else {
+                }
+
+                HStack(spacing: 8) {
+                    ShareLink(item: payload.content, subject: Text("MacGo 棋谱"), message: Text(payload.filename)) {
+                        VStack(spacing: 3) {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 15, weight: .semibold))
+                            Text("分享棋谱")
+                                .font(.caption2.weight(.medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(Color.secondary.opacity(0.11), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+
                     gridActionButton(
-                        title: "逐手复盘",
-                        systemImage: "arrow.counterclockwise",
-                        disabled: viewModel.game.history.isEmpty
+                        title: "历史记录",
+                        systemImage: "clock"
                     ) {
-                        viewModel.jumpToStart()
+                        viewModel.showHistorySheet = true
                     }
-                }
-
-                if viewModel.currentPhotoURL != nil {
-                    gridActionButton(
-                        title: "查看原图",
-                        systemImage: "photo",
-                        tint: .teal
-                    ) {
-                        showSavedPhotoPreview = true
-                    }
-                } else {
-                    gridActionButton(
-                        title: "猜手复盘",
-                        systemImage: "sparkles",
-                        tint: .purple,
-                        disabled: viewModel.game.history.isEmpty
-                    ) {
-                        viewModel.jumpToStart()
-                        viewModel.toggleGuessMoveMode()
-                    }
-                }
-
-                ShareLink(item: payload.content, subject: Text("MacGo 棋谱"), message: Text(payload.filename)) {
-                    VStack(spacing: 3) {
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text("分享棋谱")
-                            .font(.caption2.weight(.medium))
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .background(Color.secondary.opacity(0.11), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                }
-                .buttonStyle(.plain)
-
-                gridActionButton(
-                    title: "历史记录",
-                    systemImage: "clock"
-                ) {
-                    viewModel.showHistorySheet = true
-                }
-
-                gridActionButton(
-                    title: "再来一局",
-                    systemImage: "plus.circle.fill",
-                    tint: .accentColor
-                ) {
-                    viewModel.showNewGameSheet = true
                 }
             }
         }
@@ -624,20 +653,26 @@ struct iOSContentView: View {
             HStack(spacing: 6) {
                 compactToggleChip(title: "手数", isOn: $viewModel.showMoveNumbers)
                 compactToggleChip(title: "防手滑", isOn: $viewModel.confirmBeforePlay)
-                compactToggleChip(title: "局势评估", isOn: $viewModel.showEvaluation)
-                compactToggleChip(title: "胜率图", isOn: $viewModel.showWinRateCurve)
+                compactToggleChip(title: "局势", isOn: $viewModel.showEvaluation)
+                compactToggleChip(title: "胜率", isOn: $viewModel.showWinRateCurve)
 
                 Button {
                     viewModel.showHistorySheet = true
                 } label: {
-                    Label("历史", systemImage: "clock")
-                        .font(.caption2.weight(.medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                    HStack(spacing: 3) {
+                        Image(systemName: "clock")
+                            .font(.caption2)
+                        Text("历史")
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 7)
+                    .background(Color.secondary.opacity(0.11), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .foregroundStyle(.primary)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 10)
@@ -684,6 +719,8 @@ struct iOSContentView: View {
         } label: {
             Text(title)
                 .font(.caption2.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 7)
                 .background(
@@ -702,14 +739,19 @@ struct iOSContentView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("终局点目 · 点击棋盘可标/消死子")
                         .font(.caption.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Text(String(format: "黑 %.1f 目  ·  白 %.1f 目", summary.blackTotal, summary.whiteTotal))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
                 Spacer()
                 Text(summary.formattedResult)
                     .font(.subheadline.bold())
                     .foregroundStyle(Color.accentColor)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
 
             HStack(spacing: 8) {
@@ -717,6 +759,8 @@ struct iOSContentView: View {
                     viewModel.autoMarkDeadStones()
                 } label: {
                     Label("自动标死子", systemImage: "wand.and.stars")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -726,6 +770,8 @@ struct iOSContentView: View {
                         showSavedPhotoPreview = true
                     } label: {
                         Label("原图", systemImage: "photo")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
@@ -734,6 +780,8 @@ struct iOSContentView: View {
                         viewModel.resumeFromScoring()
                     } label: {
                         Label("继续对局", systemImage: "play")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
@@ -743,6 +791,8 @@ struct iOSContentView: View {
                     viewModel.finalizeScoring()
                 } label: {
                     Label("确认终局", systemImage: "checkmark.circle")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -857,17 +907,23 @@ private struct iOSEvaluationStrip: View {
     let eval: PositionEvaluation
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Text(eval.leadDescription)
                 .font(.caption.bold())
                 .foregroundStyle(Color.accentColor)
-            Spacer()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
             Text(String(format: "黑 %.1f : 白 %.1f", eval.blackEstimate, eval.whiteEstimate))
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Text("黑胜率 \(Int((eval.blackWinRate * 100).rounded()))%")
                 .font(.caption2.monospacedDigit().weight(.medium))
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
@@ -883,6 +939,8 @@ private struct iOSHintsStrip: View {
             Text("AI 选点")
                 .font(.caption2.bold())
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             ForEach(viewModel.currentHints) { hint in
                 let coord = hint.point.toGTP(boardSize: viewModel.game.boardSize.rawValue)
                 let pct = Int((hint.winRate * 100).rounded())
@@ -891,7 +949,9 @@ private struct iOSHintsStrip: View {
                 } label: {
                     Text("\(hint.rank). \(coord) \(pct)%")
                         .font(.caption2.monospacedDigit().weight(.semibold))
-                        .padding(.horizontal, 8)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 6)
                         .padding(.vertical, 4)
                         .frame(maxWidth: .infinity)
                         .background(

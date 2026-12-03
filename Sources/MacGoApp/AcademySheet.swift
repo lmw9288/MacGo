@@ -3,7 +3,18 @@ import SwiftUI
 
 struct GoAcademySheet: View {
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
     @Bindable var viewModel: GameViewModel
+
+    private var isCompactWidth: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
     @State private var selectedCategory: AcademyCategory = .rules
     @State private var showUnsolvedOnly: Bool = false
     @State private var showMistakesOnly: Bool = false
@@ -114,29 +125,60 @@ struct GoAcademySheet: View {
                             }
                             .pickerStyle(.segmented)
 
-                            HStack(spacing: 8) {
-                                if let nextUnsolved = TsumegoLibrary.all.first(where: { !viewModel.solvedPuzzleIDs.contains($0.id) }) {
+                            if isCompactWidth {
+                                VStack(spacing: 8) {
+                                    if let nextUnsolved = TsumegoLibrary.all.first(where: { !viewModel.solvedPuzzleIDs.contains($0.id) }) {
+                                        Button {
+                                            viewModel.startPuzzle(nextUnsolved)
+                                            dismiss()
+                                        } label: {
+                                            Label("下一道（\(nextUnsolved.title)）", systemImage: "play.fill")
+                                                .lineLimit(1)
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                    }
+
                                     Button {
-                                        viewModel.startPuzzle(nextUnsolved)
+                                        let pool = TsumegoLibrary.all.filter { !viewModel.solvedPuzzleIDs.contains($0.id) }
+                                        let picked = (pool.isEmpty ? TsumegoLibrary.all : pool).randomElement() ?? TsumegoLibrary.all[0]
+                                        viewModel.startPuzzle(picked)
                                         dismiss()
                                     } label: {
-                                        Label("下一道未通关（\(nextUnsolved.title)）", systemImage: "play.fill")
+                                        Label("随机一题", systemImage: "shuffle")
+                                            .lineLimit(1)
                                             .frame(maxWidth: .infinity)
                                     }
-                                    .buttonStyle(.borderedProminent)
+                                    .buttonStyle(.bordered)
+                                }
+                                .controlSize(.small)
+                            } else {
+                                HStack(spacing: 8) {
+                                    if let nextUnsolved = TsumegoLibrary.all.first(where: { !viewModel.solvedPuzzleIDs.contains($0.id) }) {
+                                        Button {
+                                            viewModel.startPuzzle(nextUnsolved)
+                                            dismiss()
+                                        } label: {
+                                            Label("下一道未通关（\(nextUnsolved.title)）", systemImage: "play.fill")
+                                                .lineLimit(1)
+                                                .frame(maxWidth: .infinity)
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                        .controlSize(.small)
+                                    }
+
+                                    Button {
+                                        let pool = TsumegoLibrary.all.filter { !viewModel.solvedPuzzleIDs.contains($0.id) }
+                                        let picked = (pool.isEmpty ? TsumegoLibrary.all : pool).randomElement() ?? TsumegoLibrary.all[0]
+                                        viewModel.startPuzzle(picked)
+                                        dismiss()
+                                    } label: {
+                                        Label("随机一题", systemImage: "shuffle")
+                                            .lineLimit(1)
+                                    }
+                                    .buttonStyle(.bordered)
                                     .controlSize(.small)
                                 }
-
-                                Button {
-                                    let pool = TsumegoLibrary.all.filter { !viewModel.solvedPuzzleIDs.contains($0.id) }
-                                    let picked = (pool.isEmpty ? TsumegoLibrary.all : pool).randomElement() ?? TsumegoLibrary.all[0]
-                                    viewModel.startPuzzle(picked)
-                                    dismiss()
-                                } label: {
-                                    Label("随机一题", systemImage: "shuffle")
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
                             }
                         }
                         .padding(10)
@@ -197,7 +239,7 @@ struct GoAcademySheet: View {
                     .keyboardShortcut(.cancelAction)
             }
         }
-        .padding(20)
+        .padding(isCompactWidth ? 14 : 20)
         #if os(macOS)
         .frame(width: 620)
         #endif
@@ -303,12 +345,16 @@ struct GoAcademySheet: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button(isSolved ? "重刷" : "开始挑战") {
+            Button {
                 viewModel.startPuzzle(puzzle)
                 dismiss()
+            } label: {
+                Text(isSolved ? "重刷" : "开始挑战")
+                    .lineLimit(1)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

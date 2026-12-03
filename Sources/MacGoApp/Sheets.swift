@@ -354,75 +354,82 @@ struct GameHistorySheet: View {
                 List {
                     ForEach(filteredRecords) { record in
                         let photoURL = viewModel.historyStore.photoURL(for: record)
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack(spacing: 6) {
-                                    Text(record.boardSize.displayName)
-                                        .font(.caption.bold())
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+                        #if os(iOS)
+                        if horizontalSizeClass == .compact {
+                            VStack(alignment: .leading, spacing: 8) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Text(record.boardSize.displayName)
+                                            .font(.caption.bold())
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(Color.accentColor.opacity(0.15), in: Capsule())
+                                            .fixedSize(horizontal: true, vertical: false)
 
-                                    Text("玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
-                                        .font(.subheadline.weight(.medium))
-                                        .lineLimit(1)
+                                        Text("玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
+                                            .font(.subheadline.weight(.medium))
+                                            .lineLimit(1)
+                                    }
+
+                                    HStack(spacing: 6) {
+                                        Text(Self.dateFormatter.string(from: record.updatedAt))
+                                        Text("·")
+                                        Text("共 \(record.moveCount) 手")
+                                        Text("·")
+                                        Text(record.resultText)
+                                            .foregroundStyle(record.resultText == "进行中" ? Color.secondary : Color.accentColor)
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
                                 }
 
                                 HStack(spacing: 8) {
-                                    Text(Self.dateFormatter.string(from: record.updatedAt))
-                                    Text("·")
-                                    Text("共 \(record.moveCount) 手")
-                                    Text("·")
-                                    Text(record.resultText)
-                                        .foregroundStyle(record.resultText == "进行中" ? Color.secondary : Color.accentColor)
-                                }
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                            }
+                                    Button(record.resultText == "进行中" ? "继续对弈" : "载入复盘") {
+                                        viewModel.loadSavedGame(record)
+                                        dismiss()
+                                    }
+                                    .buttonStyle(.borderedProminent)
 
-                            Spacer()
+                                    if let photoURL {
+                                        Button {
+                                            previewPhotoItem = PhotoPreviewItem(
+                                                id: record.id,
+                                                url: photoURL,
+                                                title: "玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)"
+                                            )
+                                        } label: {
+                                            Label("原图", systemImage: "photo")
+                                        }
+                                        .buttonStyle(.bordered)
+                                    }
 
-                            if let photoURL {
-                                Button {
-                                    previewPhotoItem = PhotoPreviewItem(
-                                        id: record.id,
-                                        url: photoURL,
-                                        title: "玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)"
-                                    )
-                                } label: {
-                                    Image(systemName: "photo")
+                                    Spacer()
+
+                                    Button {
+                                        viewModel.copySGFToClipboard(record.sgf)
+                                    } label: {
+                                        Image(systemName: "doc.on.doc")
+                                    }
+                                    .buttonStyle(.bordered)
+
+                                    Button {
+                                        viewModel.historyStore.delete(id: record.id)
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .tint(.red)
                                 }
-                                .help("查看原图")
-                                .buttonStyle(.bordered)
                                 .controlSize(.small)
                             }
-
-                            Button(record.resultText == "进行中" ? "继续对弈" : "载入复盘") {
-                                viewModel.loadSavedGame(record)
-                                dismiss()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
-
-                            Button {
-                                viewModel.copySGFToClipboard(record.sgf)
-                            } label: {
-                                Image(systemName: "doc.on.doc")
-                            }
-                            .help("复制 SGF 棋谱")
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-
-                            Button {
-                                viewModel.historyStore.delete(id: record.id)
-                            } label: {
-                                Image(systemName: "trash")
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                            .padding(.vertical, 4)
+                        } else {
+                            historyRowWide(record: record, photoURL: photoURL)
                         }
-                        .padding(.vertical, 4)
+                        #else
+                        historyRowWide(record: record, photoURL: photoURL)
+                        #endif
                     }
                 }
                 #if os(macOS)
@@ -451,6 +458,78 @@ struct GameHistorySheet: View {
         } message: {
             Text("该操作将删除本地保存的 \(viewModel.historyStore.records.count) 条对局记录，不可恢复。")
         }
+    }
+
+    private func historyRowWide(record: SavedGameRecord, photoURL: URL?) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(record.boardSize.displayName)
+                        .font(.caption.bold())
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+
+                    Text("玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                }
+
+                HStack(spacing: 8) {
+                    Text(Self.dateFormatter.string(from: record.updatedAt))
+                    Text("·")
+                    Text("共 \(record.moveCount) 手")
+                    Text("·")
+                    Text(record.resultText)
+                        .foregroundStyle(record.resultText == "进行中" ? Color.secondary : Color.accentColor)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            }
+
+            Spacer()
+
+            if let photoURL {
+                Button {
+                    previewPhotoItem = PhotoPreviewItem(
+                        id: record.id,
+                        url: photoURL,
+                        title: "玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)"
+                    )
+                } label: {
+                    Image(systemName: "photo")
+                }
+                .help("查看原图")
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+
+            Button(record.resultText == "进行中" ? "继续对弈" : "载入复盘") {
+                viewModel.loadSavedGame(record)
+                dismiss()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+
+            Button {
+                viewModel.copySGFToClipboard(record.sgf)
+            } label: {
+                Image(systemName: "doc.on.doc")
+            }
+            .help("复制 SGF 棋谱")
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Button {
+                viewModel.historyStore.delete(id: record.id)
+            } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -526,28 +605,36 @@ struct ClassicGamesSheet: View {
                 }
             }
 
-            HStack(spacing: 12) {
-                Toggle("仅看未研习", isOn: $showUnstudiedOnly)
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                    .font(.caption)
+            #if os(iOS)
+            if horizontalSizeClass == .compact {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 14) {
+                        Toggle("仅看未研习", isOn: $showUnstudiedOnly)
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                            .font(.caption)
 
-                Toggle("含解说", isOn: $showCommentedOnly)
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                    .font(.caption)
-
-                Spacer()
-
-                Picker("路数", selection: $sizeFilter) {
-                    Text("全路数").tag(BoardSize?.none)
-                    ForEach(BoardSize.allCases) { size in
-                        Text(size.displayName).tag(BoardSize?.some(size))
+                        Toggle("含解说", isOn: $showCommentedOnly)
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                            .font(.caption)
+                        Spacer()
                     }
+
+                    Picker("路数", selection: $sizeFilter) {
+                        Text("全路数").tag(BoardSize?.none)
+                        ForEach(BoardSize.allCases) { size in
+                            Text(size.displayName).tag(BoardSize?.some(size))
+                        }
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 210)
+            } else {
+                classicFilterRowWide
             }
+            #else
+            classicFilterRowWide
+            #endif
 
             #if os(iOS)
             if horizontalSizeClass == .compact {
@@ -669,6 +756,31 @@ struct ClassicGamesSheet: View {
         #if os(macOS)
         .frame(width: 580)
         #endif
+    }
+
+    private var classicFilterRowWide: some View {
+        HStack(spacing: 12) {
+            Toggle("仅看未研习", isOn: $showUnstudiedOnly)
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .font(.caption)
+
+            Toggle("含解说", isOn: $showCommentedOnly)
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .font(.caption)
+
+            Spacer()
+
+            Picker("路数", selection: $sizeFilter) {
+                Text("全路数").tag(BoardSize?.none)
+                ForEach(BoardSize.allCases) { size in
+                    Text(size.displayName).tag(BoardSize?.some(size))
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 210)
+        }
     }
 }
 

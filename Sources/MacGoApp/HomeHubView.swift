@@ -6,6 +6,17 @@ struct HomeHubView: View {
     let onOpenPhotoBoard: () -> Void
     let onImportSGF: () -> Void
     @State private var historyTab: HistoryRecordFilter = .regular
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
+
+    private var isCompactWidth: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -38,7 +49,7 @@ struct HomeHubView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: isCompactWidth ? 12 : 18) {
                 heroBanner
 
                 if viewModel.hasActiveBoardSession {
@@ -83,7 +94,7 @@ struct HomeHubView: View {
 
                 lessonSpotlightCard
             }
-            .padding(20)
+            .padding(isCompactWidth ? 14 : 20)
             .frame(maxWidth: 980, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -107,79 +118,93 @@ struct HomeHubView: View {
     }
 
     private var heroBanner: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.87, green: 0.69, blue: 0.42),
-                                Color(red: 0.77, green: 0.57, blue: 0.30)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+        let doneLessons = nonPuzzleLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: isCompactWidth ? 12 : 16) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.87, green: 0.69, blue: 0.42),
+                                    Color(red: 0.77, green: 0.57, blue: 0.30)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                         )
-                    )
-                    .frame(width: 62, height: 62)
-                    .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 3)
+                        .frame(width: isCompactWidth ? 52 : 62, height: isCompactWidth ? 52 : 62)
+                        .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 3)
 
-                VStack(spacing: 4) {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(Color.black)
-                            .frame(width: 17, height: 17)
-                        Circle()
-                            .fill(Color.white)
-                            .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 0.6))
-                            .frame(width: 17, height: 17)
-                    }
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(Color.white)
-                            .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 0.6))
-                            .frame(width: 17, height: 17)
-                        Circle()
-                            .fill(Color.black)
-                            .frame(width: 17, height: 17)
+                    let stoneSize: CGFloat = isCompactWidth ? 14 : 17
+                    VStack(spacing: isCompactWidth ? 3 : 4) {
+                        HStack(spacing: isCompactWidth ? 3 : 4) {
+                            Circle()
+                                .fill(Color.black)
+                                .frame(width: stoneSize, height: stoneSize)
+                            Circle()
+                                .fill(Color.white)
+                                .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 0.6))
+                                .frame(width: stoneSize, height: stoneSize)
+                        }
+                        HStack(spacing: isCompactWidth ? 3 : 4) {
+                            Circle()
+                                .fill(Color.white)
+                                .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 0.6))
+                                .frame(width: stoneSize, height: stoneSize)
+                            Circle()
+                                .fill(Color.black)
+                                .frame(width: stoneSize, height: stoneSize)
+                        }
                     }
                 }
-            }
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text("MacGo 围棋玄关")
-                    .font(.title2.bold())
-                Text("人机与局域网对弈 · 拍照数子记录 · \(TsumegoLibrary.all.count) 关死活详解 · \(ClassicGamesLibrary.all.count) 局名谱赏析")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("MacGo 围棋玄关")
+                        .font(isCompactWidth ? .title3.bold() : .title2.bold())
+                    Text("人机与局域网对弈 · 拍照数子 · \(TsumegoLibrary.all.count) 关死活 · \(ClassicGamesLibrary.all.count) 局名谱")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 8) {
-                    statPill(
-                        label: "死活 \(viewModel.solvedPuzzleIDs.count)/\(TsumegoLibrary.all.count)",
-                        icon: "puzzlepiece.extension.fill",
-                        tint: .indigo
-                    )
-                    statPill(
-                        label: "名局 \(viewModel.studiedClassicGameIDs.count)/\(ClassicGamesLibrary.all.count)",
-                        icon: "books.vertical.fill",
-                        tint: .orange
-                    )
-                    let doneLessons = nonPuzzleLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
-                    statPill(
-                        label: "学堂 \(doneLessons)/\(nonPuzzleLessons.count)",
-                        icon: "graduationcap.fill",
-                        tint: .teal
-                    )
+                    if !isCompactWidth {
+                        heroStatsRow(doneLessons: doneLessons)
+                            .padding(.top, 2)
+                    }
                 }
-                .padding(.top, 2)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+
+            if isCompactWidth {
+                heroStatsRow(doneLessons: doneLessons)
+            }
         }
-        .padding(16)
+        .padding(isCompactWidth ? 14 : 16)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(Color.primary.opacity(0.08), lineWidth: 1)
         )
+    }
+
+    private func heroStatsRow(doneLessons: Int) -> some View {
+        HStack(spacing: isCompactWidth ? 6 : 8) {
+            statPill(
+                label: "死活 \(viewModel.solvedPuzzleIDs.count)/\(TsumegoLibrary.all.count)",
+                icon: "puzzlepiece.extension.fill",
+                tint: .indigo
+            )
+            statPill(
+                label: "名局 \(viewModel.studiedClassicGameIDs.count)/\(ClassicGamesLibrary.all.count)",
+                icon: "books.vertical.fill",
+                tint: .orange
+            )
+            statPill(
+                label: "学堂 \(doneLessons)/\(nonPuzzleLessons.count)",
+                icon: "graduationcap.fill",
+                tint: .teal
+            )
+        }
     }
 
     private var activeSessionCard: some View {
@@ -204,11 +229,15 @@ struct HomeHubView: View {
                 }
             }
             Spacer()
-            Button("回到棋盘 →") {
+            Button {
                 viewModel.isShowingHome = false
+            } label: {
+                Text("回到棋盘 →")
+                    .lineLimit(1)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
         }
         .padding(14)
         .background((viewModel.isLANMatchActive ? Color.green : Color.accentColor).opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -290,13 +319,17 @@ struct HomeHubView: View {
                 Label("拍照数子 / 续下", systemImage: "camera.viewfinder")
                     .font(.headline)
                     .foregroundStyle(.teal)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer()
                 Text("支持 9/13/19 路")
                     .font(.caption2.bold())
+                    .lineLimit(1)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
                     .background(Color.teal.opacity(0.14), in: Capsule())
                     .foregroundStyle(.teal)
+                    .fixedSize(horizontal: true, vertical: false)
             }
 
             Text("拍摄或选取棋盘照片自动识别黑白子与路数，可微调角点或落子纠错后直接进入点目数子、死子调整，或加载为常规棋局继续手谈。")
@@ -304,14 +337,16 @@ struct HomeHubView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 8) {
+            HStack(spacing: isCompactWidth ? 6 : 8) {
                 Label("相机拍照", systemImage: "camera")
                 Text("·")
                 Label("相册选图", systemImage: "photo")
                 Text("·")
-                Label("数子 / 续下", systemImage: "square.grid.3x3")
+                Label("数子/续下", systemImage: "square.grid.3x3")
             }
             .font(.caption2)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .foregroundStyle(.secondary)
 
             Button {
@@ -357,39 +392,50 @@ struct HomeHubView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
-            HStack(spacing: 8) {
-                Button {
-                    viewModel.startPuzzle(puzzle)
-                } label: {
-                    Label("立刻挑战", systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.indigo)
-
-                if let firstMistake = TsumegoLibrary.all.first(where: { viewModel.mistakePuzzleIDs.contains($0.id) }) {
+            VStack(spacing: 8) {
+                if isCompactWidth {
                     Button {
-                        viewModel.startPuzzle(firstMistake)
+                        viewModel.startPuzzle(puzzle)
                     } label: {
-                        Label("错题(\(viewModel.mistakePuzzleIDs.count))", systemImage: "exclamationmark.circle")
+                        Label("立刻挑战", systemImage: "play.fill")
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.orange)
+                    .buttonStyle(.borderedProminent)
+                    .tint(.indigo)
+
+                    HStack(spacing: 8) {
+                        puzzleSecondaryActionButton(puzzle: puzzle)
+                            .frame(maxWidth: .infinity)
+                        Button {
+                            viewModel.showAcademySheet = true
+                        } label: {
+                            Text("题库")
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 } else {
-                    Button {
-                        let pool = TsumegoLibrary.all.filter { !viewModel.solvedPuzzleIDs.contains($0.id) }
-                        let picked = (pool.isEmpty ? TsumegoLibrary.all : pool).randomElement() ?? puzzle
-                        viewModel.startPuzzle(picked)
-                    } label: {
-                        Label("随机", systemImage: "shuffle")
-                    }
-                    .buttonStyle(.bordered)
-                }
+                    HStack(spacing: 8) {
+                        Button {
+                            viewModel.startPuzzle(puzzle)
+                        } label: {
+                            Label("立刻挑战", systemImage: "play.fill")
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.indigo)
 
-                Button("题库") {
-                    viewModel.showAcademySheet = true
+                        puzzleSecondaryActionButton(puzzle: puzzle)
+
+                        Button("题库") {
+                            viewModel.showAcademySheet = true
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
-                .buttonStyle(.bordered)
             }
             .controlSize(.small)
         }
@@ -426,26 +472,62 @@ struct HomeHubView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
-            HStack(spacing: 8) {
-                Button {
-                    viewModel.loadClassicGame(classic, startAtMove: 0)
-                    viewModel.toggleGuessMoveMode()
-                } label: {
-                    Label("猜一手挑战", systemImage: "sparkles")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.orange)
+            VStack(spacing: 8) {
+                if isCompactWidth {
+                    Button {
+                        viewModel.loadClassicGame(classic, startAtMove: 0)
+                        viewModel.toggleGuessMoveMode()
+                    } label: {
+                        Label("猜一手挑战", systemImage: "sparkles")
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.orange)
 
-                Button("直达妙手") {
-                    viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
-                }
-                .buttonStyle(.bordered)
+                    HStack(spacing: 8) {
+                        Button {
+                            viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
+                        } label: {
+                            Text("直达妙手")
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
 
-                Button("\(ClassicGamesLibrary.all.count) 局谱库") {
-                    viewModel.showClassicGamesSheet = true
+                        Button {
+                            viewModel.showClassicGamesSheet = true
+                        } label: {
+                            Text("\(ClassicGamesLibrary.all.count) 局谱库")
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        Button {
+                            viewModel.loadClassicGame(classic, startAtMove: 0)
+                            viewModel.toggleGuessMoveMode()
+                        } label: {
+                            Label("猜一手挑战", systemImage: "sparkles")
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+
+                        Button("直达妙手") {
+                            viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
+                        }
+                        .buttonStyle(.bordered)
+
+                        Button("\(ClassicGamesLibrary.all.count) 局谱库") {
+                            viewModel.showClassicGamesSheet = true
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
-                .buttonStyle(.bordered)
             }
             .controlSize(.small)
         }
@@ -546,13 +628,13 @@ struct HomeHubView: View {
         let lesson = spotlightLesson
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Label("围棋小课堂 · \(lesson.category.rawValue)", systemImage: "lightbulb.fill")
-                        .font(.caption.bold())
-                        .foregroundStyle(.teal)
-                    Text(lesson.title)
-                        .font(.caption.bold())
-                }
+                Label("围棋小课堂 · \(lesson.category.rawValue)", systemImage: "lightbulb.fill")
+                    .font(.caption2.bold())
+                    .foregroundStyle(.teal)
+                    .lineLimit(1)
+                Text(lesson.title)
+                    .font(.caption.bold())
+                    .lineLimit(1)
                 Text(lesson.content)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -560,23 +642,31 @@ struct HomeHubView: View {
             }
             Spacer(minLength: 8)
             if let sgf = lesson.demoSGF {
-                Button("上盘演示") {
+                Button {
                     viewModel.markLessonCompleted(lesson.id)
                     viewModel.loadAcademyDemo(
                         title: lesson.title,
                         sgf: sgf,
                         startAtMove: lesson.demoStartMove ?? 0
                     )
+                } label: {
+                    Text("上盘演示")
+                        .lineLimit(1)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.teal)
                 .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
             } else {
-                Button("去学堂") {
+                Button {
                     viewModel.showAcademySheet = true
+                } label: {
+                    Text("去学堂")
+                        .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
         .padding(12)
@@ -588,12 +678,14 @@ struct HomeHubView: View {
     }
 
     private func historyRecordRow(_ record: SavedGameRecord) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: isCompactWidth ? 8 : 10) {
             Text(record.boardSize.displayName)
                 .font(.caption2.bold())
+                .lineLimit(1)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
                 .background(Color.accentColor.opacity(0.14), in: Capsule())
+                .fixedSize(horizontal: true, vertical: false)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
@@ -609,13 +701,17 @@ struct HomeHubView: View {
                 .lineLimit(1)
             }
 
-            Spacer()
+            Spacer(minLength: 4)
 
-            Button(record.resultText == "进行中" ? "继续对弈" : "复盘") {
+            Button {
                 viewModel.loadSavedGame(record)
+            } label: {
+                Text(record.resultText == "进行中" ? (isCompactWidth ? "继续" : "继续对弈") : "复盘")
+                    .lineLimit(1)
             }
             .buttonStyle(.bordered)
             .controlSize(.mini)
+            .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -632,7 +728,7 @@ struct HomeHubView: View {
     }
 
     private func quickPlayChip(title: String, size: BoardSize) -> some View {
-        Button(title) {
+        Button {
             let (pickedColor, _) = ColorSelectionOption.random.resolveColor()
             viewModel.startNewGame(
                 size: size,
@@ -643,17 +739,51 @@ struct HomeHubView: View {
                 handicap: 0,
                 statusMessage: "快棋随机执手：你执\(pickedColor.displayName)"
             )
+        } label: {
+            Text(title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
-        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func puzzleSecondaryActionButton(puzzle: TsumegoPuzzle) -> some View {
+        if let firstMistake = TsumegoLibrary.all.first(where: { viewModel.mistakePuzzleIDs.contains($0.id) }) {
+            Button {
+                viewModel.startPuzzle(firstMistake)
+            } label: {
+                Label("错题(\(viewModel.mistakePuzzleIDs.count))", systemImage: "exclamationmark.circle")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: isCompactWidth ? .infinity : nil)
+            }
+            .buttonStyle(.bordered)
+            .tint(.orange)
+        } else {
+            Button {
+                let pool = TsumegoLibrary.all.filter { !viewModel.solvedPuzzleIDs.contains($0.id) }
+                let picked = (pool.isEmpty ? TsumegoLibrary.all : pool).randomElement() ?? puzzle
+                viewModel.startPuzzle(picked)
+            } label: {
+                Label("随机", systemImage: "shuffle")
+                    .lineLimit(1)
+                    .frame(maxWidth: isCompactWidth ? .infinity : nil)
+            }
+            .buttonStyle(.bordered)
+        }
     }
 
     private func statPill(label: String, icon: String, tint: Color) -> some View {
         Label(label, systemImage: icon)
             .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 8)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .padding(.horizontal, isCompactWidth ? 7 : 8)
             .padding(.vertical, 3)
+            .frame(maxWidth: isCompactWidth ? .infinity : nil)
             .background(tint.opacity(0.14), in: Capsule())
             .foregroundStyle(tint)
     }

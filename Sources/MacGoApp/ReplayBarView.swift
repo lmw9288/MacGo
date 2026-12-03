@@ -332,6 +332,7 @@ struct ReplayBarView: View {
             HStack(spacing: 8) {
                 Text("\(viewModel.displayedMoveIndex) / \(totalMoves) 手")
                     .font(.caption.monospacedDigit().weight(.medium))
+                    .lineLimit(1)
                 if let rec = currentMoveRecord {
                     Circle()
                         .fill(rec.color == .black ? Color.black : Color.white)
@@ -340,11 +341,19 @@ struct ReplayBarView: View {
                     Text(moveLabel(rec.move))
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
                 if let delta = currentWinRateDeltaPercent {
                     winRateDeltaBadge(delta)
                 }
                 Spacer()
+                Button(viewModel.autoPlayFast ? "2x 速度" : "1x 速度") {
+                    viewModel.autoPlayFast.toggle()
+                }
+                .font(.caption2.monospacedDigit())
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .disabled(totalMoves == 0)
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -417,31 +426,75 @@ struct ReplayBarView: View {
             wideTimelineSlider
 
             HStack(spacing: 6) {
-                Button { viewModel.jumpToStart() } label: { Image(systemName: "backward.end.fill") }
-                    .disabled(viewModel.displayedMoveIndex == 0)
-                Button("-10") { viewModel.stepBackward(by: 10) }
-                    .font(.caption2.monospacedDigit())
-                    .disabled(viewModel.displayedMoveIndex == 0)
-                Button { viewModel.stepBackward() } label: { Image(systemName: "chevron.left") }
-                    .disabled(viewModel.displayedMoveIndex == 0)
-                Button { viewModel.toggleAutoPlay() } label: {
+                compactNavButton(disabled: viewModel.displayedMoveIndex == 0) {
+                    viewModel.jumpToStart()
+                } label: {
+                    Image(systemName: "backward.end.fill")
+                }
+
+                compactNavButton(disabled: viewModel.displayedMoveIndex == 0) {
+                    viewModel.stepBackward(by: 10)
+                } label: {
+                    Text("-10")
+                        .monospacedDigit()
+                }
+
+                compactNavButton(disabled: viewModel.displayedMoveIndex == 0) {
+                    viewModel.stepBackward()
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+
+                compactNavButton(isPrimary: true, disabled: totalMoves == 0) {
+                    viewModel.toggleAutoPlay()
+                } label: {
                     Image(systemName: viewModel.isAutoPlaying ? "pause.fill" : "play.fill")
                 }
-                .disabled(totalMoves == 0)
-                Button(viewModel.autoPlayFast ? "2x" : "1x") { viewModel.autoPlayFast.toggle() }
-                    .font(.caption2.monospacedDigit())
-                    .disabled(totalMoves == 0)
-                Button { viewModel.stepForward() } label: { Image(systemName: "chevron.right") }
-                    .disabled(viewModel.displayedMoveIndex >= totalMoves)
-                Button("+10") { viewModel.stepForward(by: 10) }
-                    .font(.caption2.monospacedDigit())
-                    .disabled(viewModel.displayedMoveIndex >= totalMoves)
-                Button { viewModel.jumpToEnd() } label: { Image(systemName: "forward.end.fill") }
-                    .disabled(viewModel.displayedMoveIndex >= totalMoves)
+
+                compactNavButton(disabled: viewModel.displayedMoveIndex >= totalMoves) {
+                    viewModel.stepForward()
+                } label: {
+                    Image(systemName: "chevron.right")
+                }
+
+                compactNavButton(disabled: viewModel.displayedMoveIndex >= totalMoves) {
+                    viewModel.stepForward(by: 10)
+                } label: {
+                    Text("+10")
+                        .monospacedDigit()
+                }
+
+                compactNavButton(disabled: viewModel.displayedMoveIndex >= totalMoves) {
+                    viewModel.jumpToEnd()
+                } label: {
+                    Image(systemName: "forward.end.fill")
+                }
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
         }
+    }
+
+    private func compactNavButton<Label: View>(
+        isPrimary: Bool = false,
+        disabled: Bool,
+        action: @escaping () -> Void,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        Button(action: action) {
+            label()
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity)
+                .frame(height: 30)
+                .background(
+                    isPrimary ? Color.accentColor.opacity(0.20) : Color.primary.opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                )
+                .foregroundStyle(isPrimary ? Color.accentColor : Color.primary)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.38 : 1.0)
     }
 
     private var wideSingleRowControls: some View {
