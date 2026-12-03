@@ -5,7 +5,7 @@ struct HomeHubView: View {
     @Bindable var viewModel: GameViewModel
     let onOpenPhotoBoard: () -> Void
     let onImportSGF: () -> Void
-    @State private var historyTab: HistoryRecordFilter = .regular
+    @State private var historyTab: HistoryRecordFilter = .all
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -577,9 +577,18 @@ struct HomeHubView: View {
     }
 
     private var historyCard: some View {
+        let allRecords = viewModel.historyStore.records
         let regularRecords = viewModel.historyStore.regularRecords
         let photoRecords = viewModel.historyStore.photoRecords
-        let shownRecords: [SavedGameRecord] = historyTab == .photo ? photoRecords : regularRecords
+        let shownRecords: [SavedGameRecord]
+        switch historyTab {
+        case .all:
+            shownRecords = allRecords
+        case .regular:
+            shownRecords = regularRecords
+        case .photo:
+            shownRecords = photoRecords
+        }
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -589,8 +598,7 @@ struct HomeHubView: View {
                 Spacer()
 
                 Button("查看全部") {
-                    viewModel.historyInitialFilter = historyTab
-                    viewModel.showHistorySheet = true
+                    viewModel.openHistory(filter: historyTab)
                 }
                 .font(.caption)
                 .buttonStyle(.plain)
@@ -598,13 +606,24 @@ struct HomeHubView: View {
             }
 
             Picker("历史类型", selection: $historyTab) {
-                Text("对局记录 (\(regularRecords.count))").tag(HistoryRecordFilter.regular)
+                Text("全部 (\(allRecords.count))").tag(HistoryRecordFilter.all)
+                Text("对局 (\(regularRecords.count))").tag(HistoryRecordFilter.regular)
                 Text("拍照数子 (\(photoRecords.count))").tag(HistoryRecordFilter.photo)
             }
             .pickerStyle(.segmented)
 
             if shownRecords.isEmpty {
-                Text(historyTab == .photo ? "暂无拍照数子记录，通过上方拍照数子后将自动记录于此。" : "暂无对局记录，开始一盘对弈后将自动保存于此。")
+                let emptyText: String = {
+                    switch historyTab {
+                    case .all:
+                        return "暂无历史记录，对弈或通过上方拍照数子后将自动记录于此。"
+                    case .regular:
+                        return "暂无对局记录，开始一盘对弈后将自动保存于此。"
+                    case .photo:
+                        return "暂无拍照数子记录，通过上方拍照数子后将自动记录于此。"
+                    }
+                }()
+                Text(emptyText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 6)
@@ -684,15 +703,20 @@ struct HomeHubView: View {
                 .lineLimit(1)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(Color.accentColor.opacity(0.14), in: Capsule())
+                .background((record.isPhotoRecord ? Color.teal : Color.accentColor).opacity(0.14), in: Capsule())
+                .foregroundStyle(record.isPhotoRecord ? .teal : Color.accentColor)
                 .fixedSize(horizontal: true, vertical: false)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
+                Text(record.isPhotoRecord ? record.displayTitle : "执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                 HStack(spacing: 4) {
-                    Text("\(Self.dateFormatter.string(from: record.updatedAt)) · \(record.moveCount) 手 ·")
+                    if record.isPhotoRecord {
+                        Text("\(Self.dateFormatter.string(from: record.updatedAt)) · \(record.photoFilename != nil ? "含原图 · " : "")")
+                    } else {
+                        Text("\(Self.dateFormatter.string(from: record.updatedAt)) · \(record.moveCount) 手 ·")
+                    }
                     Text(record.resultText)
                         .foregroundStyle(recordResultColor(record))
                 }
@@ -706,7 +730,15 @@ struct HomeHubView: View {
             Button {
                 viewModel.loadSavedGame(record)
             } label: {
-                Text(record.resultText == "进行中" ? (isCompactWidth ? "继续" : "继续对弈") : "复盘")
+                let buttonTitle: String = {
+                    if record.isPhotoRecord {
+                        if record.isScoring { return isCompactWidth ? "点目" : "继续点目" }
+                        if record.resultText == "进行中" { return isCompactWidth ? "继续" : "继续续下" }
+                        return "查看"
+                    }
+                    return record.resultText == "进行中" ? (isCompactWidth ? "继续" : "继续对弈") : "复盘"
+                }()
+                Text(buttonTitle)
                     .lineLimit(1)
             }
             .buttonStyle(.bordered)

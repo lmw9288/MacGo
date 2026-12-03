@@ -363,18 +363,24 @@ struct GameHistorySheet: View {
                                             .font(.caption.bold())
                                             .padding(.horizontal, 6)
                                             .padding(.vertical, 2)
-                                            .background(Color.accentColor.opacity(0.15), in: Capsule())
+                                            .background((record.isPhotoRecord ? Color.teal : Color.accentColor).opacity(0.15), in: Capsule())
+                                            .foregroundStyle(record.isPhotoRecord ? .teal : Color.accentColor)
                                             .fixedSize(horizontal: true, vertical: false)
 
-                                        Text("玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
+                                        Text(record.isPhotoRecord ? record.displayTitle : "玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
                                             .font(.subheadline.weight(.medium))
                                             .lineLimit(1)
                                     }
 
                                     HStack(spacing: 6) {
                                         Text(Self.dateFormatter.string(from: record.updatedAt))
-                                        Text("·")
-                                        Text("共 \(record.moveCount) 手")
+                                        if !record.isPhotoRecord {
+                                            Text("·")
+                                            Text("共 \(record.moveCount) 手")
+                                        } else if record.moveCount > 0 {
+                                            Text("·")
+                                            Text("续下 \(record.moveCount) 手")
+                                        }
                                         Text("·")
                                         Text(record.resultText)
                                             .foregroundStyle(record.resultText == "进行中" ? Color.secondary : Color.accentColor)
@@ -385,7 +391,14 @@ struct GameHistorySheet: View {
                                 }
 
                                 HStack(spacing: 8) {
-                                    Button(record.resultText == "进行中" ? "继续对弈" : "载入复盘") {
+                                    let loadLabel: String = {
+                                        if record.isPhotoRecord {
+                                            if record.isScoring { return "继续点目" }
+                                            return record.resultText == "进行中" ? "继续续下" : "载入查看"
+                                        }
+                                        return record.resultText == "进行中" ? "继续对弈" : "载入复盘"
+                                    }()
+                                    Button(loadLabel) {
                                         viewModel.loadSavedGame(record)
                                         dismiss()
                                     }
@@ -396,7 +409,7 @@ struct GameHistorySheet: View {
                                             previewPhotoItem = PhotoPreviewItem(
                                                 id: record.id,
                                                 url: photoURL,
-                                                title: "玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)"
+                                                title: record.displayTitle
                                             )
                                         } label: {
                                             Label("原图", systemImage: "photo")
@@ -458,6 +471,9 @@ struct GameHistorySheet: View {
         } message: {
             Text("该操作将删除本地保存的 \(viewModel.historyStore.records.count) 条对局记录，不可恢复。")
         }
+        .onAppear {
+            sourceFilter = viewModel.historyInitialFilter
+        }
     }
 
     private func historyRowWide(record: SavedGameRecord, photoURL: URL?) -> some View {
@@ -468,17 +484,23 @@ struct GameHistorySheet: View {
                         .font(.caption.bold())
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+                        .background((record.isPhotoRecord ? Color.teal : Color.accentColor).opacity(0.15), in: Capsule())
+                        .foregroundStyle(record.isPhotoRecord ? .teal : Color.accentColor)
 
-                    Text("玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
+                    Text(record.isPhotoRecord ? record.displayTitle : "玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)")
                         .font(.subheadline.weight(.medium))
                         .lineLimit(1)
                 }
 
                 HStack(spacing: 8) {
                     Text(Self.dateFormatter.string(from: record.updatedAt))
-                    Text("·")
-                    Text("共 \(record.moveCount) 手")
+                    if !record.isPhotoRecord {
+                        Text("·")
+                        Text("共 \(record.moveCount) 手")
+                    } else if record.moveCount > 0 {
+                        Text("·")
+                        Text("续下 \(record.moveCount) 手")
+                    }
                     Text("·")
                     Text(record.resultText)
                         .foregroundStyle(record.resultText == "进行中" ? Color.secondary : Color.accentColor)
@@ -495,7 +517,7 @@ struct GameHistorySheet: View {
                     previewPhotoItem = PhotoPreviewItem(
                         id: record.id,
                         url: photoURL,
-                        title: "玩家执\(record.humanColor == .black ? "黑" : "白") vs \(record.opponentName)"
+                        title: record.displayTitle
                     )
                 } label: {
                     Image(systemName: "photo")
@@ -505,7 +527,14 @@ struct GameHistorySheet: View {
                 .controlSize(.small)
             }
 
-            Button(record.resultText == "进行中" ? "继续对弈" : "载入复盘") {
+            let loadLabel: String = {
+                if record.isPhotoRecord {
+                    if record.isScoring { return "继续点目" }
+                    return record.resultText == "进行中" ? "继续续下" : "载入查看"
+                }
+                return record.resultText == "进行中" ? "继续对弈" : "载入复盘"
+            }()
+            Button(loadLabel) {
                 viewModel.loadSavedGame(record)
                 dismiss()
             }

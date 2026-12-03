@@ -76,7 +76,13 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
     }
 
     var displayTitle: String {
-        "执\(humanColor == .black ? "黑" : "白") vs \(opponentName)"
+        if isPhotoRecord {
+            if let detail = scoreDetail, !detail.isEmpty {
+                return "\(opponentName) · \(detail)"
+            }
+            return "\(opponentName) · \(boardSize.displayName)"
+        }
+        return "执\(humanColor == .black ? "黑" : "白") vs \(opponentName)"
     }
 }
 

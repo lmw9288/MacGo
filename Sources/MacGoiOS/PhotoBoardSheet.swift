@@ -55,6 +55,7 @@ struct PhotoBoardSheet: View {
     @State private var showPhotoOverlay: Bool = false
     @State private var nextTurn: StoneColor = .black
     @State private var komi: Double = 7.5
+    @State private var sessionRecordID: UUID = UUID()
 
     var body: some View {
         NavigationStack {
@@ -172,7 +173,9 @@ struct PhotoBoardSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
             Button {
-                recognizedBoard = BoardPhotoRecognizer.recognize(image: image, quad: quad, boardSize: boardSize)
+                let result = BoardPhotoRecognizer.recognize(image: image, quad: quad, boardSize: boardSize)
+                recognizedBoard = result
+                persistRecognizedSnapshot(board: result)
             } label: {
                 Label("识别棋子", systemImage: "sparkles")
                     .frame(maxWidth: .infinity)
@@ -205,6 +208,12 @@ struct PhotoBoardSheet: View {
                 Text(String(format: "参考中国规则数子（贴 %.1f 目）：黑 %.1f vs 白 %.1f", komi, score.blackTotal, score.whiteTotal))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Label("已自动记入「拍照数子」历史记录", systemImage: "checkmark.circle.fill")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.green)
+                    Spacer()
+                }
                 Text("点击棋盘交叉点可快速纠错（空 → 黑 → 白 → 空）")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -241,6 +250,7 @@ struct PhotoBoardSheet: View {
                     }
                     updated.placeSetupStone(at: point, color: nextStone)
                     recognizedBoard = updated
+                    persistRecognizedSnapshot(board: updated)
                 }
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxHeight: 340)
@@ -259,6 +269,12 @@ struct PhotoBoardSheet: View {
                 }
                 .pickerStyle(.segmented)
             }
+            .onChange(of: nextTurn) { _, _ in
+                if let current = recognizedBoard { persistRecognizedSnapshot(board: current) }
+            }
+            .onChange(of: komi) { _, _ in
+                if let current = recognizedBoard { persistRecognizedSnapshot(board: current) }
+            }
 
             HStack(spacing: 10) {
                 Button {
@@ -268,7 +284,8 @@ struct PhotoBoardSheet: View {
                         komi: komi,
                         nextTurn: nextTurn,
                         enterScoringImmediately: true,
-                        photoJPEGData: sourcePhotoJPEGData
+                        photoJPEGData: sourcePhotoJPEGData,
+                        recordID: sessionRecordID
                     )
                     dismiss()
                 } label: {
@@ -284,7 +301,8 @@ struct PhotoBoardSheet: View {
                         komi: komi,
                         nextTurn: nextTurn,
                         enterScoringImmediately: false,
-                        photoJPEGData: sourcePhotoJPEGData
+                        photoJPEGData: sourcePhotoJPEGData,
+                        recordID: sessionRecordID
                     )
                     dismiss()
                 } label: {
@@ -297,11 +315,24 @@ struct PhotoBoardSheet: View {
         }
     }
 
+    private func persistRecognizedSnapshot(board: GoBoard) {
+        viewModel.savePhotoRecognitionRecord(
+            recordID: sessionRecordID,
+            board: board,
+            size: boardSize,
+            komi: komi,
+            nextTurn: nextTurn,
+            photoJPEGData: sourcePhotoJPEGData
+        )
+    }
+
     private func loadNewImage(_ image: UIImage) {
+        sessionRecordID = UUID()
         sourceImage = image
         sourcePhotoJPEGData = nil
         recognizedBoard = nil
         isRecognizing = true
+        let activeID = sessionRecordID
         Task.detached(priority: .userInitiated) {
             let result = BoardPhotoRecognizer.autoDetectAndRecognize(image: image, preferredBoardSize: nil)
             let jpegData = BoardPhotoRecognizer.compressedJPEGData(from: image)
@@ -311,6 +342,9 @@ struct PhotoBoardSheet: View {
                 recognizedBoard = result.board
                 sourcePhotoJPEGData = jpegData
                 isRecognizing = false
+                if sessionRecordID == activeID {
+                    persistRecognizedSnapshot(board: result.board)
+                }
             }
         }
     }

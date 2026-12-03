@@ -760,7 +760,7 @@ struct SidebarView: View {
                 }
 
                 Button {
-                    viewModel.showHistorySheet = true
+                    viewModel.openHistory(filter: viewModel.isPhotoRecord ? .photo : .all)
                 } label: {
                     Label("历史(\(viewModel.historyStore.records.count))", systemImage: "clock.arrow.circlepath")
                         .frame(maxWidth: .infinity)

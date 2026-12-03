@@ -117,7 +117,7 @@ struct iOSContentView: View {
                                 viewModel.showClassicGamesSheet = true
                             }
                             Button("历史棋谱", systemImage: "clock.arrow.circlepath") {
-                                viewModel.showHistorySheet = true
+                                viewModel.openHistory(filter: viewModel.isPhotoRecord ? .photo : .all)
                             }
                             Divider()
                             Button("导入 SGF 文件", systemImage: "square.and.arrow.down") {
@@ -535,7 +535,7 @@ struct iOSContentView: View {
                         title: "历史记录",
                         systemImage: "clock"
                     ) {
-                        viewModel.showHistorySheet = true
+                        viewModel.openHistory(filter: viewModel.isPhotoRecord ? .photo : .all)
                     }
                 }
             }
@@ -657,7 +657,7 @@ struct iOSContentView: View {
                 compactToggleChip(title: "胜率", isOn: $viewModel.showWinRateCurve)
 
                 Button {
-                    viewModel.showHistorySheet = true
+                    viewModel.openHistory(filter: viewModel.isPhotoRecord ? .photo : .all)
                 } label: {
                     HStack(spacing: 3) {
                         Image(systemName: "clock")

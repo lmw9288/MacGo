@@ -18,6 +18,7 @@ struct MacPhotoBoardSheet: View {
     @State private var showPhotoOverlay: Bool = false
     @State private var nextTurn: StoneColor = .black
     @State private var komi: Double = 7.5
+    @State private var sessionRecordID: UUID = UUID()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -110,7 +111,9 @@ struct MacPhotoBoardSheet: View {
 
             Button("重新识别棋子") {
                 if let cg = sourceCGImage {
-                    recognizedBoard = BoardPhotoRecognizer.recognize(cgImage: cg, quad: quad, boardSize: boardSize)
+                    let result = BoardPhotoRecognizer.recognize(cgImage: cg, quad: quad, boardSize: boardSize)
+                    recognizedBoard = result
+                    persistRecognizedSnapshot(board: result)
                 }
             }
             .buttonStyle(.borderedProminent)
@@ -136,6 +139,9 @@ struct MacPhotoBoardSheet: View {
                 Text(String(format: "参考中国规则数子（贴 %.1f 目）：黑 %.1f vs 白 %.1f · 点击交叉点可微调（空→黑→白）", komi, score.blackTotal, score.whiteTotal))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                Label("已自动记入「拍照数子」历史记录", systemImage: "checkmark.circle.fill")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.green)
 
                 if sourceImage != nil {
                     HStack {
@@ -168,6 +174,7 @@ struct MacPhotoBoardSheet: View {
                     }
                     updated.placeSetupStone(at: point, color: nextStone)
                     recognizedBoard = updated
+                    persistRecognizedSnapshot(board: updated)
                 }
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxHeight: 320)
@@ -186,6 +193,12 @@ struct MacPhotoBoardSheet: View {
                 }
                 .pickerStyle(.segmented)
             }
+            .onChange(of: nextTurn) { _, _ in
+                if let current = recognizedBoard { persistRecognizedSnapshot(board: current) }
+            }
+            .onChange(of: komi) { _, _ in
+                if let current = recognizedBoard { persistRecognizedSnapshot(board: current) }
+            }
 
             HStack(spacing: 10) {
                 Button("进入点目数子") {
@@ -195,7 +208,8 @@ struct MacPhotoBoardSheet: View {
                         komi: komi,
                         nextTurn: nextTurn,
                         enterScoringImmediately: true,
-                        photoJPEGData: sourcePhotoJPEGData
+                        photoJPEGData: sourcePhotoJPEGData,
+                        recordID: sessionRecordID
                     )
                     dismiss()
                 }
@@ -209,7 +223,8 @@ struct MacPhotoBoardSheet: View {
                         komi: komi,
                         nextTurn: nextTurn,
                         enterScoringImmediately: false,
-                        photoJPEGData: sourcePhotoJPEGData
+                        photoJPEGData: sourcePhotoJPEGData,
+                        recordID: sessionRecordID
                     )
                     dismiss()
                 }
@@ -217,6 +232,17 @@ struct MacPhotoBoardSheet: View {
                 .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    private func persistRecognizedSnapshot(board: GoBoard) {
+        viewModel.savePhotoRecognitionRecord(
+            recordID: sessionRecordID,
+            board: board,
+            size: boardSize,
+            komi: komi,
+            nextTurn: nextTurn,
+            photoJPEGData: sourcePhotoJPEGData
+        )
     }
 
     private func pickImage() {
@@ -231,11 +257,13 @@ struct MacPhotoBoardSheet: View {
     private func loadImage(_ image: NSImage) {
         guard let uprightCG = Self.makeUprightCGImage(from: image, maxDimension: 1400) else { return }
         let uprightNS = NSImage(cgImage: uprightCG, size: NSSize(width: uprightCG.width, height: uprightCG.height))
+        sessionRecordID = UUID()
         sourceImage = uprightNS
         sourceCGImage = uprightCG
         sourcePhotoJPEGData = Self.makeCompressedJPEGData(from: uprightCG, maxDimension: 1200)
         recognizedBoard = nil
         isRecognizing = true
+        let activeID = sessionRecordID
 
         Task.detached(priority: .userInitiated) {
             let res = BoardPhotoRecognizer.autoDetectAndRecognize(cgImage: uprightCG, preferredBoardSize: nil)
@@ -244,6 +272,9 @@ struct MacPhotoBoardSheet: View {
                 boardSize = res.boardSize
                 recognizedBoard = res.board
                 isRecognizing = false
+                if sessionRecordID == activeID {
+                    persistRecognizedSnapshot(board: res.board)
+                }
             }
         }
     }

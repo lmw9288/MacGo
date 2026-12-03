@@ -1299,13 +1299,48 @@ final class GameViewModel {
 
     // MARK: - Tsumego Puzzle Mode
 
+    func openHistory(filter: HistoryRecordFilter = .all) {
+        historyInitialFilter = filter
+        showHistorySheet = true
+    }
+
+    func savePhotoRecognitionRecord(
+        recordID: UUID,
+        board: GoBoard,
+        size: BoardSize,
+        komi: Double,
+        nextTurn: StoneColor,
+        photoJPEGData: Data? = nil
+    ) {
+        let existingFilename = historyStore.records.first(where: { $0.id == recordID })?.photoFilename
+        let resolvedFilename = existingFilename ?? photoJPEGData.flatMap { historyStore.savePhotoData($0, for: recordID) }
+
+        var snapshotGame = GoGame(boardSize: size, komi: komi)
+        snapshotGame.loadSetupBoard(board, nextTurn: nextTurn)
+        snapshotGame.enterScoring()
+        snapshotGame.autoMarkDeadStones()
+
+        historyStore.saveOrUpdate(
+            id: recordID,
+            game: snapshotGame,
+            humanColor: nextTurn,
+            opponentName: "拍照数子",
+            blackName: "拍照棋局·黑",
+            whiteName: "拍照棋局·白",
+            isPhotoRecord: true,
+            photoFilename: resolvedFilename,
+            gameModeRaw: "humanVsHuman"
+        )
+    }
+
     func loadPhotoBoard(
         _ setupBoard: GoBoard,
         size: BoardSize,
         komi: Double,
         nextTurn: StoneColor,
         enterScoringImmediately: Bool,
-        photoJPEGData: Data? = nil
+        photoJPEGData: Data? = nil,
+        recordID: UUID = UUID()
     ) {
         persistCurrentGame()
         cancelAI()
@@ -1316,13 +1351,14 @@ final class GameViewModel {
         puzzleStatus = .none
         puzzleHintPoint = nil
         pendingConfirmPoint = nil
-        let newID = UUID()
-        currentGameID = newID
+        let targetID = recordID
+        currentGameID = targetID
         reviewMoveIndex = nil
         gameMode = .humanVsHuman
         humanColor = nextTurn
         isPhotoRecord = true
-        currentPhotoFilename = photoJPEGData.flatMap { historyStore.savePhotoData($0, for: newID) }
+        let existingFilename = historyStore.records.first(where: { $0.id == targetID })?.photoFilename
+        currentPhotoFilename = existingFilename ?? photoJPEGData.flatMap { historyStore.savePhotoData($0, for: targetID) }
         customBlackName = "拍照棋局·黑"
         customWhiteName = "拍照棋局·白"
 
