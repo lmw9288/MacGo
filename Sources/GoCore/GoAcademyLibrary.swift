@@ -648,6 +648,78 @@ public enum GoAcademyLibrary {
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[弃子转换示范：白舍弃局部残子换取外围厚实，并抢先占领左侧大场。];B[pd];W[qf];B[nd];W[qc];B[qd];W[pc];B[od];W[pb];B[nc];W[dj])",
             demoStartMove: 6
         ),
+        AcademyLesson(
+            id: "tactic-double-hane",
+            category: .tactics,
+            stepNumber: 21,
+            levelBadge: "进阶",
+            title: "连扳与扭断反击",
+            subtitle: "紧逼对手棋形的紧凑强手",
+            content: "接触战中，紧贴对手棋子扳一手后，若对手继续长或反扳，己方紧接着再扳一手称为「连扳」。连扳步调极紧凑，能迅速压迫对手气数，但使用前需看清自己背后断点的征子关系。",
+            keyTakeaways: [
+                "连扳前先确认己方背后断点被断后能否弃子或征吃",
+                "被对手连扳时，优先观察能否直接扭断反击"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连扳手筋演示：黑连续扳住白棋头部，步调紧凑。];B[dd];W[de];B[ee];W[ed];B[fe];W[fd];B[ec])",
+            demoStartMove: 5
+        ),
+        AcademyLesson(
+            id: "tactic-cross-cut-rule",
+            category: .tactics,
+            stepNumber: 22,
+            levelBadge: "入门",
+            title: "棋谚：扭十字长一方",
+            subtitle: "黑白交叉相断时的第一选择",
+            content: "当黑白两颗棋子在局部形成「扭十字」互相分断的贴身肉搏时，棋谚说「扭十字长一方」——切忌盲目两边乱打吃自撞气，而是先选择重要的一侧冷静长出一子，立刻增加己方气数并向对手施压。",
+            keyTakeaways: [
+                "遇到扭十字，先数清楚双方四块棋各自有几口气",
+                "优先往重要方向或己方援兵侧冷静「长出」"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[扭十字长一方演示：形成十字交叉后，黑冷静往左侧长出一子增气。];B[dd];W[ed];B[ee];W[de];B[ce])",
+            demoStartMove: 4,
+            quickQuiz: AcademyQuiz(
+                question: "局部形成「扭十字」互相分断时，棋谚推荐的第一反应是？",
+                options: ["长一方（冷静长出增气）", "两头都去打吃"],
+                correctIndex: 0,
+                explanation: "扭十字时乱打吃往往会帮对手长气或撞出断点，先「长一方」最稳健有力。"
+            )
+        ),
+        AcademyLesson(
+            id: "tactic-two-stone-edge",
+            category: .tactics,
+            stepNumber: 23,
+            levelBadge: "入门",
+            title: "棋谚：二子头必扳",
+            subtitle: "压制对手并排两子出头的必争要点",
+            content: "当对手两颗棋子并排连成一线往前伸展时，从顶头斜着挡住称为「扳在二子头上」。这手棋既能大幅压缩对手两子的气数，又能顺势把自己的棋形走厚，是中盘接触战的高频好手。",
+            keyTakeaways: [
+                "看到对手两子并排直冲时，优先考虑「扳头」",
+                "三子头一般不轻易扳，以免被反断；二子头必扳"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[二子头必扳演示：白两子并排伸出，黑果断扳在二子头上压制。];B[dc];W[dd];B[cc];W[ed];B[fd])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "tactic-bamboo-joint",
+            category: .tactics,
+            stepNumber: 24,
+            levelBadge: "入门",
+            title: "最强联络形：竹节（双连接）",
+            subtitle: "为什么说竹节是最结实、永远断不开的连接？",
+            content: "两对并排间隔一路的棋子组成「竹节形」，中间隔着两个交叉点。只要外围没有特殊紧气威胁，对手无论冲入哪一个空点，己方只需补另一侧即可稳稳连成一片，完全不怕分断。",
+            keyTakeaways: [
+                "竹节形兼顾了连接可靠性与向边/中腹的弹性",
+                "进攻时不要贸然冲入完整竹节中间送吃"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[竹节连接示范：黑四子构成双竹节形，联络固若金汤。]AB[dd][fd][de][fe]AW[dc][fc][df][ff];B[ed];W[cg];B[ee])",
+            demoStartMove: 1,
+            quickQuiz: AcademyQuiz(
+                question: "以下哪种棋形在没有外气极紧的情况下，几乎永远不会被对手分断？",
+                options: ["竹节形（双连接）", "空三角", "孤单二间跳"],
+                correctIndex: 0,
+                explanation: "竹节形有两处互相掩护的联络通道，堵一侧另一侧必连。"
+            )
+        ),
 
         // MARK: - 3. 布局与定式
         AcademyLesson(
@@ -778,6 +850,54 @@ public enum GoAcademyLibrary {
             subtitle: "吴清源五段 vs 本因坊秀哉名人",
             content: "年仅 19 岁的吴清源在面对传统日本围棋泰斗本因坊秀哉时，大胆在第一手即占据三三、第三手星位、第五手天元，以“重视速度与中央立体配合”的新布局观念正式拉开现代围棋的序幕。",
             classicGameID: "1933-go-honinbo-tengen"
+        ),
+        AcademyLesson(
+            id: "classic-alphago-g3-note",
+            category: .classics,
+            title: "2016 人机大战第三局 · 复杂劫争与全局控制",
+            subtitle: "李世石九段 vs AlphaGo",
+            content: "面对 0:2 落后的绝境，李世石第三局开局就主动挑起大转换与激战，但 AlphaGo 在右下与左上的大规模对杀及最后关键打劫中展现出了滴水不漏的计算深度，提前锁定五番棋胜局。",
+            classicGameID: "2016-alphago-lee-g3"
+        ),
+        AcademyLesson(
+            id: "classic-alphago-g5-note",
+            category: .classics,
+            title: "2016 人机大战第五局 · 惊心动魄的官子决战",
+            subtitle: "李世石九段 vs AlphaGo",
+            content: "收官之战双方战至细微官子阶段。李世石中盘一度领先，AlphaGo 则依靠对细微损益的精准判断逐步追回局面，在官子阶段展现出惊人的稳定性。",
+            classicGameID: "2016-alphago-lee-g5"
+        ),
+        AcademyLesson(
+            id: "classic-fanhui-note",
+            category: .classics,
+            title: "2015 破冰之战 · AI 首胜职业棋手",
+            subtitle: "樊麾二段 vs AlphaGo",
+            content: "历史上第一次有计算机程序在分先慢棋中零封人类职业棋手，尽管当时版本尚未达到超一流棋力，但已展现出稳健的局势判断与大局把控。",
+            classicGameID: "2015-fanhui-alphago"
+        ),
+        AcademyLesson(
+            id: "classic-master-guli-note",
+            category: .classics,
+            title: "2017 Master 60 连胜 · 飞刀与全局厚薄",
+            subtitle: "Master vs 古力九段",
+            content: "力战派代表古力试图以强烈攻击打破 AI 节奏，Master 则在局部看似吃亏处灵活转身，充分体现了“全局胜率优先于局部目数”的现代 AI 思维。",
+            classicGameID: "2017-master-guli"
+        ),
+        AcademyLesson(
+            id: "classic-master-iyama-note",
+            category: .classics,
+            title: "2017 Master 60 连胜 · 日本第一人的挑战",
+            subtitle: "井山裕太九段 vs Master",
+            content: "日本七冠王井山裕太以擅长的中盘厚味和战斗迎战 Master，双方在右下至中腹展开连环攻防，最终 Master 以精准的转换拿下胜利。",
+            classicGameID: "2017-master-iyama"
+        ),
+        AcademyLesson(
+            id: "classic-guli-zhouruiyang-note",
+            category: .classics,
+            title: "2015 春兰杯决赛 · 巅峰内战对决",
+            subtitle: "古力九段 vs 周睿羊九段",
+            content: "中国两位世界冠军在决赛舞台正面交锋，中盘战斗跌宕起伏、劫争不断，是研习现代人类顶尖棋手计算力与心理博弈的佳作。",
+            classicGameID: "2015-guli-zhouruiyang"
         ),
 
         // MARK: - 4. 软件操作
