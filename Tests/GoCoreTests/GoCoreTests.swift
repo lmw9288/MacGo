@@ -854,4 +854,12 @@ final class GoCoreTests: XCTestCase {
         }
         XCTAssertNotEqual(pt, BoardPoint(x: 2, y: 3), "AI should recognize doomed ladder at (2,3) instead of running into it")
     }
+
+    func testSGFImportToleratesBOMAndLeadingText() throws {
+        let raw = "\u{FEFF}这是一盘精选棋谱说明：\n  ( ;GM[1]FF[4]SZ[9]KM[6.5]PB[Black]PW[White];B[ee];W[ge])"
+        let parsed = try SGFParser.parseWithMetadata(raw)
+        XCTAssertEqual(parsed.game.boardSize, .small)
+        XCTAssertEqual(parsed.game.komi, 6.5, accuracy: 0.001)
+        XCTAssertEqual(parsed.game.history.count, 2)
+    }
 }

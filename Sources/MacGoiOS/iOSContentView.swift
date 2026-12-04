@@ -880,6 +880,14 @@ struct iOSContentView: View {
                         .buttonStyle(.borderedProminent)
                     }
 
+                    if let mistakePuzzle = TsumegoLibrary.all.first(where: { viewModel.mistakePuzzleIDs.contains($0.id) && $0.id != puzzle.id }) {
+                        Button("错题(\(viewModel.mistakePuzzleIDs.count))") {
+                            viewModel.startPuzzle(mistakePuzzle)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.orange)
+                    }
+
                     Button("随机") {
                         viewModel.startRandomPuzzle()
                     }

@@ -285,6 +285,7 @@ struct PhotoBoardSheet: View {
 
                 Picker("贴目", selection: $komi) {
                     Text("7.5 目").tag(7.5)
+                    Text("6.5 目").tag(6.5)
                     Text("0.5 目").tag(0.5)
                 }
                 .pickerStyle(.segmented)
