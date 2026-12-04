@@ -440,6 +440,59 @@ public enum GoAcademyLibrary {
             subtitle: "长棋谱定位与一键分享讨论全攻略",
             content: "1.「-10 / +10 快速步进」：赏析 200 手以上名局或职业谱时，可点复盘条上的「-10」「+10」或直接拖动胜率曲线直达目标手数。\n2.「AI 诊断报告」：自动统计双方大失误（胜率跌幅 ≥ 6%）手数、平均每手波动以及前 5 大转折点，点击条目即可跳转。\n3.「复制高清局面图（截盘）」：随时在菜单或复盘条点「截盘」，即可生成带坐标、手数与局势说明的高清棋盘 PNG 到剪贴板，方便发微信/飞书交流。",
             demoSGF: nil
+        ),
+        AcademyLesson(
+            id: "rule-seki",
+            category: .rules,
+            title: "双活（Seki）：互不能杀的平衡",
+            subtitle: "OGS 基础必修：公气与双活点目",
+            content: "当黑白双方棋块彼此包围、共用最后几口「公气」，且任何一方先去紧对方的气都会立刻变成自撞送吃时，这种双方都无法吃掉对方的局面就叫做「双活（Seki）」。\n实战要点：\n1. 双活棋块在终局点目时均算作活棋（不需要再落子，也不会被提走）。\n2. 中国规则按子空皆地计算，双活区域的公气双方各得一半（或点目时不填公气）；因此切忌在双活时盲目紧气送死。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[双活（Seki）经典棋形：黑 1 封住外气后，角上黑三子与白棋块共用 (1,1) 与 (2,0) 两口公气，谁先紧气谁就被反吃，因此双方均活。]AB[aa][ab][ba][bd][cd][dd][ed][ec][eb][ea]AW[ac][bc][cc][cb][dc][db][da];B[ad])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "rule-false-eye",
+            category: .rules,
+            title: "真眼与假眼识别",
+            subtitle: "为什么看起来有两只眼还是被杀了？",
+            content: "初学者最容易吃亏的是把「假眼」当成真眼：\n1. 真眼要求眼位四周的四个正交点被己方棋子占满的同时，至少 3 个斜角（边上占 2 个、角上占 1 个）也是己方棋子或安全控制。\n2. 如果眼位斜角被对方占领且没有补棋手段，那么构成眼位的己方棋块其实分成互不相连的几块，一旦气紧就会被对手打吃「破眼」。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[假眼破眼演示：白虽在角上看似有眼，但斜角 (1,1) 与 (2,1) 均被黑占，黑 1 扑入 (0,0) 直接破眼提子。]AB[bb][cb][da][db][dc][dd][de][df][cf][bf][af]AW[ba][ca][ab][ac][bc][cc][cd][ce][be][ae][ad];B[aa];W[ba];B[ca])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "rule-connect-and-die",
+            category: .rules,
+            title: "接不归（Connect-and-Die）",
+            subtitle: "看似能连回家，一接反而整块被提",
+            content: "「接不归」是围棋中最常用的战术手筋之一：对手棋块处于打吃或撞气状态，虽然表面上有一个断点可以粘连，但如果粘上去，整块棋反而只有 1 口气被我方立刻全部提光。\n判断口诀：先看自己扑入/打吃后对方有几口气；若对手粘接后整体依然只剩 1 口气，就是典型的接不归。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[接不归演示：黑 1 在 (3,0) 打吃，白 2 若在 (2,1) 粘接则会连同五子只剩一口气，被黑 3 一举提光。]AB[aa][ab][ac][bc][cc][dd][ed][ec][eb][ea]AW[ba][bb][ca][db];B[da];W[cb];B[dc])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "joseki-9x9-opening",
+            category: .joseki,
+            title: "9 路小棋盘开局与攻防",
+            subtitle: "参考 OGS 9×9 Opening Explorer 实战要点",
+            content: "在 9 路快棋中，全局空间只有 81 个交叉点，几乎没有纯粹的「大场」，每一步都直接关系接触战与边角平衡：\n1. 第 1 手最常见于天元（E5）或三四/四四（D5、E4、D4），天元兼顾四方战斗与征子引征，最为积极。\n2. 后手方（白棋）通常在肩冲或小飞应手后迅速占领边角实地，避免被黑棋在中央形成厚势一举压缩。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[9 路标准现代开局示范：黑占天元 E5 控制全局，白 D5 贴身针锋相对。];B[ee];W[de];B[df];W[ce];B[dg];W[cf];B[fd];W[ge])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "joseki-star-high-pincer",
+            category: .joseki,
+            title: "星位小飞挂 · 二间高夹定式",
+            subtitle: "OGS 定式辞典经典高频变化",
+            content: "面对对手星位小飞挂时，二间高夹兼具向中腹取势与压迫挂角白子的双重效果：\n1. 白棋最简明的应对是反点三三或跳出中腹分头治孤；\n2. 黑棋挡在边路获取扎实厚势后，可随时配合拆边或攻逼周边弱棋，节奏明快，适合喜欢主动战斗的棋友。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂二间高夹：黑 3 高夹在 (11,3) 位置，白常见点三三或出头。];B[pd];W[qf];B[nd];W[qc];B[qd];W[pc];B[od];W[rc];B[rd];W[rb])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "guide-ogs-live-import",
+            category: .appGuide,
+            title: "联动 OGS 公开棋库与赛事直播",
+            subtitle: "免登录导入 OGS 棋谱、学习与官方频道解说",
+            content: "MacGo 已内置免登录的公开资源聚合：\n1. 点击首页「赛事直播 / 解说」即可查看日本棋院、韩国 Baduk TV、AGA 与 Michael Redmond 九段的最新官方视频解说（基于公开 RSS）。\n2. 复制任意 Online-Go.com 对局链接（如 https://online-go.com/game/123456）或纯对局 ID，粘贴到 MacGo 即可直接载入原生棋盘，配合 AI 选点、胜率走势与猜一手功能深度研习。",
+            demoSGF: nil
         )
     ]
 }

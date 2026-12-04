@@ -3,6 +3,7 @@ import SwiftUI
 
 struct GoAcademySheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -234,6 +235,21 @@ struct GoAcademySheet: View {
             #endif
 
             HStack {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        Button("OGS 入门教程") {
+                            if let url = URL(string: "https://online-go.com/learn-to-play-go") { openURL(url) }
+                        }
+                        Button("OGS 定式辞典") {
+                            if let url = URL(string: "https://online-go.com/joseki") { openURL(url) }
+                        }
+                        Button("OGS 死活题库") {
+                            if let url = URL(string: "https://online-go.com/puzzles") { openURL(url) }
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
                 Spacer()
                 Button("关闭") { dismiss() }
                     .keyboardShortcut(.cancelAction)
