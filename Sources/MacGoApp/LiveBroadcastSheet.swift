@@ -7,32 +7,19 @@ private struct BroadcastPlaybackTarget: Identifiable, Equatable {
     let title: String
     let sourceLabel: String
     let originalURL: URL
-    let embedURL: URL
-
-    var isVideoEmbed: Bool {
-        embedURL != originalURL
-    }
-
-    init(channel: GoBroadcastChannel, mobile: Bool = false) {
-        self.id = "channel-\(channel.id)"
-        self.title = channel.subtitle
-        self.sourceLabel = channel.name
-        self.originalURL = channel.webURL
-        self.embedURL = LiveBroadcastService.embedPlaybackURL(for: channel.webURL, mobile: mobile)
-    }
+    let playbackURL: URL
 
     init(entry: GoBroadcastEntry, mobile: Bool = false) {
         self.id = "entry-\(entry.id)"
         self.title = entry.title
         self.sourceLabel = entry.channelName
         self.originalURL = entry.videoURL
-        self.embedURL = LiveBroadcastService.embedPlaybackURL(for: entry.videoURL, mobile: mobile)
+        self.playbackURL = LiveBroadcastService.embedPlaybackURL(for: entry.videoURL, mobile: mobile)
     }
 }
 
 struct LiveBroadcastSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -43,7 +30,6 @@ struct LiveBroadcastSheet: View {
     @State private var isLoadingRemoteSGF: Bool = false
 
     @State private var activeTarget: BroadcastPlaybackTarget?
-    @State private var preferOriginalPage: Bool = false
     @State private var isWebLoading: Bool = false
     @State private var webErrorText: String?
     @State private var reloadToken: Int = 0
@@ -73,26 +59,26 @@ struct LiveBroadcastSheet: View {
 
             if let target = activeTarget {
                 embeddedPlayerSection(for: target)
+            } else if viewModel.isLoadingBroadcasts {
+                loadingVideoPlaceholder
             }
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    remoteSGFImportSection
-                    portalChannelsSection
+                VStack(alignment: .leading, spacing: 12) {
                     rssFeedSection
+                    remoteSGFImportSection
                 }
                 .padding(.vertical, 2)
             }
             #if os(macOS)
-            .frame(minHeight: activeTarget == nil ? 360 : 210, maxHeight: activeTarget == nil ? 460 : 260)
+            .frame(minHeight: 190, maxHeight: 240)
             #endif
 
             HStack {
-                if activeTarget == nil {
-                    Text("点击任意直播间或官方解说即可在应用内直接观看")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
+                Text("打开即播：日本棋院、韩国 Baduk TV、Michael Redmond 九段、AGA 官方视频")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 Spacer()
                 Button("关闭") { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -100,12 +86,14 @@ struct LiveBroadcastSheet: View {
         }
         .padding(isCompactWidth ? 14 : 20)
         #if os(macOS)
-        .frame(width: activeTarget == nil ? 620 : 880)
-        .animation(.easeInOut(duration: 0.2), value: activeTarget?.id)
+        .frame(width: 880)
         #endif
         .task {
             if viewModel.broadcastEntries.isEmpty {
                 await viewModel.refreshBroadcastFeeds()
+            }
+            if activeTarget == nil, let initial = preferredInitialEntry(from: viewModel.broadcastEntries) {
+                selectEntry(initial)
             }
         }
     }
@@ -113,16 +101,21 @@ struct LiveBroadcastSheet: View {
     private var headerBar: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("围棋直播与官方解说")
+                Text("围棋直播与官方视频解说")
                     .font(.title3.bold())
-                Text("应用内直看 · 免登录 · 实时聚合官方解说、直播间与 OGS 公开棋谱直导")
+                Text("免登录应用内直看 · 自动播放最新赛事直播与职业棋手讲棋视频")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Button {
-                Task { await viewModel.refreshBroadcastFeeds() }
+                Task {
+                    await viewModel.refreshBroadcastFeeds()
+                    if activeTarget == nil, let initial = preferredInitialEntry(from: viewModel.broadcastEntries) {
+                        selectEntry(initial)
+                    }
+                }
             } label: {
                 if viewModel.isLoadingBroadcasts {
                     ProgressView()
@@ -138,14 +131,25 @@ struct LiveBroadcastSheet: View {
         }
     }
 
+    private var loadingVideoPlaceholder: some View {
+        VStack(spacing: 10) {
+            ProgressView()
+            Text("正在加载最新围棋直播与官方解说视频...")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: isCompactWidth ? 220 : 380)
+        .background(Color.black.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+    }
+
     @ViewBuilder
     private func embeddedPlayerSection(for target: BroadcastPlaybackTarget) -> some View {
-        let currentURL = target.embedURL
         let playerHeight: CGFloat = {
             #if os(macOS)
-            return 420
+            return 410
             #else
-            return isCompactWidth ? 260 : 360
+            return isCompactWidth ? 240 : 350
             #endif
         }()
 
@@ -170,50 +174,15 @@ struct LiveBroadcastSheet: View {
 
                 Spacer(minLength: 6)
 
-                if target.isVideoEmbed {
-                    Button {
-                        preferOriginalPage.toggle()
-                        webErrorText = nil
-                    } label: {
-                        Text(preferOriginalPage ? "纯净播放" : "原网页")
-                            .font(.caption2.weight(.medium))
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.mini)
-                    .help("若部分频道限制嵌入播放，可切换到原网页模式在应用内继续观看")
-                }
-
                 Button {
                     webErrorText = nil
                     reloadToken += 1
                 } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.caption)
+                    Label("重新加载", systemImage: "arrow.clockwise")
+                        .font(.caption2)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
-                .help("重新加载")
-
-                Button {
-                    openURL(target.originalURL)
-                } label: {
-                    Image(systemName: "safari")
-                        .font(.caption)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
-                .help("在系统浏览器中打开")
-
-                Button {
-                    activeTarget = nil
-                    webErrorText = nil
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("收起播放器")
             }
 
             if let webErrorText {
@@ -224,20 +193,11 @@ struct LiveBroadcastSheet: View {
                         .font(.caption2)
                         .foregroundStyle(.orange)
                     Spacer()
-                    if target.isVideoEmbed && !preferOriginalPage {
-                        Button("切到原网页") {
-                            preferOriginalPage = true
-                            self.webErrorText = nil
-                        }
-                        .font(.caption2.bold())
-                        .buttonStyle(.bordered)
-                        .controlSize(.mini)
-                    }
                 }
             }
 
             EmbeddedBroadcastWebView(
-                url: currentURL,
+                url: target.playbackURL,
                 reloadToken: reloadToken,
                 isLoading: $isWebLoading,
                 errorText: $webErrorText
@@ -254,106 +214,10 @@ struct LiveBroadcastSheet: View {
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private var remoteSGFImportSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("OGS 公开对局 / 远程 SGF 链接直导", systemImage: "link.badge.plus")
-                .font(.caption.bold())
-                .foregroundStyle(Color.accentColor)
-
-            Text("粘贴 online-go.com/game/数字、纯对局 ID 或公开 .sgf 链接，无需登录即可直接拉取棋谱到 MacGo 棋盘分析。")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 8) {
-                TextField("如 https://online-go.com/game/123456", text: $remoteSGFInput)
-                    .textFieldStyle(.roundedBorder)
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                    #endif
-
-                Button {
-                    let target = remoteSGFInput
-                    isLoadingRemoteSGF = true
-                    Task {
-                        let ok = await viewModel.loadRemoteSGF(from: target)
-                        isLoadingRemoteSGF = false
-                        if ok {
-                            dismiss()
-                        }
-                    }
-                } label: {
-                    if isLoadingRemoteSGF {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Text("载入棋盘")
-                            .lineLimit(1)
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(remoteSGFInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isLoadingRemoteSGF)
-            }
-        }
-        .padding(12)
-        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var portalChannelsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("国内 / 国际公开直播间（点击在应用内打开）")
-                .font(.caption.bold())
-                .foregroundStyle(.secondary)
-
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: isCompactWidth ? 2 : 4),
-                spacing: 8
-            ) {
-                ForEach(LiveBroadcastService.livePortalChannels) { channel in
-                    let target = BroadcastPlaybackTarget(channel: channel, mobile: isCompactWidth)
-                    let isPlaying = activeTarget?.id == target.id
-                    Button {
-                        selectTarget(target)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack {
-                                Text(channel.name)
-                                    .font(.caption.bold())
-                                    .lineLimit(1)
-                                Spacer(minLength: 2)
-                                Image(systemName: isPlaying ? "dot.radiowaves.left.and.right" : "play.tv")
-                                    .font(.caption2)
-                                    .foregroundStyle(isPlaying ? Color.red : .secondary)
-                            }
-                            Text(channel.subtitle)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                        .padding(9)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            (isPlaying ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.045)),
-                            in: RoundedRectangle(cornerRadius: 10)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(isPlaying ? Color.accentColor.opacity(0.6) : Color.clear, lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
     private var rssFeedSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("官方频道最新直播与解说（点击直接在应用内播放）")
+                Text("切换直播与解说视频")
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -374,30 +238,20 @@ struct LiveBroadcastSheet: View {
                     .foregroundStyle(.orange)
             }
 
-            if viewModel.isLoadingBroadcasts && filteredEntries.isEmpty {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("正在拉取日本棋院 / Baduk TV / AGA 等官方频道更新...")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 16)
-            } else if filteredEntries.isEmpty {
-                Text("暂无可显示的 RSS 条目，可点击右上角「刷新」或直接点击上方官方直播间入口。")
+            if filteredEntries.isEmpty && !viewModel.isLoadingBroadcasts {
+                Text("暂未获取到视频更新，请检查网络后点击右上角「刷新」。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 12)
             } else {
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     ForEach(filteredEntries.prefix(24)) { entry in
-                        let target = BroadcastPlaybackTarget(entry: entry, mobile: isCompactWidth)
-                        let isPlaying = activeTarget?.id == target.id
+                        let isPlaying = activeTarget?.id == "entry-\(entry.id)"
                         Button {
-                            selectTarget(target)
+                            selectEntry(entry)
                         } label: {
                             HStack(spacing: 10) {
-                                VStack(alignment: .leading, spacing: 4) {
+                                VStack(alignment: .leading, spacing: 3) {
                                     HStack(spacing: 6) {
                                         Text(entry.channelName)
                                             .font(.caption2.bold())
@@ -427,11 +281,11 @@ struct LiveBroadcastSheet: View {
                                         .lineLimit(2)
                                 }
                                 Spacer(minLength: 4)
-                                Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                                Image(systemName: isPlaying ? "speaker.wave.2.fill" : "play.circle.fill")
                                     .font(.title3)
                                     .foregroundStyle(isPlaying ? Color.accentColor : .red.opacity(0.85))
                             }
-                            .padding(10)
+                            .padding(9)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 (isPlaying ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.04)),
@@ -449,10 +303,58 @@ struct LiveBroadcastSheet: View {
         }
     }
 
-    private func selectTarget(_ target: BroadcastPlaybackTarget) {
-        preferOriginalPage = false
+    private var remoteSGFImportSection: some View {
+        HStack(spacing: 8) {
+            Label("OGS / SGF 直导", systemImage: "link.badge.plus")
+                .font(.caption2.bold())
+                .foregroundStyle(Color.accentColor)
+                .fixedSize(horizontal: true, vertical: false)
+
+            TextField("粘贴 online-go.com/game/数字 或 .sgf 链接", text: $remoteSGFInput)
+                .textFieldStyle(.roundedBorder)
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+                #endif
+
+            Button {
+                let target = remoteSGFInput
+                isLoadingRemoteSGF = true
+                Task {
+                    let ok = await viewModel.loadRemoteSGF(from: target)
+                    isLoadingRemoteSGF = false
+                    if ok {
+                        dismiss()
+                    }
+                }
+            } label: {
+                if isLoadingRemoteSGF {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Text("载入棋盘")
+                        .lineLimit(1)
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .disabled(remoteSGFInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isLoadingRemoteSGF)
+        }
+        .padding(10)
+        .background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func preferredInitialEntry(from entries: [GoBroadcastEntry]) -> GoBroadcastEntry? {
+        entries.first { entry in
+            let lower = entry.title.lowercased()
+            return lower.contains("live") || entry.title.contains("生中계") || entry.title.contains("ライブ") || entry.title.contains("直播")
+        } ?? entries.first
+    }
+
+    private func selectEntry(_ entry: GoBroadcastEntry) {
         webErrorText = nil
-        activeTarget = target
+        activeTarget = BroadcastPlaybackTarget(entry: entry, mobile: isCompactWidth)
         reloadToken += 1
     }
 
@@ -477,23 +379,23 @@ private struct EmbeddedBroadcastWebView {
     @Binding var isLoading: Bool
     @Binding var errorText: String?
 
-    @MainActor
-    func makeCoordinator() -> Coordinator {
-        Coordinator(isLoading: $isLoading, errorText: $errorText)
-    }
-
     fileprivate static let desktopSafariUserAgent =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15"
     fileprivate static let mobileSafariUserAgent =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"
 
     @MainActor
+    func makeCoordinator() -> Coordinator {
+        Coordinator(isLoading: $isLoading, errorText: $errorText)
+    }
+
+    @MainActor
     fileprivate static func makeConfiguration() -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
         #if os(iOS)
         config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = []
         #endif
+        config.mediaTypesRequiringUserActionForPlayback = []
         config.allowsAirPlayForMediaPlayback = true
         return config
     }
@@ -505,9 +407,7 @@ private struct EmbeddedBroadcastWebView {
         }
         coordinator.lastLoadedURL = url
         coordinator.lastReloadToken = reloadToken
-        var request = URLRequest(url: url)
-        request.setValue("https://www.youtube.com/", forHTTPHeaderField: "Referer")
-        webView.load(request)
+        webView.load(URLRequest(url: url))
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
@@ -542,7 +442,7 @@ private struct EmbeddedBroadcastWebView {
             isLoading = false
             let nsError = error as NSError
             if nsError.code != NSURLErrorCancelled {
-                errorText = "无法连接页面：\(error.localizedDescription)"
+                errorText = "无法连接视频：\(error.localizedDescription)"
             }
         }
 

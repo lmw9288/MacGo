@@ -115,38 +115,6 @@ public enum LiveBroadcastService {
         )
     ]
 
-    /// Public live stream portals for direct launch (no scraping or auth bypass).
-    public static let livePortalChannels: [GoBroadcastChannel] = [
-        GoBroadcastChannel(
-            id: "foxwq",
-            name: "腾讯野狐围棋",
-            region: "国内",
-            subtitle: "绝艺 AI + 职业棋手直播",
-            webURL: URL(string: "https://www.foxwq.com")!
-        ),
-        GoBroadcastChannel(
-            id: "yike",
-            name: "弈客围棋直播",
-            region: "国内",
-            subtitle: "实时棋谱直播与 AI 战报",
-            webURL: URL(string: "https://www.yikeweiqi.com")!
-        ),
-        GoBroadcastChannel(
-            id: "bilibili",
-            name: "B站围棋直播",
-            region: "国内",
-            subtitle: "赛事回放与棋手解说直播间",
-            webURL: URL(string: "https://search.bilibili.com/live?keyword=%E5%9B%B4%E6%A3%8B")!
-        ),
-        GoBroadcastChannel(
-            id: "twitch",
-            name: "Twitch Go 专区",
-            region: "国际",
-            subtitle: "欧美棋友与赛事实时直播",
-            webURL: URL(string: "https://www.twitch.tv/directory/category/go")!
-        )
-    ]
-
     /// Fetches and merges recent videos/streams from all official RSS channels.
     public static func fetchAllOfficialFeeds() async -> (entries: [GoBroadcastEntry], failedCount: Int) {
         let config = URLSessionConfiguration.ephemeral
