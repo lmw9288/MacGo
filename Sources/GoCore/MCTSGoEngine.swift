@@ -363,9 +363,11 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
         let opp = color.opposite
         let isOpening = moveCount < (size == 19 ? 16 : 8)
+        let isEndgame = moveCount > size * 2
         let joseki = OpeningBook.josekiBonuses(board: board, color: color, moveCount: moveCount)
         let (groupCounts, groupLibs) = board.computeGroupStats(libertyCap: 16)
         let cavityTiers = board.enclosedEnemyCavityTier(for: color, groupLibs: groupLibs)
+        let ownTerritoryTiers = isEndgame ? board.enclosedEnemyCavityTier(for: opp, groupLibs: groupLibs) : []
         let starPointSet: Set<BoardPoint> = BoardSize(rawValue: size).map { Set($0.starPoints) } ?? []
         let centerCoord = size / 2
 
@@ -501,6 +503,9 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
             // 3x3 local shape prior: penalize unforced empty triangles, reward cuts & diagonal connections
             if !isMediumSealedCavity && capturedCount == 0 && !savedAtariGroup {
+                if !ownTerritoryTiers.isEmpty && ownTerritoryTiers[idx] == 1 && !putEnemyInAtari {
+                    score -= 9.5
+                }
                 score += localShapeBonus(on: board, x: px, y: py, size: size, color: color)
             }
 
@@ -512,7 +517,6 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             }
 
             // Opening: favor 3rd/4th line and star points, avoid 1st line
-            let isEndgame = moveCount > size * 2
             let edgeDist = min(p.x, p.y, size - 1 - p.x, size - 1 - p.y)
             if edgeDist == 0 {
                 score -= isOpening ? 5.0 : 1.8
@@ -731,18 +735,29 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         for _ in 0..<maxSteps {
             var played = false
 
-            // O(1) local tactical response: if previous move put a friendly group in atari, save or counter-capture
+            // O(1) local tactical response: capture opponent's 1-liberty self-atari or save friendly group in atari
             if let prev = lastIdx {
-                board.forEachNeighbor(of: prev) { nb in
-                    guard !played, board.grid[nb] == turn else { return }
-                    if let libIdx = board.singleLibertyOfAtariGroup(at: nb) {
-                        let libPt = board.point(for: libIdx)
-                        if !board.isTrueEye(at: libPt, for: turn),
-                           board.playFast(at: libIdx, color: turn) != nil {
-                            if turn == .black { blackStamp[libIdx] = simStamp } else { whiteStamp[libIdx] = simStamp }
-                            lastIdx = libIdx
-                            played = true
-                            consecutivePasses = 0
+                if board.grid[prev] == turn.opposite,
+                   let oppAtariLib = board.singleLibertyOfAtariGroup(at: prev),
+                   !board.isTrueEye(at: board.point(for: oppAtariLib), for: turn),
+                   board.playFast(at: oppAtariLib, color: turn) != nil {
+                    if turn == .black { blackStamp[oppAtariLib] = simStamp } else { whiteStamp[oppAtariLib] = simStamp }
+                    lastIdx = oppAtariLib
+                    played = true
+                    consecutivePasses = 0
+                }
+                if !played {
+                    board.forEachNeighbor(of: prev) { nb in
+                        guard !played, board.grid[nb] == turn else { return }
+                        if let libIdx = board.singleLibertyOfAtariGroup(at: nb) {
+                            let libPt = board.point(for: libIdx)
+                            if !board.isTrueEye(at: libPt, for: turn),
+                               board.playFast(at: libIdx, color: turn) != nil {
+                                if turn == .black { blackStamp[libIdx] = simStamp } else { whiteStamp[libIdx] = simStamp }
+                                lastIdx = libIdx
+                                played = true
+                                consecutivePasses = 0
+                            }
                         }
                     }
                 }
@@ -790,9 +805,11 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
             if !played {
                 let startOffset = nextRandom(total)
+                let probeCount = board.size <= 9 ? min(total, 32) : min(total, 56)
+                let probeStride = 11 // coprime to 81 (9x9), 169 (13x13), and 361 (19x19)
                 var backupIdx: Int?
-                for k in 0..<min(total, 24) {
-                    let idx = (startOffset + k * 7) % total
+                for k in 0..<probeCount {
+                    let idx = (startOffset + k * probeStride) % total
                     if board.grid[idx] != nil { continue }
                     let py = idx / board.size
                     let px = idx - py * board.size
