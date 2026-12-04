@@ -492,6 +492,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 if py + 1 < size { inspectNeighbor(idx + size) }
             }
 
+            if isEndgame && resultingLibs == 1 && capturedCount == 0 && !savedAtariGroup {
+                continue
+            }
+
             // Fast bounded ladder check for atari escapes and chases
             if !isMediumSealedCavity && (savedAtariGroup && resultingLibs == 2 && capturedCount == 0) {
                 var ladderBoard = board
@@ -695,8 +699,20 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             return board.grid[sy * size + sx]
         }
 
-        // Check 4 L-corners around (x, y) for empty triangle vs tiger's mouth / crosscut
+        // Check 4 L-corners around (x, y) for empty triangle, tiger's mouth, hane, and cuts
         let corners: [(Int, Int)] = [(-1, -1), (1, -1), (-1, 1), (1, 1)]
+        var oppOrthogonal = 0
+        var emptyOrthogonal = 0
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let s = stoneAt(x + dx, y + dy)
+            if s == opp { oppOrthogonal += 1 }
+            else if s == nil, x + dx >= 0, x + dx < size, y + dy >= 0, y + dy < size { emptyOrthogonal += 1 }
+        }
+        if oppOrthogonal >= 2 && emptyOrthogonal <= 1 {
+            // Vital eye-stealing / nakade point inside thin enemy shape
+            bonus += 0.85
+        }
+
         for (dx, dy) in corners {
             let sHoriz = stoneAt(x + dx, y)
             let sVert = stoneAt(x, y + dy)
@@ -714,6 +730,11 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 bonus += 0.75
             } else if sVert == color && sHoriz == opp && sDiag == opp {
                 bonus += 0.75
+            } else if sHoriz == color && sVert == nil && sDiag == color && stoneAt(x - dx, y) == opp {
+                // Tiger's mouth defense against enemy peep/push
+                bonus += 0.85
+            } else if sVert == color && sHoriz == nil && sDiag == color && stoneAt(x, y - dy) == opp {
+                bonus += 0.85
             }
         }
         return bonus
