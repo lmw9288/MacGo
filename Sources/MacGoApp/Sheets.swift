@@ -245,6 +245,10 @@ struct GameHistorySheet: View {
             return record.opponentName.localizedCaseInsensitiveContains(query)
                 || record.resultText.localizedCaseInsensitiveContains(query)
                 || record.boardSize.displayName.localizedCaseInsensitiveContains(query)
+                || (record.blackName?.localizedCaseInsensitiveContains(query) ?? false)
+                || (record.whiteName?.localizedCaseInsensitiveContains(query) ?? false)
+                || (record.scoreDetail?.localizedCaseInsensitiveContains(query) ?? false)
+                || (record.isPhotoRecord && "拍照数子续下".localizedCaseInsensitiveContains(query))
         }
     }
 
@@ -707,73 +711,92 @@ struct ClassicGamesSheet: View {
             }
             #endif
 
-            List {
-                ForEach(filteredGames) { classic in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(classic.year)
-                                .font(.caption.bold())
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.accentColor.opacity(0.15), in: Capsule())
-
-                            Text(classic.title)
-                                .font(.headline)
-
-                            if classic.sgf.contains("C[") {
-                                Text("含解说")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 2)
-                                    .background(Color.green.opacity(0.16), in: Capsule())
-                                    .foregroundStyle(.green)
-                            }
-
-                            if viewModel.studiedClassicGameIDs.contains(classic.id) {
-                                Image(systemName: "checkmark.seal.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.teal)
-                            }
-
-                            Spacer()
-
-                            Text(classic.boardSize.displayName)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Text(classic.players)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-
-                        Text(classic.summary)
-                            .font(.caption)
-                            .foregroundStyle(.primary.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        HStack(spacing: 8) {
-                            Button("从第 1 手赏析") {
-                                viewModel.loadClassicGame(classic, startAtMove: 0)
-                                dismiss()
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-
-                            Button("直达\(classic.highlightLabel)") {
-                                viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
-                                dismiss()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
-                        }
-                        .padding(.top, 2)
-                    }
-                    .padding(.vertical, 6)
+            if filteredGames.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "books.vertical")
+                        .font(.largeTitle)
+                        .foregroundStyle(.secondary)
+                    Text("没有匹配当前筛选条件的名局")
+                        .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, minHeight: 240)
+            } else {
+                List {
+                    ForEach(filteredGames) { classic in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(classic.year)
+                                    .font(.caption.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.accentColor.opacity(0.15), in: Capsule())
+
+                                Text(classic.title)
+                                    .font(.headline)
+
+                                if classic.sgf.contains("C[") {
+                                    Text("含解说")
+                                        .font(.caption2.bold())
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 2)
+                                        .background(Color.green.opacity(0.16), in: Capsule())
+                                        .foregroundStyle(.green)
+                                }
+
+                                if viewModel.studiedClassicGameIDs.contains(classic.id) {
+                                    Image(systemName: "checkmark.seal.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.teal)
+                                }
+
+                                Spacer()
+
+                                Text(classic.boardSize.displayName)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Text(classic.players)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+
+                            Text(classic.summary)
+                                .font(.caption)
+                                .foregroundStyle(.primary.opacity(0.85))
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            HStack(spacing: 8) {
+                                Button("从第 1 手赏析") {
+                                    viewModel.loadClassicGame(classic, startAtMove: 0)
+                                    dismiss()
+                                }
+                                .buttonStyle(.bordered)
+
+                                Button("猜一手") {
+                                    viewModel.loadClassicGame(classic, startAtMove: 0)
+                                    viewModel.toggleGuessMoveMode()
+                                    dismiss()
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(.orange)
+
+                                Button("直达\(classic.highlightLabel)") {
+                                    viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
+                                    dismiss()
+                                }
+                                .buttonStyle(.borderedProminent)
+                            }
+                            .controlSize(.small)
+                            .lineLimit(1)
+                            .padding(.top, 2)
+                        }
+                        .padding(.vertical, 6)
+                    }
+                }
+                #if os(macOS)
+                .frame(minHeight: 340, maxHeight: 420)
+                #endif
             }
-            #if os(macOS)
-            .frame(minHeight: 340, maxHeight: 420)
-            #endif
 
             HStack {
                 Spacer()
