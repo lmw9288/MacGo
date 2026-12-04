@@ -26,6 +26,16 @@ struct MacPhotoBoardSheet: View {
                 Text("识图数子 / 续下")
                     .font(.title3.bold())
                 Spacer()
+                if let cg = sourceCGImage, !isRecognizing {
+                    Button {
+                        if let rotatedCG = Self.rotated90ClockwiseCG(cg) {
+                            let rotatedNS = NSImage(cgImage: rotatedCG, size: NSSize(width: rotatedCG.width, height: rotatedCG.height))
+                            loadImage(rotatedNS, preserveRecordID: true)
+                        }
+                    } label: {
+                        Label("旋转 90°", systemImage: "rotate.right")
+                    }
+                }
                 if recognizedBoard != nil {
                     Button("重调角点") { recognizedBoard = nil }
                 }
@@ -265,10 +275,12 @@ struct MacPhotoBoardSheet: View {
         loadImage(img)
     }
 
-    private func loadImage(_ image: NSImage) {
+    private func loadImage(_ image: NSImage, preserveRecordID: Bool = false) {
         guard let uprightCG = Self.makeUprightCGImage(from: image, maxDimension: 1400) else { return }
         let uprightNS = NSImage(cgImage: uprightCG, size: NSSize(width: uprightCG.width, height: uprightCG.height))
-        sessionRecordID = UUID()
+        if !preserveRecordID {
+            sessionRecordID = UUID()
+        }
         sourceImage = uprightNS
         sourceCGImage = uprightCG
         sourcePhotoJPEGData = Self.makeCompressedJPEGData(from: uprightCG, maxDimension: 1200)
@@ -288,6 +300,25 @@ struct MacPhotoBoardSheet: View {
                 }
             }
         }
+    }
+
+    private static func rotated90ClockwiseCG(_ cg: CGImage) -> CGImage? {
+        let dstW = cg.height
+        let dstH = cg.width
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(
+                data: nil,
+                width: dstW,
+                height: dstH,
+                bitsPerComponent: 8,
+                bytesPerRow: dstW * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else { return nil }
+        ctx.translateBy(x: CGFloat(dstW) / 2, y: CGFloat(dstH) / 2)
+        ctx.rotate(by: -.pi / 2)
+        ctx.draw(cg, in: CGRect(x: -CGFloat(cg.width) / 2, y: -CGFloat(cg.height) / 2, width: CGFloat(cg.width), height: CGFloat(cg.height)))
+        return ctx.makeImage()
     }
 
     private static func makeUprightCGImage(from image: NSImage, maxDimension: CGFloat) -> CGImage? {

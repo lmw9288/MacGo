@@ -38,6 +38,18 @@ final class SoundEffectPlayer {
         playBuffer(captureBuffer ?? clackBuffer)
     }
 
+    func playSuccessHaptic() {
+        #if os(iOS)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        #endif
+    }
+
+    func playWarningHaptic() {
+        #if os(iOS)
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        #endif
+    }
+
     private func playBuffer(_ buffer: AVAudioPCMBuffer?) {
         guard let buffer else { return }
         if !isStarted {

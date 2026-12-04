@@ -28,6 +28,24 @@ extension BoardPhotoRecognizer {
         return UIImage(cgImage: cg).jpegData(compressionQuality: quality)
     }
 
+    static func rotated90Clockwise(_ image: UIImage) -> UIImage? {
+        guard let cg = makeUprightCGImage(from: image, maxDimension: 1400) else { return nil }
+        let w = cg.height
+        let h = cg.width
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+        format.opaque = true
+        format.preferredRange = .standard
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: format)
+        return renderer.image { ctx in
+            let cgCtx = ctx.cgContext
+            cgCtx.translateBy(x: CGFloat(w) / 2, y: CGFloat(h) / 2)
+            cgCtx.rotate(by: .pi / 2)
+            cgCtx.scaleBy(x: 1, y: -1)
+            cgCtx.draw(cg, in: CGRect(x: -CGFloat(cg.width) / 2, y: -CGFloat(cg.height) / 2, width: CGFloat(cg.width), height: CGFloat(cg.height)))
+        }
+    }
+
     private static func makeUprightCGImage(from image: UIImage, maxDimension: CGFloat) -> CGImage? {
         let size = image.size
         guard size.width > 0, size.height > 0 else { return nil }

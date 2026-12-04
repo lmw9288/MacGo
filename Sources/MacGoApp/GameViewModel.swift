@@ -1660,6 +1660,7 @@ final class GameViewModel {
                     }
                 }
             } else if let matchingBranch = puzzle.readableWrongBranches.first(where: { $0.wrongMove == point }) {
+                SoundEffectPlayer.shared.playWarningHaptic()
                 puzzleWrongPoint = point
                 puzzleHintPoint = puzzle.solutionMoves.first
                 puzzleStatus = .failed("常见误区：\(matchingBranch.label)")
@@ -1729,6 +1730,7 @@ final class GameViewModel {
     }
 
     private func completeSolvedPuzzle(_ puzzle: TsumegoPuzzle, notes: [String], whyWorks: String, whyFail: String) {
+        SoundEffectPlayer.shared.playSuccessHaptic()
         puzzleStatus = .solved
         puzzleWrongPoint = nil
         markPuzzleSolved(puzzle.id)

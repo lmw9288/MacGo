@@ -27,7 +27,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             if consecutivePasses == 1 && moveCount > board.size * 2 {
                 let score = board.chineseScore(komi: komi)
                 let margin = color == .black ? (score.blackTotal - score.whiteTotal) : (score.whiteTotal - score.blackTotal)
-                if margin > 2.5 {
+                if margin > 0.5 {
                     return .pass
                 }
             }

@@ -91,8 +91,17 @@ struct PhotoBoardSheet: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("关闭") { dismiss() }
                 }
-                if recognizedBoard != nil {
-                    ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if let currentImg = sourceImage, !isRecognizing {
+                        Button {
+                            if let rotated = BoardPhotoRecognizer.rotated90Clockwise(currentImg) {
+                                loadNewImage(rotated, preserveRecordID: true)
+                            }
+                        } label: {
+                            Label("旋转 90°", systemImage: "rotate.right")
+                        }
+                    }
+                    if recognizedBoard != nil {
                         Button("重调角点") {
                             recognizedBoard = nil
                         }
@@ -337,8 +346,10 @@ struct PhotoBoardSheet: View {
         )
     }
 
-    private func loadNewImage(_ image: UIImage) {
-        sessionRecordID = UUID()
+    private func loadNewImage(_ image: UIImage, preserveRecordID: Bool = false) {
+        if !preserveRecordID {
+            sessionRecordID = UUID()
+        }
         sourceImage = image
         sourcePhotoJPEGData = nil
         recognizedBoard = nil
