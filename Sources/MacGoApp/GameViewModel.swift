@@ -917,6 +917,17 @@ final class GameViewModel {
         refreshEvaluation()
     }
 
+    func clearDeadStones() {
+        guard case .scoring = game.status else { return }
+        game.setDeadStones([])
+        if isLANMatchActive {
+            lanManager.send(.autoMarkDead(points: []))
+        }
+        statusBanner = "已清空全部死子标记，可手动点选或重新自动标记"
+        persistCurrentGame()
+        refreshEvaluation()
+    }
+
     func reenterScoringMode() {
         guard case .finished = game.status else { return }
         reviewMoveIndex = nil

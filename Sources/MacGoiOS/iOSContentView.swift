@@ -781,6 +781,17 @@ struct iOSContentView: View {
                 }
                 .buttonStyle(.bordered)
 
+                if !viewModel.game.deadStones.isEmpty {
+                    Button {
+                        viewModel.clearDeadStones()
+                    } label: {
+                        Label("清空死子", systemImage: "xmark.circle")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    .buttonStyle(.bordered)
+                }
+
                 if viewModel.currentPhotoURL != nil {
                     Button {
                         showSavedPhotoPreview = true

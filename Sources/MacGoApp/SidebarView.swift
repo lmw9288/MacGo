@@ -568,12 +568,19 @@ struct SidebarView: View {
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity)
 
-                Button("继续对局") {
-                    viewModel.resumeFromScoring()
+                Button("清空死子") {
+                    viewModel.clearDeadStones()
                 }
                 .buttonStyle(.bordered)
+                .disabled(viewModel.game.deadStones.isEmpty)
                 .frame(maxWidth: .infinity)
             }
+
+            Button("继续对局") {
+                viewModel.resumeFromScoring()
+            }
+            .buttonStyle(.bordered)
+            .frame(maxWidth: .infinity)
 
             Button("确认终局") {
                 viewModel.finalizeScoring()
