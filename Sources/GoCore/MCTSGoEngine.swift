@@ -737,6 +737,14 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 bonus += 0.85
             }
         }
+
+        // Solid 1-space jump / bamboo connection when opponent is adjacent
+        if stoneAt(x - 1, y) == color && stoneAt(x + 1, y) == color && (stoneAt(x, y - 1) == opp || stoneAt(x, y + 1) == opp) {
+            bonus += 0.65
+        }
+        if stoneAt(x, y - 1) == color && stoneAt(x, y + 1) == color && (stoneAt(x - 1, y) == opp || stoneAt(x + 1, y) == opp) {
+            bonus += 0.65
+        }
         return bonus
     }
 
@@ -850,7 +858,6 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 let startOffset = nextRandom(total)
                 let probeCount = board.size <= 9 ? min(total, 32) : min(total, 56)
                 let probeStride = 11 // coprime to 81 (9x9), 169 (13x13), and 361 (19x19)
-                var backupIdx: Int?
                 for k in 0..<probeCount {
                     let idx = (startOffset + k * probeStride) % total
                     if board.grid[idx] != nil { continue }
@@ -869,10 +876,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         oppSeeds: &oppSeeds,
                         oppStack: &oppStack
                     ) { continue }
-                    if !board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) {
-                        if backupIdx == nil { backupIdx = idx }
-                        continue
-                    }
+                    guard board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) else { continue }
                     if board.playFast(at: idx, color: turn) != nil {
                         if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
                         lastIdx = idx
@@ -880,12 +884,6 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         consecutivePasses = 0
                         break
                     }
-                }
-                if !played, let fallback = backupIdx, board.playFast(at: fallback, color: turn) != nil {
-                    if turn == .black { blackStamp[fallback] = simStamp } else { whiteStamp[fallback] = simStamp }
-                    lastIdx = fallback
-                    played = true
-                    consecutivePasses = 0
                 }
             }
 
@@ -946,7 +944,7 @@ private final class MCTSNode {
 
     func selectChild(exploration: Double) -> MCTSNode {
         let sqrtParent = sqrt(Double(max(visits, 1)))
-        let raveEquiv = 300.0
+        let raveEquiv = 350.0
         var bestChild = children[0]
         var bestValue = -Double.infinity
 

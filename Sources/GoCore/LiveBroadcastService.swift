@@ -141,9 +141,10 @@ public enum LiveBroadcastService {
 
     /// Fetches and merges recent videos/streams from all official RSS channels.
     public static func fetchAllOfficialFeeds() async -> (entries: [GoBroadcastEntry], failedCount: Int) {
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 8
-        config.timeoutIntervalForResource = 12
+        let config = URLSessionConfiguration.default
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.timeoutIntervalForRequest = 12
+        config.timeoutIntervalForResource = 18
         let session = URLSession(configuration: config)
 
         return await withTaskGroup(of: (entries: [GoBroadcastEntry], failed: Bool).self) { group in

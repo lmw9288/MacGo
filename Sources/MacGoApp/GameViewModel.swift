@@ -1933,7 +1933,7 @@ final class GameViewModel {
         let result = await LiveBroadcastService.fetchAllOfficialFeeds()
         broadcastEntries = result.entries
         if result.entries.isEmpty && result.failedCount > 0 {
-            broadcastErrorMessage = "暂时无法拉取官方 RSS 列表，请检查网络连接或直接通过上方官网入口观看"
+            broadcastErrorMessage = "无法连接视频源（手机端需可访问 YouTube 或开启网络代理后点刷新），下方仍可直接使用 OGS / SGF 直导"
         } else if result.failedCount > 0 {
             broadcastErrorMessage = "部分频道暂时超时，已显示其余可用解说"
         }
