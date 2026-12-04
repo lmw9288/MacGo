@@ -182,6 +182,10 @@ final class GameViewModel {
     var showAcademySheet: Bool = false
     var showPhotoBoardSheet: Bool = false
     var showLANLobbySheet: Bool = false
+    var showLiveBroadcastSheet: Bool = false
+    var broadcastEntries: [GoBroadcastEntry] = []
+    var isLoadingBroadcasts: Bool = false
+    var broadcastErrorMessage: String?
     var showSGFImporter: Bool = false
     var showSGFExporter: Bool = false
     var pendingExportFilename: String = "MacGo.sgf"
@@ -1898,10 +1902,48 @@ final class GameViewModel {
         let text = UIPasteboard.general.string
         #endif
         guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
-            errorMessage = "剪贴板中未检测到 SGF 棋谱文本"
+            errorMessage = "剪贴板中未检测到 SGF 棋谱文本或链接"
+            return
+        }
+        if LiveBroadcastService.resolveSGFEndpoint(from: trimmed) != nil && !trimmed.contains("(;") {
+            Task {
+                await loadRemoteSGF(from: trimmed)
+            }
             return
         }
         importSGFContent(trimmed)
+    }
+
+    func refreshBroadcastFeeds() async {
+        guard !isLoadingBroadcasts else { return }
+        isLoadingBroadcasts = true
+        broadcastErrorMessage = nil
+        let result = await LiveBroadcastService.fetchAllOfficialFeeds()
+        broadcastEntries = result.entries
+        if result.entries.isEmpty && result.failedCount > 0 {
+            broadcastErrorMessage = "暂时无法拉取官方 RSS 列表，请检查网络连接或直接通过上方官网入口观看"
+        } else if result.failedCount > 0 {
+            broadcastErrorMessage = "部分频道暂时超时，已显示其余可用解说"
+        }
+        isLoadingBroadcasts = false
+    }
+
+    @discardableResult
+    func loadRemoteSGF(from rawInput: String) async -> Bool {
+        errorMessage = nil
+        statusBanner = "正在拉取远程 SGF 棋谱..."
+        do {
+            let fetched = try await LiveBroadcastService.fetchRemoteSGF(from: rawInput)
+            importSGFContent(fetched.sgf)
+            if let ogsID = fetched.ogsGameID {
+                statusBanner = "已载入 OGS 公开对局 #\(ogsID)（共 \(game.history.count) 手）"
+            }
+            return errorMessage == nil
+        } catch {
+            statusBanner = nil
+            errorMessage = error.localizedDescription
+            return false
+        }
     }
 
     #if os(macOS)

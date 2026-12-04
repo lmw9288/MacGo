@@ -552,6 +552,13 @@ struct HomeHubView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 Button {
+                    viewModel.showLiveBroadcastSheet = true
+                } label: {
+                    Label("赛事直播 / 解说", systemImage: "play.tv")
+                }
+                .tint(.red)
+
+                Button {
                     onImportSGF()
                 } label: {
                     Label("导入 SGF 文件", systemImage: "folder")

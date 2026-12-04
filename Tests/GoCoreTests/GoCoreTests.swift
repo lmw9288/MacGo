@@ -862,4 +862,45 @@ final class GoCoreTests: XCTestCase {
         XCTAssertEqual(parsed.game.komi, 6.5, accuracy: 0.001)
         XCTAssertEqual(parsed.game.history.count, 2)
     }
+
+    func testLiveBroadcastServiceParsesAtomAndResolvesOGSURLs() throws {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+          <entry>
+            <yt:videoId>wo4KG7CBbDg</yt:videoId>
+            <title>呉清源杯世界女子囲碁オープン戦</title>
+            <link rel="alternate" href="https://www.youtube.com/watch?v=wo4KG7CBbDg"/>
+            <published>2026-12-03T08:57:32+00:00</published>
+            <media:group>
+              <media:thumbnail url="https://i4.ytimg.com/vi/wo4KG7CBbDg/hqdefault.jpg"/>
+            </media:group>
+          </entry>
+        </feed>
+        """
+        let entries = LiveBroadcastService.parseYouTubeAtomFeed(
+            data: Data(xml.utf8),
+            channelID: "nihonkiin",
+            channelName: "日本棋院官方",
+            region: "日本"
+        )
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries[0].title, "呉清源杯世界女子囲碁オープン戦")
+        XCTAssertEqual(entries[0].videoURL.absoluteString, "https://www.youtube.com/watch?v=wo4KG7CBbDg")
+        XCTAssertNotNil(entries[0].publishedAt)
+
+        let ogsWeb = LiveBroadcastService.resolveSGFEndpoint(from: "https://online-go.com/game/654321")
+        XCTAssertEqual(ogsWeb?.url.absoluteString, "https://online-go.com/api/v1/games/654321/sgf")
+        XCTAssertEqual(ogsWeb?.ogsGameID, "654321")
+
+        let ogsID = LiveBroadcastService.resolveSGFEndpoint(from: "654321")
+        XCTAssertEqual(ogsID?.url.absoluteString, "https://online-go.com/api/v1/games/654321/sgf")
+        XCTAssertEqual(ogsID?.ogsGameID, "654321")
+
+        let directSGF = LiveBroadcastService.resolveSGFEndpoint(from: "https://example.com/matches/final.sgf")
+        XCTAssertEqual(directSGF?.url.absoluteString, "https://example.com/matches/final.sgf")
+        XCTAssertNil(directSGF?.ogsGameID)
+
+        XCTAssertNil(LiveBroadcastService.resolveSGFEndpoint(from: "hello world"))
+    }
 }
