@@ -602,20 +602,34 @@ struct GoBoardView: View {
             guard board[hint.point] == nil else { continue }
             let cx = margin + CGFloat(hint.point.x) * cellSize
             let cy = margin + CGFloat(hint.point.y) * cellSize
-            let radius = cellSize * (hint.rank == 1 ? 0.42 : 0.37)
+            let radius = cellSize * (hint.rank == 1 ? 0.44 : 0.39)
             let rect = CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)
             let badgeColor: Color = hint.rank == 1
                 ? Color(red: 0.16, green: 0.78, blue: 0.42)
                 : Color(red: 0.14, green: 0.56, blue: 0.92)
 
-            context.fill(Path(ellipseIn: rect), with: .color(badgeColor.opacity(hint.rank == 1 ? 0.28 : 0.18)))
+            context.fill(Path(ellipseIn: rect), with: .color(badgeColor.opacity(hint.rank == 1 ? 0.30 : 0.20)))
             context.stroke(Path(ellipseIn: rect), with: .color(badgeColor.opacity(0.95)), lineWidth: hint.rank == 1 ? 2.4 : 1.8)
 
-            let fontSize = max(9, cellSize * 0.36)
-            let label = Text("\(hint.rank)")
-                .font(.system(size: fontSize, weight: .bold, design: .rounded))
-                .foregroundColor(badgeColor)
-            context.draw(label, at: CGPoint(x: cx, y: cy))
+            if cellSize >= 20 {
+                let rankSize = max(8, cellSize * 0.29)
+                let pctSize = max(7, cellSize * 0.21)
+                let pct = Int((hint.winRate * 100).rounded())
+                let rankLabel = Text("\(hint.rank)")
+                    .font(.system(size: rankSize, weight: .bold, design: .rounded))
+                    .foregroundColor(badgeColor)
+                let pctLabel = Text("\(pct)%")
+                    .font(.system(size: pctSize, weight: .semibold, design: .rounded))
+                    .foregroundColor(badgeColor.opacity(0.92))
+                context.draw(rankLabel, at: CGPoint(x: cx, y: cy - radius * 0.24))
+                context.draw(pctLabel, at: CGPoint(x: cx, y: cy + radius * 0.32))
+            } else {
+                let fontSize = max(9, cellSize * 0.36)
+                let label = Text("\(hint.rank)")
+                    .font(.system(size: fontSize, weight: .bold, design: .rounded))
+                    .foregroundColor(badgeColor)
+                context.draw(label, at: CGPoint(x: cx, y: cy))
+            }
         }
     }
 
