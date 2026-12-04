@@ -424,6 +424,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             if py > 0 { scanAdj(idx - size) }
             if py + 1 < size { scanAdj(idx + size) }
 
+            // Early reject dead enemy cavities before copying the board unless capturing.
+            if cavityTier == 1 && !hasEnemyAtari { continue }
+            if cavityTier == 2 && !hasEnemyAtari && isEndgame { continue }
+
             let capturedCount: Int
             let selfGroupCount: Int
             let resultingLibs: Int
@@ -516,17 +520,23 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             } else if !isMediumSealedCavity && putEnemyInAtari && resultingLibs >= 2 {
                 var ladderBoard = board
                 if ladderBoard.playFast(at: idx, color: color) != nil {
-                    let nbs = [px > 0 ? idx - 1 : -1, px + 1 < size ? idx + 1 : -1, py > 0 ? idx - size : -1, py + 1 < size ? idx + size : -1]
-                    for nb in nbs where nb >= 0 && ladderBoard.grid[nb] == opp {
+                    var checkedLadder = false
+                    @inline(__always)
+                    func checkEnemyLadder(_ nb: Int) {
+                        guard !checkedLadder, ladderBoard.grid[nb] == opp else { return }
                         let (_, nbLibs) = ladderBoard.groupSizeAndLibertiesCapped(at: nb, cap: 2)
                         if nbLibs == 1 {
+                            checkedLadder = true
                             var budget = 36
                             if isCaughtInLadder(board: ladderBoard, targetIndex: nb, defenderColor: opp, attackerTurn: false, depth: 0, budget: &budget) {
                                 score += 4.2 + Double(groupCounts[nb]) * 1.2
                             }
-                            break
                         }
                     }
+                    if px > 0 { checkEnemyLadder(idx - 1) }
+                    if px + 1 < size { checkEnemyLadder(idx + 1) }
+                    if py > 0 { checkEnemyLadder(idx - size) }
+                    if py + 1 < size { checkEnemyLadder(idx + size) }
                 }
             }
 
