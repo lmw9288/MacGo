@@ -902,5 +902,22 @@ final class GoCoreTests: XCTestCase {
         XCTAssertNil(directSGF?.ogsGameID)
 
         XCTAssertNil(LiveBroadcastService.resolveSGFEndpoint(from: "hello world"))
+
+        XCTAssertEqual(
+            LiveBroadcastService.youTubeVideoID(from: URL(string: "https://www.youtube.com/watch?v=wo4KG7CBbDg")!),
+            "wo4KG7CBbDg"
+        )
+        XCTAssertEqual(
+            LiveBroadcastService.youTubeVideoID(from: URL(string: "https://youtu.be/abc123XYZ")!),
+            "abc123XYZ"
+        )
+        XCTAssertEqual(
+            LiveBroadcastService.embedPlaybackURL(for: URL(string: "https://www.youtube.com/watch?v=wo4KG7CBbDg")!).absoluteString,
+            "https://www.youtube.com/embed/wo4KG7CBbDg?autoplay=1&playsinline=1&rel=0"
+        )
+        XCTAssertEqual(
+            LiveBroadcastService.embedPlaybackURL(for: URL(string: "https://www.foxwq.com")!).absoluteString,
+            "https://www.foxwq.com"
+        )
     }
 }

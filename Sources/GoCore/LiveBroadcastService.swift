@@ -278,6 +278,37 @@ public enum LiveBroadcastService {
         }
         return (text, resolved.ogsGameID)
     }
+
+    /// Extracts a YouTube video ID from standard watch, share, live, or embed URLs.
+    public static func youTubeVideoID(from url: URL) -> String? {
+        guard let host = url.host?.lowercased() else { return nil }
+        if host.contains("youtu.be") {
+            let id = url.pathComponents.dropFirst().first
+            return id?.isEmpty == false ? id : nil
+        }
+        guard host.contains("youtube.com") || host.contains("youtube-nocookie.com") else {
+            return nil
+        }
+        if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+           let v = components.queryItems?.first(where: { $0.name == "v" })?.value,
+           !v.isEmpty {
+            return v
+        }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        if parts.count >= 2 && (parts[0] == "live" || parts[0] == "embed" || parts[0] == "shorts") {
+            return parts[1].isEmpty ? nil : parts[1]
+        }
+        return nil
+    }
+
+    /// Resolves a stream or video URL into a clean in-app playback URL (converting YouTube watch links to embed players).
+    public static func embedPlaybackURL(for url: URL) -> URL {
+        if let videoID = youTubeVideoID(from: url),
+           let embedURL = URL(string: "https://www.youtube.com/embed/\(videoID)?autoplay=1&playsinline=1&rel=0") {
+            return embedURL
+        }
+        return url
+    }
 }
 
 private final class YouTubeAtomParserDelegate: NSObject, XMLParserDelegate {

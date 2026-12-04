@@ -1,5 +1,34 @@
 import GoCore
 import SwiftUI
+import WebKit
+
+private struct BroadcastPlaybackTarget: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let sourceLabel: String
+    let originalURL: URL
+    let embedURL: URL
+
+    var isVideoEmbed: Bool {
+        embedURL != originalURL
+    }
+
+    init(channel: GoBroadcastChannel) {
+        self.id = "channel-\(channel.id)"
+        self.title = channel.subtitle
+        self.sourceLabel = channel.name
+        self.originalURL = channel.webURL
+        self.embedURL = LiveBroadcastService.embedPlaybackURL(for: channel.webURL)
+    }
+
+    init(entry: GoBroadcastEntry) {
+        self.id = "entry-\(entry.id)"
+        self.title = entry.title
+        self.sourceLabel = entry.channelName
+        self.originalURL = entry.videoURL
+        self.embedURL = LiveBroadcastService.embedPlaybackURL(for: entry.videoURL)
+    }
+}
 
 struct LiveBroadcastSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -12,6 +41,12 @@ struct LiveBroadcastSheet: View {
     @State private var selectedChannelFilter: String = "全部"
     @State private var remoteSGFInput: String = ""
     @State private var isLoadingRemoteSGF: Bool = false
+
+    @State private var activeTarget: BroadcastPlaybackTarget?
+    @State private var preferOriginalPage: Bool = false
+    @State private var isWebLoading: Bool = false
+    @State private var webErrorText: String?
+    @State private var reloadToken: Int = 0
 
     private var isCompactWidth: Bool {
         #if os(iOS)
@@ -33,31 +68,11 @@ struct LiveBroadcastSheet: View {
     }()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("围棋直播与官方解说")
-                        .font(.title3.bold())
-                    Text("免登录 · 免授权 · 实时聚合棋院官方解说、直播间入口与 OGS 公开棋谱直导")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Button {
-                    Task { await viewModel.refreshBroadcastFeeds() }
-                } label: {
-                    if viewModel.isLoadingBroadcasts {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Label("刷新", systemImage: "arrow.clockwise")
-                            .lineLimit(1)
-                    }
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(viewModel.isLoadingBroadcasts)
+        VStack(alignment: .leading, spacing: 12) {
+            headerBar
+
+            if let target = activeTarget {
+                embeddedPlayerSection(for: target)
             }
 
             ScrollView {
@@ -69,10 +84,15 @@ struct LiveBroadcastSheet: View {
                 .padding(.vertical, 2)
             }
             #if os(macOS)
-            .frame(minHeight: 360, maxHeight: 460)
+            .frame(minHeight: activeTarget == nil ? 360 : 210, maxHeight: activeTarget == nil ? 460 : 260)
             #endif
 
             HStack {
+                if activeTarget == nil {
+                    Text("点击任意直播间或官方解说即可在应用内直接观看")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
                 Button("关闭") { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -80,13 +100,158 @@ struct LiveBroadcastSheet: View {
         }
         .padding(isCompactWidth ? 14 : 20)
         #if os(macOS)
-        .frame(width: 600)
+        .frame(width: activeTarget == nil ? 620 : 880)
+        .animation(.easeInOut(duration: 0.2), value: activeTarget?.id)
         #endif
         .task {
             if viewModel.broadcastEntries.isEmpty {
                 await viewModel.refreshBroadcastFeeds()
             }
         }
+    }
+
+    private var headerBar: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("围棋直播与官方解说")
+                    .font(.title3.bold())
+                Text("应用内直看 · 免登录 · 实时聚合官方解说、直播间与 OGS 公开棋谱直导")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button {
+                Task { await viewModel.refreshBroadcastFeeds() }
+            } label: {
+                if viewModel.isLoadingBroadcasts {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Label("刷新", systemImage: "arrow.clockwise")
+                        .lineLimit(1)
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(viewModel.isLoadingBroadcasts)
+        }
+    }
+
+    @ViewBuilder
+    private func embeddedPlayerSection(for target: BroadcastPlaybackTarget) -> some View {
+        let currentURL = (target.isVideoEmbed && !preferOriginalPage) ? target.embedURL : target.originalURL
+        let playerHeight: CGFloat = {
+            #if os(macOS)
+            return (target.isVideoEmbed && !preferOriginalPage) ? 350 : 390
+            #else
+            return isCompactWidth ? 230 : 330
+            #endif
+        }()
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(target.sourceLabel)
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Color.red.opacity(0.16), in: Capsule())
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: true, vertical: false)
+
+                Text(target.title)
+                    .font(.caption.bold())
+                    .lineLimit(1)
+
+                if isWebLoading {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+
+                Spacer(minLength: 6)
+
+                if target.isVideoEmbed {
+                    Button {
+                        preferOriginalPage.toggle()
+                        webErrorText = nil
+                    } label: {
+                        Text(preferOriginalPage ? "纯净播放" : "原网页")
+                            .font(.caption2.weight(.medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .help("若部分频道限制嵌入播放，可切换到原网页模式在应用内继续观看")
+                }
+
+                Button {
+                    webErrorText = nil
+                    reloadToken += 1
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .help("重新加载")
+
+                Button {
+                    openURL(target.originalURL)
+                } label: {
+                    Image(systemName: "safari")
+                        .font(.caption)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .help("在系统浏览器中打开")
+
+                Button {
+                    activeTarget = nil
+                    webErrorText = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("收起播放器")
+            }
+
+            if let webErrorText {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text(webErrorText)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                    Spacer()
+                    if target.isVideoEmbed && !preferOriginalPage {
+                        Button("切到原网页") {
+                            preferOriginalPage = true
+                            self.webErrorText = nil
+                        }
+                        .font(.caption2.bold())
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
+                }
+            }
+
+            EmbeddedBroadcastWebView(
+                url: currentURL,
+                reloadToken: reloadToken,
+                isLoading: $isWebLoading,
+                errorText: $webErrorText
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: playerHeight)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+            )
+        }
+        .padding(10)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private var remoteSGFImportSection: some View {
@@ -139,7 +304,7 @@ struct LiveBroadcastSheet: View {
 
     private var portalChannelsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("国内 / 国际公开直播间直达")
+            Text("国内 / 国际公开直播间（点击在应用内打开）")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
 
@@ -148,8 +313,10 @@ struct LiveBroadcastSheet: View {
                 spacing: 8
             ) {
                 ForEach(LiveBroadcastService.livePortalChannels) { channel in
+                    let target = BroadcastPlaybackTarget(channel: channel)
+                    let isPlaying = activeTarget?.id == target.id
                     Button {
-                        openURL(channel.webURL)
+                        selectTarget(target)
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
@@ -157,9 +324,9 @@ struct LiveBroadcastSheet: View {
                                     .font(.caption.bold())
                                     .lineLimit(1)
                                 Spacer(minLength: 2)
-                                Image(systemName: "arrow.up.right.square")
+                                Image(systemName: isPlaying ? "dot.radiowaves.left.and.right" : "play.tv")
                                     .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(isPlaying ? Color.red : .secondary)
                             }
                             Text(channel.subtitle)
                                 .font(.caption2)
@@ -168,7 +335,14 @@ struct LiveBroadcastSheet: View {
                         }
                         .padding(9)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+                        .background(
+                            (isPlaying ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.045)),
+                            in: RoundedRectangle(cornerRadius: 10)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(isPlaying ? Color.accentColor.opacity(0.6) : Color.clear, lineWidth: 1)
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -179,7 +353,7 @@ struct LiveBroadcastSheet: View {
     private var rssFeedSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("官方频道最新直播与解说（YouTube 公开 RSS）")
+                Text("官方频道最新直播与解说（点击直接在应用内播放）")
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -217,8 +391,10 @@ struct LiveBroadcastSheet: View {
             } else {
                 VStack(spacing: 8) {
                     ForEach(filteredEntries.prefix(24)) { entry in
+                        let target = BroadcastPlaybackTarget(entry: entry)
+                        let isPlaying = activeTarget?.id == target.id
                         Button {
-                            openURL(entry.videoURL)
+                            selectTarget(target)
                         } label: {
                             HStack(spacing: 10) {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -236,6 +412,12 @@ struct LiveBroadcastSheet: View {
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
                                         }
+
+                                        if isPlaying {
+                                            Text("正在播放")
+                                                .font(.caption2.bold())
+                                                .foregroundStyle(Color.accentColor)
+                                        }
                                     }
 
                                     Text(entry.title)
@@ -245,19 +427,33 @@ struct LiveBroadcastSheet: View {
                                         .lineLimit(2)
                                 }
                                 Spacer(minLength: 4)
-                                Image(systemName: "play.circle.fill")
+                                Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
                                     .font(.title3)
-                                    .foregroundStyle(.red.opacity(0.85))
+                                    .foregroundStyle(isPlaying ? Color.accentColor : .red.opacity(0.85))
                             }
                             .padding(10)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+                            .background(
+                                (isPlaying ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.04)),
+                                in: RoundedRectangle(cornerRadius: 10)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(isPlaying ? Color.accentColor.opacity(0.55) : Color.clear, lineWidth: 1)
+                            )
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
         }
+    }
+
+    private func selectTarget(_ target: BroadcastPlaybackTarget) {
+        preferOriginalPage = false
+        webErrorText = nil
+        activeTarget = target
+        reloadToken += 1
     }
 
     private func filterChip(_ title: String) -> some View {
@@ -274,3 +470,117 @@ struct LiveBroadcastSheet: View {
         .buttonStyle(.plain)
     }
 }
+
+private struct EmbeddedBroadcastWebView {
+    let url: URL
+    let reloadToken: Int
+    @Binding var isLoading: Bool
+    @Binding var errorText: String?
+
+    @MainActor
+    func makeCoordinator() -> Coordinator {
+        Coordinator(isLoading: $isLoading, errorText: $errorText)
+    }
+
+    @MainActor
+    fileprivate static func makeConfiguration() -> WKWebViewConfiguration {
+        let config = WKWebViewConfiguration()
+        #if os(iOS)
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        #endif
+        config.allowsAirPlayForMediaPlayback = true
+        return config
+    }
+
+    @MainActor
+    fileprivate static func loadIfNeeded(_ webView: WKWebView, coordinator: Coordinator, url: URL, reloadToken: Int) {
+        if coordinator.lastLoadedURL == url && coordinator.lastReloadToken == reloadToken {
+            return
+        }
+        coordinator.lastLoadedURL = url
+        coordinator.lastReloadToken = reloadToken
+        var request = URLRequest(url: url)
+        request.setValue("https://www.youtube.com/", forHTTPHeaderField: "Referer")
+        webView.load(request)
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        @Binding var isLoading: Bool
+        @Binding var errorText: String?
+        var lastLoadedURL: URL?
+        var lastReloadToken: Int = -1
+
+        init(isLoading: Binding<Bool>, errorText: Binding<String?>) {
+            _isLoading = isLoading
+            _errorText = errorText
+        }
+
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            isLoading = true
+            errorText = nil
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            isLoading = false
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            isLoading = false
+            let nsError = error as NSError
+            if nsError.code != NSURLErrorCancelled {
+                errorText = "加载失败：\(error.localizedDescription)"
+            }
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            isLoading = false
+            let nsError = error as NSError
+            if nsError.code != NSURLErrorCancelled {
+                errorText = "无法连接页面：\(error.localizedDescription)"
+            }
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction,
+            windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
+                webView.load(URLRequest(url: url))
+            }
+            return nil
+        }
+    }
+}
+
+#if os(macOS)
+extension EmbeddedBroadcastWebView: NSViewRepresentable {
+    func makeNSView(context: Context) -> WKWebView {
+        let webView = WKWebView(frame: .zero, configuration: Self.makeConfiguration())
+        webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
+        Self.loadIfNeeded(webView, coordinator: context.coordinator, url: url, reloadToken: reloadToken)
+        return webView
+    }
+
+    func updateNSView(_ nsView: WKWebView, context: Context) {
+        Self.loadIfNeeded(nsView, coordinator: context.coordinator, url: url, reloadToken: reloadToken)
+    }
+}
+#else
+extension EmbeddedBroadcastWebView: UIViewRepresentable {
+    func makeUIView(context: Context) -> WKWebView {
+        let webView = WKWebView(frame: .zero, configuration: Self.makeConfiguration())
+        webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
+        Self.loadIfNeeded(webView, coordinator: context.coordinator, url: url, reloadToken: reloadToken)
+        return webView
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        Self.loadIfNeeded(uiView, coordinator: context.coordinator, url: url, reloadToken: reloadToken)
+    }
+}
+#endif
