@@ -94,8 +94,8 @@ public enum LiveBroadcastService {
             name: "韩国 Baduk TV",
             region: "韩国",
             subtitle: "韩国围棋联赛与国际大赛直播",
-            webURL: URL(string: "https://www.youtube.com/@BadukTV/streams")!,
-            rssChannelID: "UCDDpGwSirMEje8H0fI7wM_A"
+            webURL: URL(string: "https://www.youtube.com/@BadukTV_official/streams")!,
+            rssChannelID: "UC_kyhuCGhgbur6g7NJ_Nrqw"
         ),
         GoBroadcastChannel(
             id: "redmond",
@@ -301,11 +301,14 @@ public enum LiveBroadcastService {
         return nil
     }
 
-    /// Resolves a stream or video URL into a clean in-app playback URL (converting YouTube watch links to embed players).
-    public static func embedPlaybackURL(for url: URL) -> URL {
-        if let videoID = youTubeVideoID(from: url),
-           let embedURL = URL(string: "https://www.youtube.com/embed/\(videoID)?autoplay=1&playsinline=1&rel=0") {
-            return embedURL
+    /// Resolves a stream or video URL into a reliable in-app WKWebView playback URL.
+    /// Uses direct watch URLs (`www.youtube.com` / `m.youtube.com`) because YouTube `/embed/` blocks many streams with Error 152-4 in native WebViews.
+    public static func embedPlaybackURL(for url: URL, mobile: Bool = false) -> URL {
+        if let videoID = youTubeVideoID(from: url) {
+            let host = mobile ? "m.youtube.com" : "www.youtube.com"
+            if let watchURL = URL(string: "https://\(host)/watch?v=\(videoID)") {
+                return watchURL
+            }
         }
         return url
     }

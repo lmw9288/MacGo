@@ -13,20 +13,20 @@ private struct BroadcastPlaybackTarget: Identifiable, Equatable {
         embedURL != originalURL
     }
 
-    init(channel: GoBroadcastChannel) {
+    init(channel: GoBroadcastChannel, mobile: Bool = false) {
         self.id = "channel-\(channel.id)"
         self.title = channel.subtitle
         self.sourceLabel = channel.name
         self.originalURL = channel.webURL
-        self.embedURL = LiveBroadcastService.embedPlaybackURL(for: channel.webURL)
+        self.embedURL = LiveBroadcastService.embedPlaybackURL(for: channel.webURL, mobile: mobile)
     }
 
-    init(entry: GoBroadcastEntry) {
+    init(entry: GoBroadcastEntry, mobile: Bool = false) {
         self.id = "entry-\(entry.id)"
         self.title = entry.title
         self.sourceLabel = entry.channelName
         self.originalURL = entry.videoURL
-        self.embedURL = LiveBroadcastService.embedPlaybackURL(for: entry.videoURL)
+        self.embedURL = LiveBroadcastService.embedPlaybackURL(for: entry.videoURL, mobile: mobile)
     }
 }
 
@@ -140,12 +140,12 @@ struct LiveBroadcastSheet: View {
 
     @ViewBuilder
     private func embeddedPlayerSection(for target: BroadcastPlaybackTarget) -> some View {
-        let currentURL = (target.isVideoEmbed && !preferOriginalPage) ? target.embedURL : target.originalURL
+        let currentURL = target.embedURL
         let playerHeight: CGFloat = {
             #if os(macOS)
-            return (target.isVideoEmbed && !preferOriginalPage) ? 350 : 390
+            return 420
             #else
-            return isCompactWidth ? 230 : 330
+            return isCompactWidth ? 260 : 360
             #endif
         }()
 
@@ -313,7 +313,7 @@ struct LiveBroadcastSheet: View {
                 spacing: 8
             ) {
                 ForEach(LiveBroadcastService.livePortalChannels) { channel in
-                    let target = BroadcastPlaybackTarget(channel: channel)
+                    let target = BroadcastPlaybackTarget(channel: channel, mobile: isCompactWidth)
                     let isPlaying = activeTarget?.id == target.id
                     Button {
                         selectTarget(target)
@@ -391,7 +391,7 @@ struct LiveBroadcastSheet: View {
             } else {
                 VStack(spacing: 8) {
                     ForEach(filteredEntries.prefix(24)) { entry in
-                        let target = BroadcastPlaybackTarget(entry: entry)
+                        let target = BroadcastPlaybackTarget(entry: entry, mobile: isCompactWidth)
                         let isPlaying = activeTarget?.id == target.id
                         Button {
                             selectTarget(target)

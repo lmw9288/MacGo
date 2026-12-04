@@ -912,8 +912,12 @@ final class GoCoreTests: XCTestCase {
             "abc123XYZ"
         )
         XCTAssertEqual(
-            LiveBroadcastService.embedPlaybackURL(for: URL(string: "https://www.youtube.com/watch?v=wo4KG7CBbDg")!).absoluteString,
-            "https://www.youtube.com/embed/wo4KG7CBbDg?autoplay=1&playsinline=1&rel=0"
+            LiveBroadcastService.embedPlaybackURL(for: URL(string: "https://youtu.be/wo4KG7CBbDg")!).absoluteString,
+            "https://www.youtube.com/watch?v=wo4KG7CBbDg"
+        )
+        XCTAssertEqual(
+            LiveBroadcastService.embedPlaybackURL(for: URL(string: "https://youtu.be/wo4KG7CBbDg")!, mobile: true).absoluteString,
+            "https://m.youtube.com/watch?v=wo4KG7CBbDg"
         )
         XCTAssertEqual(
             LiveBroadcastService.embedPlaybackURL(for: URL(string: "https://www.foxwq.com")!).absoluteString,
