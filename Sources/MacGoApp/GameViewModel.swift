@@ -497,7 +497,10 @@ final class GameViewModel {
 
     // MARK: - Step-by-step Replay
 
-    func jumpToMove(_ index: Int, clearGuessFeedback: Bool = true) {
+    func jumpToMove(_ index: Int, clearGuessFeedback: Bool = true, stopAutoPlayIfActive: Bool = true) {
+        if stopAutoPlayIfActive && isAutoPlaying {
+            stopAutoPlay()
+        }
         let clamped = max(0, min(index, game.history.count))
         reviewMoveIndex = (clamped == game.history.count) ? nil : clamped
         if clearGuessFeedback {
@@ -852,7 +855,7 @@ final class GameViewModel {
                 try? await Task.sleep(nanoseconds: delayNs)
                 guard !Task.isCancelled, self.isAutoPlaying else { break }
                 if self.displayedMoveIndex < self.game.history.count {
-                    self.stepForward()
+                    self.jumpToMove(self.displayedMoveIndex + 1, stopAutoPlayIfActive: false)
                 } else {
                     self.stopAutoPlay()
                     break
@@ -2131,7 +2134,12 @@ final class GameViewModel {
             return
         }
 
+        let shouldDebounce = isReviewing
         evalTask = Task { [weak self] in
+            if shouldDebounce {
+                try? await Task.sleep(nanoseconds: 65_000_000)
+                if Task.isCancelled { return }
+            }
             let evaluation = await Task.detached(priority: .utility) {
                 boardSnapshot.estimatePosition(komi: komi, nextTurn: turnSnapshot, simulations: 24)
             }.value
