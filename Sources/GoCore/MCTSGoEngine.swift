@@ -101,6 +101,9 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 )
             )
         }
+        if suggestions.isEmpty, let fallback = searchResult.fallbackPoint {
+            suggestions.append(MoveSuggestion(rank: 1, point: fallback, winRate: 0.5, visits: 1))
+        }
         return suggestions
     }
 
@@ -182,9 +185,23 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     }
                 }
             }
-            let ranked = merged.values.sorted {
-                if $0.visits == $1.visits { return $0.wins > $1.wins }
-                return $0.visits > $1.visits
+            let maxVisits = merged.values.map(\.visits).max() ?? 0
+            let minRobustVisits = max(1, (maxVisits * 3) / 4)
+            let ranked = merged.values.sorted { a, b in
+                let aRobust = a.visits >= minRobustVisits
+                let bRobust = b.visits >= minRobustVisits
+                if aRobust != bRobust {
+                    return aRobust
+                }
+                if aRobust && bRobust {
+                    let lcbA = (a.wins / Double(a.visits)) - 0.3 / sqrt(Double(a.visits))
+                    let lcbB = (b.wins / Double(b.visits)) - 0.3 / sqrt(Double(b.visits))
+                    if abs(lcbA - lcbB) > 0.025 {
+                        return lcbA > lcbB
+                    }
+                }
+                if a.visits == b.visits { return a.wins > b.wins }
+                return a.visits > b.visits
             }
             return (ranked, fallback)
         }
@@ -284,7 +301,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     lastPoint: nextCandidate.point,
                     moveCount: moveCount + node.depth + 1,
                     style: style,
-                    limit: childLimit
+                    limit: childLimit,
+                    includeOpeningBook: node.depth < 1
                 )
                 let child = MCTSNode(
                     board: nextBoard,
@@ -373,7 +391,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         lastPoint: BoardPoint?,
         moveCount: Int,
         style: AIStyle,
-        limit: Int
+        limit: Int,
+        includeOpeningBook: Bool = true
     ) -> [(point: BoardPoint, prior: Double)] {
         let size = board.size
         let total = size * size
@@ -383,7 +402,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         let opp = color.opposite
         let isOpening = moveCount < (size == 19 ? 16 : 8)
         let isEndgame = moveCount > size * 2
-        let joseki = OpeningBook.josekiBonuses(board: board, color: color, moveCount: moveCount)
+        let joseki = includeOpeningBook ? OpeningBook.josekiBonuses(board: board, color: color, moveCount: moveCount) : [:]
         let (groupCounts, groupLibs) = board.computeGroupStats(libertyCap: 16)
         let cavityTiers = board.enclosedEnemyCavityTier(for: color, groupLibs: groupLibs)
         let ownTerritoryTiers = isEndgame ? board.enclosedEnemyCavityTier(for: opp, groupLibs: groupLibs) : []
