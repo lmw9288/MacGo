@@ -11,6 +11,20 @@ public enum AcademyCategory: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 }
 
+public struct AcademyQuiz: Equatable, Sendable {
+    public let question: String
+    public let options: [String]
+    public let correctIndex: Int
+    public let explanation: String
+
+    public init(question: String, options: [String], correctIndex: Int, explanation: String) {
+        self.question = question
+        self.options = options
+        self.correctIndex = correctIndex
+        self.explanation = explanation
+    }
+}
+
 public struct AcademyLesson: Identifiable, Equatable, Sendable {
     public let id: String
     public let category: AcademyCategory
@@ -24,6 +38,7 @@ public struct AcademyLesson: Identifiable, Equatable, Sendable {
     public let demoStartMove: Int?
     public let classicGameID: String?
     public let practicePuzzleID: String?
+    public let quickQuiz: AcademyQuiz?
 
     public init(
         id: String,
@@ -37,7 +52,8 @@ public struct AcademyLesson: Identifiable, Equatable, Sendable {
         demoSGF: String? = nil,
         demoStartMove: Int? = nil,
         classicGameID: String? = nil,
-        practicePuzzleID: String? = nil
+        practicePuzzleID: String? = nil,
+        quickQuiz: AcademyQuiz? = nil
     ) {
         self.id = id
         self.category = category
@@ -51,6 +67,7 @@ public struct AcademyLesson: Identifiable, Equatable, Sendable {
         self.demoStartMove = demoStartMove
         self.classicGameID = classicGameID
         self.practicePuzzleID = practicePuzzleID
+        self.quickQuiz = quickQuiz
     }
 }
 
@@ -71,7 +88,13 @@ public enum GoAcademyLibrary {
                 "同色棋子直线相连后共用所有气，气越长越安全"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[第 1 课：中腹 E5 有 4 气、边线 E9 有 3 气、角部 A9 只有 2 气。]PB[黑方教学]PW[白方教学];B[ee];W[ea];B[aa];W[fe])",
-            demoStartMove: 3
+            demoStartMove: 3,
+            quickQuiz: AcademyQuiz(
+                question: "一颗单独落在棋盘最角落（A1）的棋子，一共有几口气？",
+                options: ["2 口气", "3 口气", "4 口气"],
+                correctIndex: 0,
+                explanation: "角上只有两条邻边可以伸出气，因此一子在角上只有 2 口气（边上 3 气，中腹 4 气）。"
+            )
         ),
         AcademyLesson(
             id: "rule-liberties-capture",
@@ -88,7 +111,13 @@ public enum GoAcademyLibrary {
             ],
             demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[ba];W[aa];B[ab])",
             demoStartMove: 3,
-            practicePuzzleID: "tsumego-1-capture-corner"
+            practicePuzzleID: "tsumego-1-capture-corner",
+            quickQuiz: AcademyQuiz(
+                question: "对方一块棋还剩最后 1 口气时称为什么？",
+                options: ["叫吃（打吃）", "打劫", "双活"],
+                correctIndex: 0,
+                explanation: "只剩 1 口气叫做「叫吃/打吃」，再把这最后 1 口气堵住就能提走对方整块棋。"
+            )
         ),
         AcademyLesson(
             id: "rule-connect-cut",
@@ -120,7 +149,13 @@ public enum GoAcademyLibrary {
                 "落子后能立刻提掉对手棋子腾出气 = 合法（提子优先）"
             ],
             demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[ba];W[ee];B[ab])",
-            demoStartMove: 3
+            demoStartMove: 3,
+            quickQuiz: AcademyQuiz(
+                question: "某个空点落子后己方没有气，但如果能立刻提掉对方棋子，这手棋合法吗？",
+                options: ["合法（提子优先）", "不合法（算禁入点）"],
+                correctIndex: 0,
+                explanation: "规则遵循「提子优先」：只要落子后能吃掉对方棋子从而腾出气来，就不是自杀禁入点。"
+            )
         ),
         AcademyLesson(
             id: "rule-ko",
@@ -135,7 +170,13 @@ public enum GoAcademyLibrary {
                 "想回提必须先走一手「劫材」逼对手应一手，再回来提劫"
             ],
             demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[eb];W[fb];B[dc];W[gc];B[ed];W[fd];B[ec];W[fc])",
-            demoStartMove: 7
+            demoStartMove: 7,
+            quickQuiz: AcademyQuiz(
+                question: "打劫时，黑棋刚刚提掉白一子，白棋下一手可以立刻原位回提吗？",
+                options: ["不可以，必须先在别处走一手寻劫材", "可以，随时直接回提"],
+                correctIndex: 0,
+                explanation: "为防止无限循环，提劫后对方不能立刻回提，必须先在棋盘其他地方走一手「劫材」。"
+            )
         ),
         AcademyLesson(
             id: "rule-eyes",
@@ -151,7 +192,13 @@ public enum GoAcademyLibrary {
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[两眼活棋演示：黑 1 补强后，角上形成 (0,0) 与 (2,0) 两只真眼，彻底活棋。]AB[ab][ba][bb][cb][da]AW[ac][bc][cc][dc][ec][eb][ea];B[db])",
             demoStartMove: 1,
-            practicePuzzleID: "tsumego-5-make-two-eyes"
+            practicePuzzleID: "tsumego-5-make-two-eyes",
+            quickQuiz: AcademyQuiz(
+                question: "一块棋最少需要几只独立的「真眼」才能成为杀不死的活棋？",
+                options: ["1 只", "2 只", "3 只"],
+                correctIndex: 1,
+                explanation: "拥有 2 只独立真眼后，对手永远无法一手同时堵死两只眼，每一步点眼都是禁入点，因此彻底做活。"
+            )
         ),
         AcademyLesson(
             id: "rule-seki",
@@ -181,7 +228,49 @@ public enum GoAcademyLibrary {
                 "中国规则：子空皆地，分先黑贴 7.5 目（让子局贴 0.5 目）"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[终局数子示意：黑棋稳围左侧、白棋稳围右侧，双方确认无争点后即可虚着结算。]AB[ca][cb][cc][cd][ce][cf][cg][ch][ci]AW[fa][fb][fc][fd][fe][ff][fg][fh][fi];B[da];W[ea])",
-            demoStartMove: 2
+            demoStartMove: 2,
+            quickQuiz: AcademyQuiz(
+                question: "棋局进行中，双方连续几手选择「虚着」（停一手）会正式进入终局点目？",
+                options: ["连续 1 手", "连续 2 手", "连续 3 手"],
+                correctIndex: 1,
+                explanation: "当黑白双方连续两手均选择虚着（都同意棋盘无处可争），对局即进入终局点目阶段。"
+            )
+        ),
+        AcademyLesson(
+            id: "rule-basic-shapes",
+            category: .beginner,
+            stepNumber: 9,
+            levelBadge: "零基础",
+            title: "棋盘基本步法：跳、飞、尖、扳",
+            subtitle: "第 9 课：看懂棋书与解说里的常用术语",
+            content: "掌握基本步法术语能让你立刻看懂职业解说：\n•「长」：紧贴己方棋子往旁直线延伸。\n•「跳」：隔一个空位直线前进（单关跳），既快又有弹力。\n•「小飞」：象棋「马步」日字形前进，兼顾效率与联络。\n•「尖」：紧贴己方棋子的斜角行棋，联络极其稳固。",
+            keyTakeaways: [
+                "「长 / 尖」重在稳固联络与长气",
+                "「跳 / 小飞」重在兼顾扩张速度与防断"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[基本步法演示：黑 1 占角、黑 3 小飞、黑 5 单关跳、黑 7 小尖。];B[cc];W[gg];B[ec];W[ge];B[ce];W[eg];B[dd])",
+            demoStartMove: 7,
+            quickQuiz: AcademyQuiz(
+                question: "类似中国象棋里「马走日」的斜线步法，在围棋中称为什么？",
+                options: ["小飞", "小尖", "单关跳"],
+                correctIndex: 0,
+                explanation: "「日」字对角叫小飞；直线隔一格叫单关跳；斜邻一格叫小尖。"
+            )
+        ),
+        AcademyLesson(
+            id: "rule-first-9x9-game",
+            category: .beginner,
+            stepNumber: 10,
+            levelBadge: "零基础",
+            title: "如何下完人生第一盘 9 路围棋",
+            subtitle: "第 10 课：从开局到终局的完整实战节奏",
+            content: "学完规则后，建议先用 9×9 小棋盘与入门 AI 对弈：\n1. 开局前 4 手先占天元或 3-3/3-4 角部大场。\n2. 中盘多观察自己棋块的气数与断点，遇到橙色「叫吃」提示及时长气或连接。\n3. 边界都划分清楚后，双方连续「虚着」即可点目看胜负。",
+            keyTakeaways: [
+                "先角后边再中腹，保持棋块连成一片",
+                "少下无意义的「自己撞气」，随时留意叫吃"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[9路完整实战示范：占角 -> 接触战 -> 定型边界。];B[ee];W[cc];B[ge];W[cg];B[ce];W[de];B[dd];W[cd];B[df];W[cf];B[dg];W[ec])",
+            demoStartMove: 8
         ),
 
         // MARK: - 2. 吃子与手筋（OGS Basics & Puzzles 进阶）
@@ -278,6 +367,85 @@ public enum GoAcademyLibrary {
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]HA[4]C[让四子局演示：黑棋先在四个星位摆好让子，由白棋先走第 1 手。]AB[cc][gc][cg][gg];W[ee];B[ce];W[ge])",
             demoStartMove: 3
+        ),
+        AcademyLesson(
+            id: "tactic-atari-capture-patterns",
+            category: .tactics,
+            stepNumber: 7,
+            levelBadge: "入门",
+            title: "门吃与抱吃（关门打狗）",
+            subtitle: "利用己方厚壁将对手赶向死路",
+            content: "叫吃对方时一定要看清方向！「抱吃」是把对方往自己有接应子的一侧逼；「门吃」则是用一子封住出口，形成一道门把对手困在里面。往错误方向叫吃只会帮对方长出气来逃跑。",
+            keyTakeaways: [
+                "打吃前先想一步：对方长出后有几口气？",
+                "永远把对手往己方棋子多、或往棋盘边线方向赶"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[门吃方向演示：黑棋借上方厚势把白棋赶向边路并封锁门户。];B[dd];W[ed];B[ec];W[fd];B[fc];W[fe];B[ge];W[ff];B[gf])",
+            demoStartMove: 7,
+            practicePuzzleID: "tsumego-12-tiger-mouth-kill"
+        ),
+        AcademyLesson(
+            id: "tactic-monkey-jump-connect",
+            category: .tactics,
+            stepNumber: 8,
+            levelBadge: "入门",
+            title: "边路渡过与阻渡（一路联络）",
+            subtitle: "二路行棋时隐藏的一路地下通道",
+            content: "当两块棋在边线二路互相对峙时，一路往往藏着「渡过」联系的通道。攻方可以通过一路扳或二路夹来「阻渡」切断；守方则要看准时机先手渡过连通。",
+            keyTakeaways: [
+                "边线二路缺口多留意一路能否「渡过」",
+                "阻渡时常用尖或夹直接占据联络要点"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[边路阻渡演示：黑 1 抢占二路要点，黑 3 阻断一路，把白两块棋彻底分断。]AB[cb][eb][fc][bc]AW[cc][dc][fb][gb];B[db];W[bb];B[da])",
+            demoStartMove: 0,
+            practicePuzzleID: "tsumego-7-connect-under"
+        ),
+        AcademyLesson(
+            id: "tactic-squeeze-tesuji",
+            category: .tactics,
+            stepNumber: 9,
+            levelBadge: "进阶",
+            title: "滚打包收（弃子整形与聚杀）",
+            subtitle: "连环扑打将对手逼成愚形一举吞并",
+            content: "「滚打包收」是中盘最爽快的连续手筋之一：先弃子扑入缩小对方眼位或迫使其撞气，随后借先手连续打吃，把对方厚重棋块拧成一团无眼愚形并一举收网。",
+            keyTakeaways: [
+                "利用先手打吃连续紧气，逼对方撞成愚形",
+                "哪怕外侧先弃 1～2 子，只要能整块围杀或大获外势都极划算"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[滚打包收手筋演示：黑 1 扑入边角缩小空间，再连环紧气收网。]AB[ab][bb][cb][dc][ec][ed][ee][ce]AW[ac][bc][cc][dd][cd][bd];B[ba];W[ca];B[da])",
+            demoStartMove: 0,
+            practicePuzzleID: "tsumego-14-squeeze-atari"
+        ),
+        AcademyLesson(
+            id: "tactic-wedge-clamp",
+            category: .tactics,
+            stepNumber: 10,
+            levelBadge: "进阶",
+            title: "高级吃子手筋：挖与夹",
+            subtitle: "钻入对手虎口与象步间隙的犀利手段",
+            content: "当对手棋形呈「象步（田字）」或斜角空当连接时，直接塞入空档称为「挖」，常能制造双打吃或反吃一侧；「夹」则是隔空贴近对手薄弱断点，使其首尾难顾。",
+            keyTakeaways: [
+                "见到对方「小尖」或「虎口」外气极紧时，优先算一算「挖」",
+                "「挖」后往往伴随着打吃与倒扑的组合"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[「挖」的手筋演示：黑 1 挖入白棋断点之间，白棋两端难以兼顾。]AB[bd][cd][de][ef]AW[cc][dc][ee][df];B[ce];W[dd];B[cf])",
+            demoStartMove: 0,
+            practicePuzzleID: "tsumego-10-wedge"
+        ),
+        AcademyLesson(
+            id: "tactic-monkey-jump-yose",
+            category: .tactics,
+            stepNumber: 11,
+            levelBadge: "进阶",
+            title: "收官利器：大猿伸腿（一路大飞）",
+            subtitle: "官子阶段一口气搜刮近 10 目的经典手筋",
+            content: "当己方在边线二路有强援、而对方一路至二路边空尚未封口时，从二路直接跳入一路（形如大马步/大飞）称为「大猿伸腿」。若对方挡住，我方可借先手反退或连回，搜刮大量边空。",
+            keyTakeaways: [
+                "二路强子向一路跳出，是官子阶段常见的大目先手",
+                "使用前需确认己方二路援兵够厚，不会被直接切断"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[大猿伸腿收官演示：黑 1 深入一路搜刮白边空，并顺势与右侧援军联络。]AB[fb][fc][fd][gc]AW[cb][cc][cd][dc][dd][db];B[da];W[ca];B[ea])",
+            demoStartMove: 0
         ),
 
         // MARK: - 3. 布局与定式
@@ -627,6 +795,50 @@ public enum GoAcademyLibrary {
             content: "面对对手星位小飞挂时，二间高夹兼具向中腹取势与压迫挂角白子的双重效果：\n1. 白棋最简明的应对是反点三三或跳出中腹分头治孤；\n2. 黑棋挡在边路获取扎实厚势后，可随时配合拆边或攻逼周边弱棋，节奏明快，适合喜欢主动战斗的棋友。",
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂二间高夹：黑 3 高夹在 (11,3) 位置，白常见点三三或出头。];B[pd];W[qf];B[nd];W[qc];B[qd];W[pc];B[od];W[rc];B[rd];W[rb])",
             demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "joseki-star-one-space-high",
+            category: .joseki,
+            stepNumber: 10,
+            levelBadge: "进阶",
+            title: "星位小飞挂 · 一间高夹",
+            subtitle: "更紧凑的夹击逼迫，迅速展开边路战斗",
+            content: "相比二间高夹，一间高夹对挂角白子的压迫更近，白棋几乎无法在本地轻松做活，通常选择反点三三转换或直接往中腹跳出作战。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂一间高夹：双方围绕外势与角空展开攻防。];B[pd];W[qf];B[nd];W[rd];B[qc];W[qi])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "joseki-takamoku-mokuhazushi",
+            category: .joseki,
+            stepNumber: 11,
+            levelBadge: "进阶",
+            title: "高目与目外开局构思",
+            subtitle: "星位与小目之外的立体取势下法",
+            content: "「高目」（4-5）侧重于迅速张开中腹外势，适合与同侧星位配合；「目外」（3-5）则兼顾边路拆边与向中央发展，历史上许多大斜千变定式都源自目外。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高目与目外开局示范：右上高目取势，左下目外兼顾边空。];B[oe];W[dd];B[pp];W[co];B[qf];W[ec])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "joseki-corner-enclosures",
+            category: .joseki,
+            stepNumber: 12,
+            levelBadge: "入门",
+            title: "守角比较：无忧角 vs 星位单关守角",
+            subtitle: "占角之后怎么巩固才最有效率？",
+            content: "「小飞守角（无忧角）」把小目角空守得滴水不漏；而星位「单关守角」或「大飞守角」虽然三三位置仍留有余地，但能更远地辐射边路与中腹。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[守角比较：右上星位单关守角，左下小目小飞守角。];B[pd];W[dd];B[nc];W[fc];B[qp];W[dp];B[qo];W[fq])",
+            demoStartMove: 6
+        ),
+        AcademyLesson(
+            id: "joseki-invasion-two-space",
+            category: .joseki,
+            stepNumber: 13,
+            levelBadge: "进阶",
+            title: "拆二被打入的基础应对",
+            subtitle: "三路拆二并不是绝对安全，如何防打入？",
+            content: "三路「立二拆三」通常稳固，但若是单子「拆二」，对方直接从中间打入时，守方需要根据周围厚薄选择靠压一方弃掉另一边，或尖顶强硬分断反击。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[拆二打入演示：黑打入白三路拆二中间，双方展开边路分断攻防。];B[pd];W[dd];B[fc];W[df];B[jc];W[lc];B[kc];W[kd];B[ld])",
+            demoStartMove: 7
         ),
         AcademyLesson(
             id: "guide-ogs-live-import",

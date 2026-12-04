@@ -308,6 +308,10 @@ final class GoCoreTests: XCTestCase {
             if let pid = lesson.practicePuzzleID {
                 XCTAssertTrue(TsumegoLibrary.all.contains(where: { $0.id == pid }), "Missing puzzle \(pid)")
             }
+            if let quiz = lesson.quickQuiz {
+                XCTAssertFalse(quiz.options.isEmpty, "Empty quiz options for \(lesson.id)")
+                XCTAssertTrue((0..<quiz.options.count).contains(quiz.correctIndex), "Invalid quiz index for \(lesson.id)")
+            }
         }
     }
 

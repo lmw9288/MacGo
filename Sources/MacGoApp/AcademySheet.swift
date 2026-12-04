@@ -22,6 +22,7 @@ struct GoAcademySheet: View {
     @State private var showUnlearnedOnly: Bool = false
     @State private var puzzleDifficultyFilter: String = "全部"
     @State private var searchText: String = ""
+    @State private var quizSelections: [String: Int] = [:]
 
     private var filteredLessons: [AcademyLesson] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -371,6 +372,10 @@ struct GoAcademySheet: View {
                 .background(Color.teal.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
             }
 
+            if let quiz = lesson.quickQuiz {
+                quickQuizBox(lessonID: lesson.id, quiz: quiz)
+            }
+
             HStack(spacing: 8) {
                 if let sgf = lesson.demoSGF {
                     Button {
@@ -432,6 +437,60 @@ struct GoAcademySheet: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
         )
+    }
+
+    @ViewBuilder
+    private func quickQuizBox(lessonID: String, quiz: AcademyQuiz) -> some View {
+        let selected = quizSelections[lessonID]
+        VStack(alignment: .leading, spacing: 6) {
+            Label("随堂小测", systemImage: "questionmark.circle.fill")
+                .font(.caption2.bold())
+                .foregroundStyle(Color.accentColor)
+
+            Text(quiz.question)
+                .font(.caption.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 6) {
+                ForEach(Array(quiz.options.enumerated()), id: \.offset) { idx, option in
+                    let isPicked = selected == idx
+                    let isCorrect = idx == quiz.correctIndex
+                    let bgColor: Color = {
+                        guard isPicked else { return Color.primary.opacity(0.06) }
+                        return isCorrect ? Color.green.opacity(0.18) : Color.orange.opacity(0.2)
+                    }()
+                    let fgColor: Color = {
+                        guard isPicked else { return .primary }
+                        return isCorrect ? .green : .orange
+                    }()
+
+                    Button {
+                        quizSelections[lessonID] = idx
+                        if isCorrect {
+                            viewModel.markLessonCompleted(lessonID)
+                        }
+                    } label: {
+                        Text(option)
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(bgColor, in: Capsule())
+                            .foregroundStyle(fgColor)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if let selected {
+                Text((selected == quiz.correctIndex ? "答对了！" : "再想想：") + quiz.explanation)
+                    .font(.caption2)
+                    .foregroundStyle(selected == quiz.correctIndex ? .green : .orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func puzzleCard(_ puzzle: TsumegoPuzzle) -> some View {
