@@ -19,6 +19,7 @@ struct MacPhotoBoardSheet: View {
     @State private var nextTurn: StoneColor = .black
     @State private var komi: Double = 7.5
     @State private var sessionRecordID: UUID = UUID()
+    @State private var copiedSummary: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -156,9 +157,27 @@ struct MacPhotoBoardSheet: View {
                 Text(String(format: "参考中国规则数子（贴 %.1f 目）：黑 %.1f vs 白 %.1f · 点击交叉点可微调（空→黑→白）", komi, score.blackTotal, score.whiteTotal))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Label("已自动记入「拍照数子」历史记录", systemImage: "checkmark.circle.fill")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.green)
+                HStack(spacing: 8) {
+                    Label("已自动记入「拍照数子」历史记录", systemImage: "checkmark.circle.fill")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.green)
+                    Spacer()
+                    Button(copiedSummary ? "已复制" : "复制结果") {
+                        let summary = String(
+                            format: "【MacGo 拍照数子】%@ · 黑 %d 子 / 白 %d 子 · 贴 %.1f 目：黑 %.1f vs 白 %.1f（%@）",
+                            boardSize.displayName, blackCount, whiteCount, komi, score.blackTotal, score.whiteTotal, eval.leadDescription
+                        )
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(summary, forType: .string)
+                        copiedSummary = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            copiedSummary = false
+                        }
+                    }
+                    .font(.caption2)
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
 
                 if sourceImage != nil {
                     HStack {

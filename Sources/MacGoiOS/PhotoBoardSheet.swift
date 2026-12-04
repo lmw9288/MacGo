@@ -56,6 +56,7 @@ struct PhotoBoardSheet: View {
     @State private var nextTurn: StoneColor = .black
     @State private var komi: Double = 7.5
     @State private var sessionRecordID: UUID = UUID()
+    @State private var copiedSummary: Bool = false
 
     var body: some View {
         NavigationStack {
@@ -231,6 +232,20 @@ struct PhotoBoardSheet: View {
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(.green)
                     Spacer()
+                    Button(copiedSummary ? "已复制" : "复制结果") {
+                        let summary = String(
+                            format: "【MacGo 拍照数子】%@ · 黑 %d 子 / 白 %d 子 · 贴 %.1f 目：黑 %.1f vs 白 %.1f（%@）",
+                            boardSize.displayName, blackCount, whiteCount, komi, score.blackTotal, score.whiteTotal, eval.leadDescription
+                        )
+                        UIPasteboard.general.string = summary
+                        copiedSummary = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            copiedSummary = false
+                        }
+                    }
+                    .font(.caption2)
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
                 }
                 Text("点击棋盘交叉点可快速纠错（空 → 黑 → 白 → 空）")
                     .font(.caption2)
