@@ -904,8 +904,13 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             turn = turn.opposite
         }
 
-        // Fast area score ignoring 1-liberty dead stones
-        return board.chineseScore(komi: komi).winner
+        // Zero-allocation Chinese area score reusing rollout stamp buffers
+        return board.fastPlayoutWinner(
+            komi: komi,
+            stamp: &cavityStamp,
+            stampGen: &cavityStampGen,
+            stack: &oppStack
+        )
     }
 }
 

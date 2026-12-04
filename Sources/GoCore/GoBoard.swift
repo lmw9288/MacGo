@@ -797,6 +797,90 @@ public struct GoBoard: Equatable, Sendable {
         )
     }
 
+    /// Zero-allocation Chinese area winner check for hot MCTS rollouts.
+    public func fastPlayoutWinner(
+        komi: Double,
+        stamp: inout [UInt32],
+        stampGen: inout UInt32,
+        stack: inout [Int]
+    ) -> StoneColor {
+        let total = size * size
+        if stampGen == UInt32.max {
+            stamp.withUnsafeMutableBufferPointer { buf in
+                buf.initialize(repeating: 0)
+            }
+            stampGen = 1
+        } else {
+            stampGen += 1
+        }
+        let mark = stampGen
+
+        var blackScore = 0
+        var whiteScore = 0
+
+        for i in 0..<total {
+            if let stone = grid[i] {
+                if stone == .black { blackScore += 1 }
+                else { whiteScore += 1 }
+                continue
+            }
+            if stamp[i] == mark { continue }
+
+            var regionCount = 0
+            var touchesBlack = false
+            var touchesWhite = false
+            stack.removeAll(keepingCapacity: true)
+            stack.append(i)
+            stamp[i] = mark
+
+            while let curr = stack.popLast() {
+                regionCount += 1
+                let cy = curr / size
+                let cx = curr - cy * size
+                if cx > 0 {
+                    let nb = curr - 1
+                    if let c = grid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if stamp[nb] != mark {
+                        stamp[nb] = mark; stack.append(nb)
+                    }
+                }
+                if cx + 1 < size {
+                    let nb = curr + 1
+                    if let c = grid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if stamp[nb] != mark {
+                        stamp[nb] = mark; stack.append(nb)
+                    }
+                }
+                if cy > 0 {
+                    let nb = curr - size
+                    if let c = grid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if stamp[nb] != mark {
+                        stamp[nb] = mark; stack.append(nb)
+                    }
+                }
+                if cy + 1 < size {
+                    let nb = curr + size
+                    if let c = grid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if stamp[nb] != mark {
+                        stamp[nb] = mark; stack.append(nb)
+                    }
+                }
+            }
+
+            if touchesBlack && !touchesWhite {
+                blackScore += regionCount
+            } else if touchesWhite && !touchesBlack {
+                whiteScore += regionCount
+            }
+        }
+
+        return Double(blackScore) > Double(whiteScore) + komi ? .black : .white
+    }
+
     /// Returns per-intersection territory owner (`black` or `white`) for empty/dead points during scoring.
     public func territoryMap(deadStones: Set<BoardPoint> = []) -> [StoneColor?] {
         let total = size * size
