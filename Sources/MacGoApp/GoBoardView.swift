@@ -487,9 +487,21 @@ struct GoBoardView: View {
                 } else if showNumbers,
                           let num = moveNums[board.index(for: pt)],
                           num >= minVisibleNum {
-                    let numColor: Color = color == .black ? .white.opacity(0.92) : .black.opacity(0.85)
+                    let isLast = (lastPt == pt)
+                    if isLast {
+                        let outerRingRadius = radius * 0.80
+                        let outerRect = CGRect(x: cx - outerRingRadius, y: cy - outerRingRadius, width: outerRingRadius * 2, height: outerRingRadius * 2)
+                        context.stroke(
+                            Path(ellipseIn: outerRect),
+                            with: .color(color == .black ? Color.orange.opacity(0.92) : Color.red.opacity(0.85)),
+                            lineWidth: max(1.3, cellSize * 0.05)
+                        )
+                    }
+                    let numColor: Color = isLast
+                        ? (color == .black ? Color.orange : Color.red)
+                        : (color == .black ? .white.opacity(0.92) : .black.opacity(0.85))
                     let fontSize = max(8, cellSize * 0.34)
-                    let text = Text("\(num)").font(.system(size: fontSize, weight: .semibold, design: .rounded)).foregroundColor(numColor)
+                    let text = Text("\(num)").font(.system(size: fontSize, weight: isLast ? .bold : .semibold, design: .rounded)).foregroundColor(numColor)
                     context.draw(text, at: CGPoint(x: cx, y: cy))
                 } else if lastPt == pt {
                     let ringRadius = radius * 0.36
