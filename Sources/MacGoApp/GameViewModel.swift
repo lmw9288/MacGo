@@ -130,6 +130,7 @@ final class GameViewModel {
     var puzzleWalkthroughSteps: [PuzzleWalkthroughStep] = []
     var solvedPuzzleIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "MacGo.SolvedPuzzles") ?? [])
     var mistakePuzzleIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "MacGo.MistakePuzzles") ?? [])
+    var puzzleStreak: Int = UserDefaults.standard.integer(forKey: "MacGo.PuzzleStreak")
     var studiedClassicGameIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "MacGo.StudiedClassics") ?? [])
     var completedLessonIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "MacGo.CompletedLessons") ?? [])
     private var puzzleHadMistakeThisAttempt: Bool = false
@@ -1794,12 +1795,20 @@ final class GameViewModel {
         if solvedPuzzleIDs.insert(id).inserted {
             UserDefaults.standard.set(Array(solvedPuzzleIDs), forKey: "MacGo.SolvedPuzzles")
         }
-        if !puzzleHadMistakeThisAttempt, mistakePuzzleIDs.remove(id) != nil {
-            UserDefaults.standard.set(Array(mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
+        if !puzzleHadMistakeThisAttempt {
+            puzzleStreak += 1
+            UserDefaults.standard.set(puzzleStreak, forKey: "MacGo.PuzzleStreak")
+            if mistakePuzzleIDs.remove(id) != nil {
+                UserDefaults.standard.set(Array(mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
+            }
         }
     }
 
     private func markPuzzleMistake(_ id: String) {
+        if puzzleStreak != 0 {
+            puzzleStreak = 0
+            UserDefaults.standard.set(0, forKey: "MacGo.PuzzleStreak")
+        }
         if mistakePuzzleIDs.insert(id).inserted {
             UserDefaults.standard.set(Array(mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
         }

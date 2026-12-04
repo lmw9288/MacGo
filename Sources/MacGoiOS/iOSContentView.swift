@@ -816,6 +816,15 @@ struct iOSContentView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
+                if viewModel.puzzleStreak >= 2 {
+                    Text("连胜 \(viewModel.puzzleStreak)")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.green.opacity(0.18), in: Capsule())
+                        .foregroundStyle(.green)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
             }
 
             if !viewModel.puzzleWalkthroughSteps.isEmpty {

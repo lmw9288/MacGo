@@ -351,6 +351,14 @@ struct SidebarView: View {
                 Text("死活闯关：\(puzzle.title)")
                     .font(.caption.weight(.bold))
                 Spacer()
+                if viewModel.puzzleStreak >= 2 {
+                    Text("连胜 \(viewModel.puzzleStreak)")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(Color.green.opacity(0.18), in: Capsule())
+                        .foregroundStyle(.green)
+                }
                 if viewModel.mistakePuzzleIDs.contains(puzzle.id) {
                     Text("错题")
                         .font(.caption2.bold())
@@ -437,6 +445,13 @@ struct SidebarView: View {
                 if viewModel.puzzleStatus == .solved, viewModel.nextPuzzleCandidate != nil {
                     Button("下一题 →") { viewModel.startNextPuzzle() }
                         .buttonStyle(.borderedProminent)
+                }
+                if let mistakePuzzle = TsumegoLibrary.all.first(where: { viewModel.mistakePuzzleIDs.contains($0.id) && $0.id != puzzle.id }) {
+                    Button("错题(\(viewModel.mistakePuzzleIDs.count))") {
+                        viewModel.startPuzzle(mistakePuzzle)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.orange)
                 }
                 Button("随机") { viewModel.startRandomPuzzle() }
                     .buttonStyle(.bordered)
