@@ -1835,6 +1835,362 @@ public enum TsumegoLibrary {
                     explanation: "白棋反打 (1,0)，黑棋气紧反被白吃。"
                 )
             ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-51-t-four-kill",
+            title: "第 51 题 · 丁四点杀",
+            difficulty: "入门",
+            goal: "黑先点杀边线「丁四」",
+            hint: "白棋内部是「丁」字形四目空腔，抢占三叉交汇中心 (3,1) 即可一举杀棋！",
+            blackStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 5, y: 0), BoardPoint(x: 6, y: 1), BoardPoint(x: 6, y: 2),
+                BoardPoint(x: 5, y: 2), BoardPoint(x: 5, y: 3), BoardPoint(x: 4, y: 4),
+                BoardPoint(x: 3, y: 4), BoardPoint(x: 2, y: 4), BoardPoint(x: 1, y: 3), BoardPoint(x: 1, y: 2)
+            ],
+            whiteStones: [
+                BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 0), BoardPoint(x: 3, y: 0),
+                BoardPoint(x: 4, y: 0), BoardPoint(x: 5, y: 1), BoardPoint(x: 4, y: 2),
+                BoardPoint(x: 2, y: 2), BoardPoint(x: 2, y: 3), BoardPoint(x: 3, y: 3), BoardPoint(x: 4, y: 3)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 3, y: 1)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 稳稳点中「丁四」的中心枢纽 (3,1)！白棋无法再隔出两只独立真眼，净死。"
+            ],
+            whySolutionWorks: "「丁四」与「梅花五」相同，只有一个交汇中点 (3,1)，黑先点中即彻底破眼。",
+            whyOthersFail: "若黑点在侧翼 (2,1) 或 (4,1)，白棋反占 (3,1) 立刻两眼活棋。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 2, y: 1),
+                    label: "若错点侧翼 (2,1)",
+                    refutationMoves: [BoardPoint(x: 3, y: 1)],
+                    explanation: "白棋立即占中 (3,1) 形成两眼。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-52-knife-five-kill",
+            title: "第 52 题 · 刀把五点杀",
+            difficulty: "进阶",
+            goal: "黑先点杀「刀把五」",
+            hint: "白棋内部呈「刀把五」五目大眼，找准刀把与刀身的交界要点 (3,1) 点杀！",
+            blackStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 5, y: 0), BoardPoint(x: 6, y: 1), BoardPoint(x: 6, y: 2),
+                BoardPoint(x: 5, y: 2), BoardPoint(x: 5, y: 3), BoardPoint(x: 4, y: 4),
+                BoardPoint(x: 3, y: 4), BoardPoint(x: 2, y: 4), BoardPoint(x: 1, y: 4), BoardPoint(x: 0, y: 3)
+            ],
+            whiteStones: [
+                BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 0), BoardPoint(x: 3, y: 0),
+                BoardPoint(x: 4, y: 0), BoardPoint(x: 5, y: 1), BoardPoint(x: 4, y: 2),
+                BoardPoint(x: 1, y: 2), BoardPoint(x: 1, y: 3), BoardPoint(x: 2, y: 3),
+                BoardPoint(x: 3, y: 3), BoardPoint(x: 4, y: 3)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 3, y: 1)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 点中刀把五唯一要点 (3,1)！白棋四处漏风，再也做不出两只独立真眼。"
+            ],
+            whySolutionWorks: "刀把五的中心要点就在 (3,1)，黑先占中即彻底断绝两眼。",
+            whyOthersFail: "若黑错点 (4,1)，白棋立刻占领 (3,1) 做成两眼活棋。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 4, y: 1),
+                    label: "若错点右侧 (4,1)",
+                    refutationMoves: [BoardPoint(x: 3, y: 1)],
+                    explanation: "白棋立刻占中 (3,1) 活棋。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-53-side-connect-and-die",
+            title: "第 53 题 · 边线接不归",
+            difficulty: "入门",
+            goal: "黑先利用接不归吃白五子",
+            hint: "黑 1 先在一路 (4,0) 打吃，白若在 (3,1) 粘接，整块棋反而只剩 1 口气！",
+            blackStones: [
+                BoardPoint(x: 1, y: 0), BoardPoint(x: 1, y: 1), BoardPoint(x: 1, y: 2),
+                BoardPoint(x: 2, y: 2), BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 3),
+                BoardPoint(x: 5, y: 3), BoardPoint(x: 5, y: 2), BoardPoint(x: 5, y: 1), BoardPoint(x: 5, y: 0)
+            ],
+            whiteStones: [
+                BoardPoint(x: 2, y: 0), BoardPoint(x: 2, y: 1), BoardPoint(x: 3, y: 0), BoardPoint(x: 4, y: 1)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 4, y: 0),
+                BoardPoint(x: 3, y: 1),
+                BoardPoint(x: 4, y: 2)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 一路 (4,0) 打吃！左侧白三子只剩 (3,1) 最后一口气。",
+                "白 2 勉强在 (3,1) 粘连成五子，却发现整块只剩 (4,2) 一口气！",
+                "黑 3 在 (4,2) 一举提光白五子！"
+            ],
+            whySolutionWorks: "典型的「接不归」战术：打吃后对方即使粘接，整体气数依然只有 1 口气。",
+            whyOthersFail: "若黑先走 (3,1)，白棋占 (4,0) 轻松连回并保住两口气。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 3, y: 1),
+                    label: "若错走 (3,1)",
+                    refutationMoves: [BoardPoint(x: 4, y: 0)],
+                    explanation: "白棋在 (4,0) 稳稳连回，黑棋无法吃子。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-54-corner-snapback",
+            title: "第 54 题 · 角部倒扑提四子",
+            difficulty: "入门",
+            goal: "黑先用倒扑吃掉角部白棋",
+            hint: "白四子只剩 (0,0) 与 (1,0) 两口气，黑 1 故意送入 (1,0) 让白提，随后立刻反提！",
+            blackStones: [
+                BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 2), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 1), BoardPoint(x: 3, y: 0), BoardPoint(x: 4, y: 1), BoardPoint(x: 5, y: 0)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 1), BoardPoint(x: 2, y: 0)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 0, y: 0),
+                BoardPoint(x: 1, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 主动扑入 (1,0) 叫吃！",
+                "白 2 被迫在 (0,0) 提掉黑一子，但白五子整体只剩 (1,0) 一口气！",
+                "黑 3 立刻在 (1,0) 反提全部白棋，因为同时提多子，不受打劫限制！"
+            ],
+            whySolutionWorks: "主动送吃 1 子逼迫对手提子后只剩 1 口气，再瞬间反提多子，这就是「倒扑」。",
+            whyOthersFail: "若不扑入而随意走在外围 (4,0)，白棋只需补在 (1,0) 即可轻松做活。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 4, y: 0),
+                    label: "若错缓手 (4,0)",
+                    refutationMoves: [BoardPoint(x: 1, y: 0)],
+                    explanation: "白棋稳稳补在 (1,0)，角上两眼活棋。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-55-side-false-eye-kill",
+            title: "第 55 题 · 边线破除假眼",
+            difficulty: "入门",
+            goal: "黑先打吃破除白棋假眼",
+            hint: "白棋左右两块在一路 (3,0) 处断气相连，黑 1 直接在 (3,0) 提吃破眼！",
+            blackStones: [
+                BoardPoint(x: 1, y: 0), BoardPoint(x: 1, y: 1), BoardPoint(x: 1, y: 2),
+                BoardPoint(x: 2, y: 2), BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 2),
+                BoardPoint(x: 5, y: 2), BoardPoint(x: 6, y: 2), BoardPoint(x: 7, y: 1), BoardPoint(x: 7, y: 0), BoardPoint(x: 4, y: 1)
+            ],
+            whiteStones: [
+                BoardPoint(x: 2, y: 1), BoardPoint(x: 2, y: 0), BoardPoint(x: 3, y: 1),
+                BoardPoint(x: 4, y: 0), BoardPoint(x: 5, y: 0), BoardPoint(x: 5, y: 1)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 3, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 一路打吃在 (3,0)！直接提光左侧白三子并把整个角边彻底破眼。"
+            ],
+            whySolutionWorks: "(3,0) 是左右白棋联络的唯一咽喉，黑先占领不仅提吃三子，还使右侧只剩假眼。",
+            whyOthersFail: "若黑先走 (6,0)，白棋占 (3,0) 连成完整大块两眼活棋。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 6, y: 0),
+                    label: "若错走右侧 (6,0)",
+                    refutationMoves: [BoardPoint(x: 3, y: 0)],
+                    explanation: "白棋在 (3,0) 稳稳连成一片并做活。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-56-second-line-hane-liberty",
+            title: "第 56 题 · 二路阻断紧气",
+            difficulty: "进阶",
+            goal: "黑先抢占要点吃白大块",
+            hint: "黑 1 直接挡在 (2,0) 叫吃白子，不给白棋在边线长气连接的机会！",
+            blackStones: [
+                BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 1), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 6, y: 0), BoardPoint(x: 6, y: 1),
+                BoardPoint(x: 6, y: 2), BoardPoint(x: 5, y: 2), BoardPoint(x: 4, y: 3)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 2),
+                BoardPoint(x: 2, y: 3), BoardPoint(x: 3, y: 3), BoardPoint(x: 4, y: 2),
+                BoardPoint(x: 4, y: 1), BoardPoint(x: 4, y: 0), BoardPoint(x: 5, y: 1),
+                BoardPoint(x: 5, y: 0), BoardPoint(x: 3, y: 1)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 2, y: 0),
+                BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 3, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 抢占一路要点 (2,0)！直接把右侧白大块打成只剩 (3,0) 一口气。",
+                "白 2 只好尝试从左侧 (1,0) 紧气反击，但慢了一拍。",
+                "黑 3 落于 (3,0)，一举提光白大块！"
+            ],
+            whySolutionWorks: "对杀只差一步时，抢占既能连接自己又能直接叫吃对方的急所 (2,0) 是致胜关键。",
+            whyOthersFail: "若黑先退缩在 (1,0)，白棋占 (2,0) 反紧黑气，黑棋反而气紧被吃。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 1, y: 0),
+                    label: "若错退 (1,0)",
+                    refutationMoves: [BoardPoint(x: 2, y: 0)],
+                    explanation: "白棋占领 (2,0) 延出气来并反吃黑棋。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-57-first-line-clamp-connect",
+            title: "第 57 题 · 一路夹渡过联络",
+            difficulty: "进阶",
+            goal: "黑先让左右两块黑棋渡过连通",
+            hint: "黑两块棋隔在二路，黑 1 在一路 (3,0) 夹击，左右必能连回家！",
+            blackStones: [
+                BoardPoint(x: 1, y: 0), BoardPoint(x: 1, y: 1), BoardPoint(x: 1, y: 2),
+                BoardPoint(x: 4, y: 1), BoardPoint(x: 4, y: 2), BoardPoint(x: 5, y: 2), BoardPoint(x: 0, y: 2)
+            ],
+            whiteStones: [
+                BoardPoint(x: 2, y: 1), BoardPoint(x: 3, y: 1), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 0, y: 1), BoardPoint(x: 5, y: 1)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 3, y: 0),
+                BoardPoint(x: 2, y: 0),
+                BoardPoint(x: 4, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 轻灵在一线 (3,0) 夹渡！同时瞄准左右两条联络通道。",
+                "白 2 试图从 (2,0) 阻断黑棋左侧联络。",
+                "黑 3 顺势在 (4,0) 粘连，稳稳渡过回家！"
+            ],
+            whySolutionWorks: "边线渡过常用「一路尖/夹」制造见合联络点，白棋堵一头则另一头必通。",
+            whyOthersFail: "若黑贪快先走 (2,0)，白棋直接在 (3,0) 阻断即可切断黑棋。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 2, y: 0),
+                    label: "若错走 (2,0)",
+                    refutationMoves: [BoardPoint(x: 3, y: 0)],
+                    explanation: "白棋在 (3,0) 冷静挡住，黑棋左右无法连通。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-58-corner-seki-avoid-ko",
+            title: "第 58 题 · 角部封口成双活",
+            difficulty: "进阶",
+            goal: "黑先封住外气形成双活",
+            hint: "角上黑三子与白大块共用两口公气，黑 1 只需在 (0,3) 封住最后外气即成双活！",
+            blackStones: [
+                BoardPoint(x: 0, y: 0), BoardPoint(x: 0, y: 1), BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 1, y: 3), BoardPoint(x: 2, y: 3), BoardPoint(x: 3, y: 3),
+                BoardPoint(x: 4, y: 3), BoardPoint(x: 4, y: 2), BoardPoint(x: 4, y: 1), BoardPoint(x: 4, y: 0)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 2), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 2, y: 1), BoardPoint(x: 3, y: 2), BoardPoint(x: 3, y: 1), BoardPoint(x: 3, y: 0)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 0, y: 3)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 在 (0,3) 稳稳封住白棋最后一口外气！双方共用 (1,1) 与 (2,0) 两口公气，谁先紧气谁被反吃，形成双活！"
+            ],
+            whySolutionWorks: "封住白棋外气后，白无法从外侧紧气也无法自撞公气，角上黑三子安全双活。",
+            whyOthersFail: "若黑误入公气 (1,1)，白棋立刻在 (2,0) 提光黑角三子。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 1, y: 1),
+                    label: "若错填公气 (1,1)",
+                    refutationMoves: [BoardPoint(x: 2, y: 0)],
+                    explanation: "白棋在 (2,0) 立刻提光角上黑三子！"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-59-squeeze-three",
+            title: "第 59 题 · 滚打包收先手",
+            difficulty: "进阶",
+            goal: "黑先利用边角扑打收网",
+            hint: "黑 1 先在一线 (1,0) 扑入，不给白棋在角部轻松做眼的机会！",
+            blackStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 1),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 2), BoardPoint(x: 4, y: 3),
+                BoardPoint(x: 4, y: 4), BoardPoint(x: 2, y: 4)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 2), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 3), BoardPoint(x: 2, y: 3), BoardPoint(x: 1, y: 3)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 2, y: 0),
+                BoardPoint(x: 3, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 抢占一线 (1,0) 先手压缩白棋边角空间。",
+                "白 2 试图在 (2,0) 阻挡。",
+                "黑 3 顺势在 (3,0) 延展并持续外围施压。"
+            ],
+            whySolutionWorks: "先抢占一线急所压缩空间，后续可配合外围打吃继续紧逼。",
+            whyOthersFail: "若黑先走 (3,0)，白棋抢占 (1,0) 轻松扩大眼位。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 3, y: 0),
+                    label: "若错走右侧 (3,0)",
+                    refutationMoves: [BoardPoint(x: 1, y: 0)],
+                    explanation: "白棋占领 (1,0) 后边角空间宽敞。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-60-monkey-jump-capture",
+            title: "第 60 题 · 大猿伸腿收官手筋",
+            difficulty: "进阶",
+            goal: "黑先深入一路先手搜刮并联络",
+            hint: "己方右侧二路有强援，黑 1 从 (3,0) 一路大飞跳入，白挡则黑轻松连回！",
+            blackStones: [
+                BoardPoint(x: 5, y: 1), BoardPoint(x: 5, y: 2),
+                BoardPoint(x: 5, y: 3), BoardPoint(x: 6, y: 2)
+            ],
+            whiteStones: [
+                BoardPoint(x: 2, y: 1), BoardPoint(x: 2, y: 2), BoardPoint(x: 2, y: 3),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 3, y: 3), BoardPoint(x: 3, y: 1)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 3, y: 0),
+                BoardPoint(x: 2, y: 0),
+                BoardPoint(x: 4, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 施展「大猿伸腿」深入一路 (3,0)！",
+                "白 2 只好在 (2,0) 挡住防止黑棋继续往左搜刮。",
+                "黑 3 冷静在 (4,0) 虎住连回右侧强援，大获全胜！"
+            ],
+            whySolutionWorks: "二路有强援时，一路「大猿伸腿」能先手深入对方边空数路并安然连回，是收官阶段极高效率的手筋。",
+            whyOthersFail: "若黑只在 (4,0) 退缩爬行，白棋在 (3,0) 挡住即可多守住数目边空。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 4, y: 0),
+                    label: "若保守退在 (4,0)",
+                    refutationMoves: [BoardPoint(x: 3, y: 0)],
+                    explanation: "白棋直接在 (3,0) 挡住，白白损失了大量一路边空。"
+                )
+            ]
         )
     ]
 }

@@ -213,7 +213,8 @@ public enum GoAcademyLibrary {
                 "终局点目时双活双方都是活棋，切忌画蛇添足去紧气"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[双活（Seki）经典棋形：黑 1 封住外气后，角上黑三子与白棋块共用 (1,1) 与 (2,0) 两口公气，谁先紧气谁就被反吃，因此双方均活。]AB[aa][ab][ba][bd][cd][dd][ed][ec][eb][ea]AW[ac][bc][cc][cb][dc][db][da];B[ad])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            practicePuzzleID: "tsumego-58-corner-seki-avoid-ko"
         ),
         AcademyLesson(
             id: "rule-pass-scoring",
@@ -487,7 +488,8 @@ public enum GoAcademyLibrary {
                 "使用前需确认己方二路援兵够厚，不会被直接切断"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[大猿伸腿收官演示：黑 1 深入一路搜刮白边空，并顺势与右侧援军联络。]AB[fb][fc][fd][gc]AW[cb][cc][cd][dc][dd][db];B[da];W[ca];B[ea])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            practicePuzzleID: "tsumego-60-monkey-jump-capture"
         ),
         AcademyLesson(
             id: "tactic-golden-chicken",
@@ -503,6 +505,7 @@ public enum GoAcademyLibrary {
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[金鸡独立演示：黑 1 一路立下，左右两边形成不入气杀棋之形。]AB[ab][bb][cb][db][eb][fb][fc][fd][bc]AW[ac][cc][dc][ec][ad][bd];B[ba];W[ca];B[da])",
             demoStartMove: 0,
+            practicePuzzleID: "tsumego-47-golden-chicken",
             quickQuiz: AcademyQuiz(
                 question: "「金鸡独立」手筋最神奇的效果是什么？",
                 options: ["使左右两边同时变成对手的禁入点（不入气）", "强制进入打劫", "直接让子"],
@@ -569,6 +572,7 @@ public enum GoAcademyLibrary {
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[对杀延气演示：黑 1 往角部延气，有效增加己方气数。]AB[bb][bc][bd][cc][dc][eb]AW[ab][ac][ad][ae][be][ce][de][ec][ed];B[ba];W[ca];B[aa])",
             demoStartMove: 0,
+            practicePuzzleID: "tsumego-50-liberty-race-stand",
             quickQuiz: AcademyQuiz(
                 question: "双方无眼对杀且己方刚好少 1 口气时，最优先应该寻找什么手段？",
                 options: ["边角延气或有眼杀无眼", "直接紧公气", "连续虚着"],
