@@ -64,8 +64,6 @@ struct LiveBroadcastSheet: View {
 
             if let target = activeTarget {
                 embeddedPlayerSection(for: target)
-            } else if viewModel.isLoadingBroadcasts {
-                loadingVideoPlaceholder
             }
 
             ScrollView {
@@ -76,11 +74,11 @@ struct LiveBroadcastSheet: View {
                 .padding(.vertical, 2)
             }
             #if os(macOS)
-            .frame(minHeight: 190, maxHeight: 240)
+            .frame(minHeight: activeTarget == nil ? 360 : 200, maxHeight: activeTarget == nil ? 460 : 250)
             #endif
 
             HStack {
-                Text("打开即播：中文围棋解说（笑说围棋 / 佳泓 / 围棋学堂）及日韩官方赛事")
+                Text(activeTarget == nil ? "点击任意解说或直播视频即可在应用内播放" : "切换下方条目可播放其他视频，或点右上角收起播放器")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -91,14 +89,12 @@ struct LiveBroadcastSheet: View {
         }
         .padding(isCompactWidth ? 14 : 20)
         #if os(macOS)
-        .frame(width: 880)
+        .frame(width: activeTarget == nil ? 640 : 880)
+        .animation(.easeInOut(duration: 0.2), value: activeTarget?.id)
         #endif
         .task {
             if viewModel.broadcastEntries.isEmpty {
                 await viewModel.refreshBroadcastFeeds()
-            }
-            if activeTarget == nil, let initial = preferredInitialEntry(from: viewModel.broadcastEntries) {
-                selectEntry(initial)
             }
         }
     }
@@ -108,7 +104,7 @@ struct LiveBroadcastSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("围棋直播与官方视频解说")
                     .font(.title3.bold())
-                Text("免登录应用内直看 · 自动播放最新赛事直播与职业棋手讲棋视频")
+                Text("免登录应用内直看 · 选择想看的中文围棋解说与官方赛事直播视频")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -117,9 +113,6 @@ struct LiveBroadcastSheet: View {
             Button {
                 Task {
                     await viewModel.refreshBroadcastFeeds()
-                    if activeTarget == nil, let initial = preferredInitialEntry(from: viewModel.broadcastEntries) {
-                        selectEntry(initial)
-                    }
                 }
             } label: {
                 if viewModel.isLoadingBroadcasts {
@@ -134,18 +127,6 @@ struct LiveBroadcastSheet: View {
             .controlSize(.small)
             .disabled(viewModel.isLoadingBroadcasts)
         }
-    }
-
-    private var loadingVideoPlaceholder: some View {
-        VStack(spacing: 10) {
-            ProgressView()
-            Text("正在加载最新围棋直播与官方解说视频...")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: isCompactWidth ? 220 : 380)
-        .background(Color.black.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
     }
 
     @ViewBuilder
@@ -188,6 +169,17 @@ struct LiveBroadcastSheet: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
+
+                Button {
+                    activeTarget = nil
+                    webErrorText = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("收起播放器")
             }
 
             if let webErrorText {
@@ -244,7 +236,16 @@ struct LiveBroadcastSheet: View {
                     .foregroundStyle(.orange)
             }
 
-            if filteredEntries.isEmpty && !viewModel.isLoadingBroadcasts {
+            if viewModel.isLoadingBroadcasts && filteredEntries.isEmpty {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("正在拉取中文围棋解说与官方赛事直播列表...")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 16)
+            } else if filteredEntries.isEmpty {
                 Text("暂未获取到视频更新，请检查网络后点击右上角「刷新」。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -349,15 +350,6 @@ struct LiveBroadcastSheet: View {
         }
         .padding(10)
         .background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
-    }
-
-    private func preferredInitialEntry(from entries: [GoBroadcastEntry]) -> GoBroadcastEntry? {
-        let chineseEntries = entries.filter { $0.region == "中文" }
-        let pool = chineseEntries.isEmpty ? entries : chineseEntries
-        return pool.first { entry in
-            let lower = entry.title.lowercased()
-            return lower.contains("live") || entry.title.contains("生中계") || entry.title.contains("ライブ") || entry.title.contains("直播")
-        } ?? pool.first
     }
 
     private func selectEntry(_ entry: GoBroadcastEntry) {
