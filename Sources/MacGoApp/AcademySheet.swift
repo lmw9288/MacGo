@@ -16,7 +16,7 @@ struct GoAcademySheet: View {
         false
         #endif
     }
-    @State private var selectedCategory: AcademyCategory = .rules
+    @State private var selectedCategory: AcademyCategory = .beginner
     @State private var showUnsolvedOnly: Bool = false
     @State private var showMistakesOnly: Bool = false
     @State private var showUnlearnedOnly: Bool = false
@@ -62,19 +62,36 @@ struct GoAcademySheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MacGo 围棋教学中心")
                         .font(.title3.bold())
-                    Text("包含规则术语、经典定式演示、名局关键手精解与软件操作指南")
+                    Text("参考 Online-Go.com 体系：从零基础 8 步入门、吃子手筋、布局定式到死活闯关")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
             }
 
-            Picker("分类", selection: $selectedCategory) {
-                ForEach(AcademyCategory.allCases) { cat in
-                    Text(cat.rawValue).tag(cat)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(AcademyCategory.allCases) { cat in
+                        let isSelected = selectedCategory == cat
+                        Button {
+                            selectedCategory = cat
+                        } label: {
+                            Text(cat.rawValue)
+                                .font(.caption.weight(isSelected ? .bold : .medium))
+                                .lineLimit(1)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(
+                                    isSelected ? Color.accentColor : Color.primary.opacity(0.06),
+                                    in: Capsule()
+                                )
+                                .foregroundStyle(isSelected ? .white : .primary)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
-            .pickerStyle(.segmented)
 
             TextField(
                 selectedCategory == .puzzles ? "搜索死活题（如 倒扑 / 打劫 / 曲四 / 征子）..." : "搜索教程关键字...",
@@ -197,21 +214,54 @@ struct GoAcademySheet: View {
                             }
                         }
                     } else {
+                        let categoryLessons = GoAcademyLibrary.lessons.filter { $0.category == selectedCategory }
+                        let categoryDone = categoryLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
                         let nonPuzzleLessons = GoAcademyLibrary.lessons.filter { $0.category != .puzzles }
-                        let doneCount = nonPuzzleLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
-                        HStack(spacing: 10) {
-                            Text("专题学习进度：已掌握 \(doneCount) / \(nonPuzzleLessons.count) 课")
-                                .font(.caption.bold())
-                            Spacer()
-                            Toggle("仅未学", isOn: $showUnlearnedOnly)
-                                .toggleStyle(.switch)
-                                .controlSize(.mini)
-                                .font(.caption2)
-                            ProgressView(
-                                value: Double(doneCount),
-                                total: Double(max(1, nonPuzzleLessons.count))
-                            )
-                            .frame(width: 90)
+                        let totalDone = nonPuzzleLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+                        let nextLesson = categoryLessons.first(where: { !viewModel.completedLessonIDs.contains($0.id) && $0.demoSGF != nil })
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(selectedCategory.rawValue)：已掌握 \(categoryDone) / \(categoryLessons.count) 课")
+                                        .font(.caption.bold())
+                                    Text("总学习进度 \(totalDone) / \(nonPuzzleLessons.count) 课")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Toggle("仅未学", isOn: $showUnlearnedOnly)
+                                    .toggleStyle(.switch)
+                                    .controlSize(.mini)
+                                    .font(.caption2)
+                                ProgressView(
+                                    value: Double(categoryDone),
+                                    total: Double(max(1, categoryLessons.count))
+                                )
+                                .frame(width: 84)
+                            }
+
+                            if let nextLesson, let sgf = nextLesson.demoSGF {
+                                Button {
+                                    viewModel.markLessonCompleted(nextLesson.id)
+                                    viewModel.loadAcademyDemo(
+                                        title: nextLesson.title,
+                                        sgf: sgf,
+                                        startAtMove: nextLesson.demoStartMove ?? 0
+                                    )
+                                    dismiss()
+                                } label: {
+                                    Label(
+                                        nextLesson.stepNumber.map { "继续第 \($0) 课：\(nextLesson.title)" } ?? "继续学习：\(nextLesson.title)",
+                                        systemImage: "play.fill"
+                                    )
+                                    .font(.caption.bold())
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                            }
                         }
                         .padding(10)
                         .background(Color.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
@@ -264,9 +314,23 @@ struct GoAcademySheet: View {
     private func lessonCard(_ lesson: AcademyLesson) -> some View {
         let isCompleted = viewModel.completedLessonIDs.contains(lesson.id)
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(lesson.title)
-                    .font(.headline)
+            HStack(alignment: .center, spacing: 6) {
+                if let step = lesson.stepNumber {
+                    Text("第 \(step) 课")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+                        .foregroundStyle(Color.accentColor)
+                }
+                if let badge = lesson.levelBadge {
+                    Text(badge)
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.teal.opacity(0.14), in: Capsule())
+                        .foregroundStyle(.teal)
+                }
                 if isCompleted {
                     Label("已学习", systemImage: "checkmark.circle.fill")
                         .font(.caption2.bold())
@@ -276,12 +340,36 @@ struct GoAcademySheet: View {
                 Text(lesson.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
+
+            Text(lesson.title)
+                .font(.headline)
 
             Text(lesson.content)
                 .font(.callout)
                 .foregroundStyle(.primary.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)
+
+            if !lesson.keyTakeaways.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(lesson.keyTakeaways, id: \.self) { point in
+                        HStack(alignment: .top, spacing: 6) {
+                            Image(systemName: "checkmark.circle")
+                                .font(.caption2)
+                                .foregroundStyle(.teal)
+                                .padding(.top, 2)
+                            Text(point)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.teal.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+            }
 
             HStack(spacing: 8) {
                 if let sgf = lesson.demoSGF {
@@ -297,6 +385,19 @@ struct GoAcademySheet: View {
                         Label("在棋盘演示", systemImage: "play.rectangle")
                     }
                     .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                }
+
+                if let puzzleID = lesson.practicePuzzleID,
+                   let puzzle = TsumegoLibrary.all.first(where: { $0.id == puzzleID }) {
+                    Button {
+                        viewModel.markLessonCompleted(lesson.id)
+                        viewModel.startPuzzle(puzzle)
+                        dismiss()
+                    } label: {
+                        Label("随堂练一题", systemImage: "target")
+                    }
+                    .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
 

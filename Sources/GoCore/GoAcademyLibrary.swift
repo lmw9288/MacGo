@@ -1,8 +1,9 @@
 import Foundation
 
 public enum AcademyCategory: String, CaseIterable, Identifiable, Sendable {
-    case rules = "规则与术语"
-    case joseki = "定式详解"
+    case beginner = "从零开始"
+    case tactics = "吃子与手筋"
+    case joseki = "布局与定式"
     case puzzles = "死活闯关"
     case classics = "名局精解"
     case appGuide = "软件操作"
@@ -13,105 +14,273 @@ public enum AcademyCategory: String, CaseIterable, Identifiable, Sendable {
 public struct AcademyLesson: Identifiable, Equatable, Sendable {
     public let id: String
     public let category: AcademyCategory
+    public let stepNumber: Int?
+    public let levelBadge: String?
     public let title: String
     public let subtitle: String
     public let content: String
+    public let keyTakeaways: [String]
     public let demoSGF: String?
     public let demoStartMove: Int?
     public let classicGameID: String?
+    public let practicePuzzleID: String?
 
     public init(
         id: String,
         category: AcademyCategory,
+        stepNumber: Int? = nil,
+        levelBadge: String? = nil,
         title: String,
         subtitle: String,
         content: String,
+        keyTakeaways: [String] = [],
         demoSGF: String? = nil,
         demoStartMove: Int? = nil,
-        classicGameID: String? = nil
+        classicGameID: String? = nil,
+        practicePuzzleID: String? = nil
     ) {
         self.id = id
         self.category = category
+        self.stepNumber = stepNumber
+        self.levelBadge = levelBadge
         self.title = title
         self.subtitle = subtitle
         self.content = content
+        self.keyTakeaways = keyTakeaways
         self.demoSGF = demoSGF
         self.demoStartMove = demoStartMove
         self.classicGameID = classicGameID
+        self.practicePuzzleID = practicePuzzleID
     }
 }
 
 public enum GoAcademyLibrary {
     public static let lessons: [AcademyLesson] = [
-        // MARK: - 1. 规则与术语
+        // MARK: - 1. 从零开始（参考 OGS Learn to Play Go 渐进课程）
         AcademyLesson(
-            id: "rule-liberties-capture",
-            category: .rules,
-            title: "气与提子",
-            subtitle: "围棋最核心的生存法则",
-            content: "棋子在棋盘上与它直线紧邻的空交叉点称为「气」。相连的同色棋子共享所有气。当一块棋的气全部被对方堵死（气数为 0）时，这块棋就会被「提子」移出棋盘。当一块棋只剩 1 口气时称为「叫吃（打吃）」，MacGo 会用橙色圆圈提醒你。",
-            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[ba];W[aa];B[ab])",
+            id: "rule-board-liberties-intro",
+            category: .beginner,
+            stepNumber: 1,
+            levelBadge: "零基础",
+            title: "认识棋盘、落子与棋子的「气」",
+            subtitle: "第 1 课：从第一颗棋子开始",
+            content: "围棋由黑先白后交替落子在棋盘线的「交叉点」上（不是格子里）。棋子直线紧邻的空交叉点称为「气」。因为边界不同，一颗棋子在中腹有 4 口气，在边线上只有 3 口气，而在角落里只有 2 口气。",
+            keyTakeaways: [
+                "落子在线条交叉点，黑棋先走、白棋后走",
+                "中腹一子 4 气、边上一子 3 气、角上一子 2 气",
+                "同色棋子直线相连后共用所有气，气越长越安全"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[第 1 课：中腹 E5 有 4 气、边线 E9 有 3 气、角部 A9 只有 2 气。]PB[黑方教学]PW[白方教学];B[ee];W[ea];B[aa];W[fe])",
             demoStartMove: 3
         ),
         AcademyLesson(
+            id: "rule-liberties-capture",
+            category: .beginner,
+            stepNumber: 2,
+            levelBadge: "零基础",
+            title: "叫吃与提子（吃掉对方的棋）",
+            subtitle: "第 2 课：围棋最核心的胜负动作",
+            content: "当一块棋只剩最后 1 口气时称为「叫吃（打吃）」，MacGo 会用橙色圆圈提醒你。只要把对方棋块的所有气都堵死（气数降为 0），就可以把这些棋子从棋盘上提走。",
+            keyTakeaways: [
+                "对方只剩 1 口气就是「叫吃」，再堵最后一口气即可提子",
+                "相连的整块棋只要没气了就会被一起提走",
+                "自己被叫吃时，可以往空位长气或反提对方来救活"
+            ],
+            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[ba];W[aa];B[ab])",
+            demoStartMove: 3,
+            practicePuzzleID: "tsumego-1-capture-corner"
+        ),
+        AcademyLesson(
+            id: "rule-connect-cut",
+            category: .beginner,
+            stepNumber: 3,
+            levelBadge: "零基础",
+            title: "连接、长气与切断",
+            subtitle: "第 3 课：团结起来才不会被分而歼之",
+            content: "实战中孤立的单子容易被逐个击破，因此要把己方棋子「连」成一块共享气数；反过来，切断对手两块棋的联络（「分断」）往往是进攻的起点。最常见的连接手筋包括粘、虎口与双。",
+            keyTakeaways: [
+                "「粘」是最结实的连接，「虎口」既连接又防切断",
+                "被叫吃时优先考虑「长出」或「粘接」来增加气数",
+                "看到对手棋形有斜角断点时，可观察能否直接冲断"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连接与切断演示：黑 7 在 E6 虎口稳稳连成一片，防止白棋分断。]PB[黑方教学]PW[白方教学];B[dd];W[de];B[ee];W[ef];B[fd];W[ce];B[ed])",
+            demoStartMove: 7,
+            practicePuzzleID: "tsumego-18-cut-and-capture"
+        ),
+        AcademyLesson(
             id: "rule-suicide",
-            category: .rules,
-            title: "禁入点（禁止自杀）",
-            subtitle: "不能白白送掉自己的棋",
-            content: "如果落子后己方棋块气数为 0，且没有提掉对方的任何棋子，这个位置就是「禁入点」，规则不允许落子（悬停时会显示红色叉号）。但如果你落子后能立刻提掉对方棋子从而腾出气来，则是合法的「提子优先」。",
+            category: .beginner,
+            stepNumber: 4,
+            levelBadge: "零基础",
+            title: "禁入点（禁止自杀）与提子优先",
+            subtitle: "第 4 课：不能白白送死，但提子例外",
+            content: "如果落子后己方棋块气数为 0，且没有提掉对方任何棋子，这个位置就是「禁入点」，规则禁止落子（MacGo 悬停会提示红叉）。但若这手棋恰好能把对方整块棋的气堵光并提掉，则是合法的「提子优先」。",
+            keyTakeaways: [
+                "落子后自己没气且吃不到对手 = 禁入点（禁止自杀）",
+                "落子后能立刻提掉对手棋子腾出气 = 合法（提子优先）"
+            ],
             demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[ba];W[ee];B[ab])",
             demoStartMove: 3
         ),
         AcademyLesson(
             id: "rule-ko",
-            category: .rules,
+            category: .beginner,
+            stepNumber: 5,
+            levelBadge: "零基础",
             title: "打劫（Ko）规则",
-            subtitle: "防止无限循环提子",
-            content: "双方可以互相单子反提的棋形称为「劫」。为了防止双方无限来回提子，规则规定：一方提劫后，对方**不能立即回提**，必须先在棋盘其他地方走一手（「寻劫材」），之后才能把劫提回来。",
+            subtitle: "第 5 课：防止无限来回提子",
+            content: "双方可以互相单子反提的棋形称为「劫」。为了防止对局无限循环，规则规定：一方提劫后，对方不能在下一手立刻回提，必须先在棋盘其他地方走一手（「寻劫材」），之后才能把劫提回来。",
+            keyTakeaways: [
+                "提劫后，对手不能「立即回提」同一个点",
+                "想回提必须先走一手「劫材」逼对手应一手，再回来提劫"
+            ],
             demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[eb];W[fb];B[dc];W[gc];B[ed];W[fd];B[ec];W[fc])",
             demoStartMove: 7
         ),
         AcademyLesson(
             id: "rule-eyes",
-            category: .rules,
+            category: .beginner,
+            stepNumber: 6,
+            levelBadge: "零基础",
             title: "真眼与活棋（两眼活）",
-            subtitle: "为什么两只真眼永远杀不死",
-            content: "被己方棋子完全围住的单个空点称为「眼」。如果一只眼的对角线也牢牢掌握在己方手中，就是「真眼」。一块棋只要拥有**两只独立的真眼**，对方就永远无法同时堵死两只眼（每手都会触发禁入点），这块棋就成为打不死的「活棋」。"
+            subtitle: "第 6 课：为什么两只真眼永远杀不死",
+            content: "被己方棋子完全围住、且斜角也稳固控制的单个空点称为「真眼」。一块棋只要拥有两只独立的真眼，对手永远无法同时堵死两只眼（因为每只眼都是对手的禁入点），这块棋就成了打不死的「活棋」。",
+            keyTakeaways: [
+                "只有 1 只眼最终会被对手填满外气后扑杀",
+                "拥有 2 只独立真眼，对手永远无法同时填满，彻底做活"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[两眼活棋演示：黑 1 补强后，角上形成 (0,0) 与 (2,0) 两只真眼，彻底活棋。]AB[ab][ba][bb][cb][da]AW[ac][bc][cc][dc][ec][eb][ea];B[db])",
+            demoStartMove: 1,
+            practicePuzzleID: "tsumego-5-make-two-eyes"
+        ),
+        AcademyLesson(
+            id: "rule-seki",
+            category: .beginner,
+            stepNumber: 7,
+            levelBadge: "零基础",
+            title: "双活（Seki）：互不能杀的平衡",
+            subtitle: "第 7 课：公气与双活点目",
+            content: "当黑白双方棋块彼此包围、共用最后几口「公气」，且任何一方先去紧对方的气都会立刻变成自撞送吃时，这种双方都无法吃掉对方的局面就叫做「双活（Seki）」。终局时双活棋块均算作活棋。",
+            keyTakeaways: [
+                "双方共用最后几口公气，谁先紧气谁被反杀",
+                "终局点目时双活双方都是活棋，切忌画蛇添足去紧气"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[双活（Seki）经典棋形：黑 1 封住外气后，角上黑三子与白棋块共用 (1,1) 与 (2,0) 两口公气，谁先紧气谁就被反吃，因此双方均活。]AB[aa][ab][ba][bd][cd][dd][ed][ec][eb][ea]AW[ac][bc][cc][cb][dc][db][da];B[ad])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-pass-scoring",
-            category: .rules,
-            title: "虚着与终局点目（中国规则）",
-            subtitle: "怎么判断终局与算胜负",
-            content: "棋局收官完毕、双方认为没有可争之处时，可点击「虚着」（停一手）。当双方**连续两手虚着**，即进入「终局点目」阶段。MacGo 采用中国规则数子法（分先黑贴 7.5 目，让子局黑贴 0.5 目）：计算双方活子数加上围住的空交叉点数，白方再加上贴目，多者获胜。"
+            category: .beginner,
+            stepNumber: 8,
+            levelBadge: "零基础",
+            title: "虚着、终局与中国规则数子",
+            subtitle: "第 8 课：一盘棋怎么结束、怎么算谁赢",
+            content: "当双方都认为没有可争之空或可下之子时，可点击「虚着」（停一手）。连续两手虚着即进入「终局点目」。MacGo 采用中国规则数子法（黑贴 7.5 目）：活子数 + 围住的空点，加上白方贴目后多者获胜。",
+            keyTakeaways: [
+                "双方连续两手「虚着」即进入终局点目",
+                "中国规则：子空皆地，分先黑贴 7.5 目（让子局贴 0.5 目）"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[终局数子示意：黑棋稳围左侧、白棋稳围右侧，双方确认无争点后即可虚着结算。]AB[ca][cb][cc][cd][ce][cf][cg][ch][ci]AW[fa][fb][fc][fd][fe][ff][fg][fh][fi];B[da];W[ea])",
+            demoStartMove: 2
         ),
+
+        // MARK: - 2. 吃子与手筋（OGS Basics & Puzzles 进阶）
         AcademyLesson(
-            id: "rule-ladder-net",
-            category: .rules,
-            title: "征子（扭羊头）与枷吃",
-            subtitle: "最常用的追杀吃子手筋",
-            content: "「征子」是连续叫吃对方，逼迫对方只能沿着单一斜线逃跑直到撞上棋盘边线或己方接应子（引征）被全歼。「枷吃」则是从上方虚罩住对方一子，使其无论往哪边长气都会被吃。当征子不利（对方有引征）时，往往改用枷吃。",
-            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[dd];W[de];B[ee];W[df];B[ef];W[dg];B[eg])",
-            demoStartMove: 7
+            id: "rule-false-eye",
+            category: .tactics,
+            stepNumber: 1,
+            levelBadge: "入门",
+            title: "真眼与假眼识别",
+            subtitle: "为什么看起来有两只眼还是被杀了？",
+            content: "初学者最容易吃亏的是把「假眼」当成真眼：真眼要求眼位斜角也由己方控制（边上占 2 个、角上占 1 个）。如果斜角被对方占领且没有补棋手段，构成眼位的棋块其实互不相连，气紧时会被对手直接「破眼」。",
+            keyTakeaways: [
+                "中腹真眼至少占 3 个斜角，边上至少 2 个，角上必须占 1 个",
+                "斜角失守的眼位通常是假眼，气紧时可直接扑入破眼"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[假眼破眼演示：白虽在角上看似有眼，但斜角 (1,1) 与 (2,1) 均被黑占，黑 1 扑入 (0,0) 直接破眼提子。]AB[bb][cb][da][db][dc][dd][de][df][cf][bf][af]AW[ba][ca][ab][ac][bc][cc][cd][ce][be][ae][ad];B[aa];W[ba];B[ca])",
+            demoStartMove: 0,
+            practicePuzzleID: "tsumego-8-throw-in-false-eye"
         ),
         AcademyLesson(
             id: "rule-snapback-double-atari",
-            category: .rules,
+            category: .tactics,
+            stepNumber: 2,
+            levelBadge: "入门",
             title: "双打吃与扑（倒扑）",
-            subtitle: "一子两用的经典战术",
-            content: "「双打吃」指落下一子后同时使对方的两块棋各剩 1 口气，对方只能救一块而必丢另一块。「扑」则是主动送入对方虎口让对方提掉，使对方提子后形成自紧气（剩 1 气）的棋形，从而立刻反提回来，称为「倒扑」。",
+            subtitle: "一子两用的经典吃子手筋",
+            content: "「双打吃」指落下一子后同时使对方的两块棋各剩 1 口气，对方只能救一块而必丢另一块。「扑」则是主动送入对方虎口让对方提掉，使对方提子后形成只剩 1 气的棋形，从而立刻反提回来，称为「倒扑」。",
+            keyTakeaways: [
+                "双打吃：一手棋同时叫吃两块对手棋，必得其一",
+                "倒扑：主动送吃 1 子逼对手自紧气，再反提整块"
+            ],
             demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[cc];W[dc];B[cd];W[dd];B[be];W[ed];B[de];W[ce];B[df])",
-            demoStartMove: 8
+            demoStartMove: 8,
+            practicePuzzleID: "tsumego-2-double-atari"
+        ),
+        AcademyLesson(
+            id: "rule-connect-and-die",
+            category: .tactics,
+            stepNumber: 3,
+            levelBadge: "入门",
+            title: "接不归（Connect-and-Die）",
+            subtitle: "看似能连回家，一接反而整块被提",
+            content: "「接不归」是围棋中最常用的战术手筋之一：对手棋块处于打吃或撞气状态，虽然表面上有一个断点可以粘连，但如果粘上去，整块棋反而只有 1 口气被我方立刻全部提光。",
+            keyTakeaways: [
+                "判断口诀：对手粘接后如果整体依然只剩 1 口气，就是接不归",
+                "防守时先数清粘上后有几口气，避免盲目粘接整块送死"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[接不归演示：黑 1 在 (3,0) 打吃，白 2 若在 (2,1) 粘接则会连同五子只剩一口气，被黑 3 一举提光。]AB[aa][ab][ac][bc][cc][dd][ed][ec][eb][ea]AW[ba][bb][ca][db];B[da];W[cb];B[dc])",
+            demoStartMove: 0,
+            practicePuzzleID: "tsumego-9-connect-and-die"
+        ),
+        AcademyLesson(
+            id: "rule-ladder-net",
+            category: .tactics,
+            stepNumber: 4,
+            levelBadge: "入门",
+            title: "征子（扭羊头）与枷吃",
+            subtitle: "最常用的追杀吃子手筋",
+            content: "「征子」是连续叫吃对方，逼迫对方沿着斜线逃跑直到撞上棋盘边线被全歼；「枷吃」则是从上方虚罩住对方一子，使其无论往哪边长气都会被吃。当征子前方有对方接应子（「引征」）时，往往改用枷吃。",
+            keyTakeaways: [
+                "征子前先沿 45° 斜线看清前方有没有对方的「引征」",
+                "征子不利时，考虑退一步用「枷吃」封锁去路"
+            ],
+            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[dd];W[de];B[ee];W[df];B[ef];W[dg];B[eg])",
+            demoStartMove: 7,
+            practicePuzzleID: "tsumego-4-net"
+        ),
+        AcademyLesson(
+            id: "tactic-corner-side-center",
+            category: .tactics,
+            stepNumber: 5,
+            levelBadge: "入门",
+            title: "金角银边草肚皮（开局效率）",
+            subtitle: "为什么开局总是先占角、再占边？",
+            content: "在角部围空可以借用两条棋盘边线作天然屏障，只需很少棋子就能围出扎实目数；边线只能借用一条边；而中腹四面漏风，最难围空。因此开局口诀是「金角银边草肚皮」。",
+            keyTakeaways: [
+                "开局前 4 手优先占四个空角（星位 4-4 或小目 3-4）",
+                "角占完后再往边路拆边或挂角，最后才经营中腹"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[金角银边草肚皮：角部只需少量棋子即可借两条边线围空，中腹则四面漏风。];B[cc];W[gc];B[gg];W[cg];B[ee])",
+            demoStartMove: 4
         ),
         AcademyLesson(
             id: "rule-handicap",
-            category: .rules,
+            category: .tactics,
+            stepNumber: 6,
+            levelBadge: "入门",
             title: "让子棋与贴目规则",
             subtitle: "不同水平如何公平对弈",
-            content: "双方棋力有差距时，弱方执黑先在星位摆上 2～9 颗让子，之后由白方先手行棋。由于黑方开局已占先机，让子局通常采用黑贴 0.5 目（仅防止和棋），而不贴 7.5 目。在「新对局」中可直接设置让子数。"
+            content: "双方棋力有差距时，弱方执黑先在星位摆上 2～9 颗让子，之后由白方先手行棋。由于黑方开局已占先机，让子局通常采用黑贴 0.5 目（仅防止和棋），而不贴 7.5 目。在「新对局」中可直接设置让子数。",
+            keyTakeaways: [
+                "让子局由黑方先在星位摆子，白棋走第 1 手",
+                "让子局一般黑贴 0.5 目，分先对局黑贴 7.5 目"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]HA[4]C[让四子局演示：黑棋先在四个星位摆好让子，由白棋先走第 1 手。]AB[cc][gc][cg][gg];W[ee];B[ce];W[ge])",
+            demoStartMove: 3
         ),
 
-        // MARK: - 2. 定式详解
+        // MARK: - 3. 布局与定式
         AcademyLesson(
             id: "joseki-33",
             category: .joseki,
@@ -265,8 +434,8 @@ public enum GoAcademyLibrary {
             content: "棋盘下方进度条支持拖动回溯、← / → 方向键单步复盘、▶ 自动演播（1x / 2x 倍速）和一键跳转「关键手」，上方同步显示整盘胜率曲线。在任意历史手数点击「从此步续下」即可接管局面继续对弈；「历史对局」会自动保存每一盘棋，也支持导入/导出/分享 SGF 棋谱。"
         ),
         AcademyLesson(
-            id: "rule-connect-cut",
-            category: .rules,
+            id: "tactic-connect-cut-shapes",
+            category: .tactics,
             title: "连接与分断：虎口、尖顶、扳断",
             subtitle: "棋形的筋与形",
             content: "1.「虎口」：三子围出一口空点，对手跳入即被吃（禁入前要看清气数），连接最稳固。\n2.「尖」与「飞」：斜线小步连接叫小尖，速度较快的是小飞，但要注意可能被对手「跨断」或「挖断」。\n3.「断吃」：对方两个断点未补时，果断扭断往往能分而食之。",
@@ -275,7 +444,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-endgame-yose",
-            category: .rules,
+            category: .tactics,
             title: "官子技巧与先手后手",
             subtitle: "收官阶段挽回或锁定胜局",
             content: "进入收官阶段（大场与死活已定），要优先抢占「双先官子」（谁先走到都是先手得目），再走「单先手官子」（己方先走后手方必须应，否则损失巨大），最后依次走最大目数的后手官子（常见如边路二路扳粘、一路立、小飞拐）。",
@@ -284,7 +453,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-ko-fighting",
-            category: .rules,
+            category: .tactics,
             title: "劫争艺术与找劫材",
             subtitle: "打赢关键劫争的核心技巧",
             content: "发生打劫时，被提一方不能立刻回提，必须先在别处制造威胁（即「找劫材」）。\n好劫材往往藏在对方大龙的急所、角部二路潜伏的扳/打吃或高目拆边的分断点；当对方不得不应劫时，自己便可回提劫争，通过转换或赢劫取胜。",
@@ -308,7 +477,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-liberty-race",
-            category: .rules,
+            category: .tactics,
             title: "对杀与紧气：外气、公气与有眼杀无眼",
             subtitle: "中盘攻防胜负的关键计算",
             content: "两块无眼棋子对杀时：\n1. 先紧对方的「外气」（只有对方有而自己没有的气），切忌过早填自己的气或公气。\n2. 若一方做出一只真眼而另一方无眼（「有眼杀无眼」），有眼方所有公气都归有眼方所有，气数往往压倒性胜出。\n3. 遇到「大眼」对「小眼」（如曲四、刀把五），内气分别为 5 气与 8 气，大眼能反杀小眼。",
@@ -326,7 +495,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-handicap-komi",
-            category: .rules,
+            category: .tactics,
             title: "让子棋策略与贴目规则",
             subtitle: "不同棋力对抗的平衡法则",
             content: "1.「分先贴目」：棋力相当时黑先走，因先手优势需贴给白方 7.5 目（中国数子法黑需 185 子才胜）。\n2.「让子棋」：棋力相差时黑方在星位预先摆 2–9 子、白方先行且仅贴 0.5 目（和棋白胜）。黑棋应以补强断点、大场拆边为主，不与白棋在局部无理纠缠。",
@@ -343,7 +512,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-sabaki-eyes",
-            category: .rules,
+            category: .tactics,
             title: "大龙治孤与腾挪整形",
             subtitle: "孤棋先做眼，再谈脱身反击",
             content: "己方大龙深入敌阵陷入包围（孤棋）时：\n1. 「先谋眼形，后图出头」：靠、尖、虎口等先手整形手筋，往往能在几手之内定出两只眼位，或者逼迫对手补棋而借势逃出。\n2. 「弃子整形」：外侧一两子被吃并不可怕，只要换得中央厚实、顺利连回或先手做活即是成功的「腾挪」。",
@@ -352,7 +521,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-eye-shapes",
-            category: .rules,
+            category: .tactics,
             title: "常见死活基本眼形速查",
             subtitle: "直三、曲三、丁四、刀把五口诀",
             content: "死活计算的高效秘诀就是熟记基本死活形（敌之要点即我之要点）：\n1.「直三」「曲三」：只有3目眼位，先下在正中者赢（「中间一点即死/活」）。\n2.「方四」：2×2四目空腔（除角部特殊曲四外）通常为净死。\n3.「丁四（笠帽四）」「刀把五」「梅花五」：均存在唯一一点真眼分离要点，先抢占交界中心点即可杀棋或做活。",
@@ -390,7 +559,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-thickness-strategy",
-            category: .rules,
+            category: .tactics,
             title: "厚势不围空与急所防守",
             subtitle: "攻防兼备的中盘核心思想",
             content: "围棋格言「厚势不围空，莫压厚势」：\n1. 当己方在中腹或边上筑起无断点厚壁时，不要急着缩回墙脚围小空，而是利用厚势去逼攻对手孤棋或向远方大场拆边扩张。\n2. 相反，若己方有未安定薄棋（「孤棋」），必须先补强「形之急所」，切勿贪吃边角小利导致大龙被分断。",
@@ -408,7 +577,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-eye-kill-shapes",
-            category: .rules,
+            category: .tactics,
             title: "死活聚杀秘诀：直三·曲三·花五",
             subtitle: "点中即死与「先手留后眼」实战判断",
             content: "实战中判断边角大块生死，往往不用从头算到底，记住常见「五形杀棋口诀」即可秒判：\n1.「直三」「曲三」「丁四」：内部三目或丁字形四目只有一个「中心交叉点」可同时隔断两眼，黑先点中即死，白先占中则两眼活。\n2.「刀把五」「梅花五」：内部五目也仅有一个关键中点（花心/刀把节），抢到中点即可将对方分割成无法连成两眼的死形！",
@@ -426,7 +595,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-tesuji-clamp-wedge",
-            category: .rules,
+            category: .tactics,
             title: "实战手筋：二路夹与贴断紧气",
             subtitle: "敌之要点即我之要点，分断联络一举吃通",
             content: "边线攻防中最常出现的分断与联络手段就是「二路夹」与「贴断」：\n1. 当对手在二路企图一路渡过时，简单挡在一路往往会被对手从二路反接回家；\n2. 抢占二路要点夹入（如第 39、40 题），往往能先手把弱子压成单官气，随后再在边线截杀，事半功倍。",
@@ -440,33 +609,6 @@ public enum GoAcademyLibrary {
             subtitle: "长棋谱定位与一键分享讨论全攻略",
             content: "1.「-10 / +10 快速步进」：赏析 200 手以上名局或职业谱时，可点复盘条上的「-10」「+10」或直接拖动胜率曲线直达目标手数。\n2.「AI 诊断报告」：自动统计双方大失误（胜率跌幅 ≥ 6%）手数、平均每手波动以及前 5 大转折点，点击条目即可跳转。\n3.「复制高清局面图（截盘）」：随时在菜单或复盘条点「截盘」，即可生成带坐标、手数与局势说明的高清棋盘 PNG 到剪贴板，方便发微信/飞书交流。",
             demoSGF: nil
-        ),
-        AcademyLesson(
-            id: "rule-seki",
-            category: .rules,
-            title: "双活（Seki）：互不能杀的平衡",
-            subtitle: "OGS 基础必修：公气与双活点目",
-            content: "当黑白双方棋块彼此包围、共用最后几口「公气」，且任何一方先去紧对方的气都会立刻变成自撞送吃时，这种双方都无法吃掉对方的局面就叫做「双活（Seki）」。\n实战要点：\n1. 双活棋块在终局点目时均算作活棋（不需要再落子，也不会被提走）。\n2. 中国规则按子空皆地计算，双活区域的公气双方各得一半（或点目时不填公气）；因此切忌在双活时盲目紧气送死。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[双活（Seki）经典棋形：黑 1 封住外气后，角上黑三子与白棋块共用 (1,1) 与 (2,0) 两口公气，谁先紧气谁就被反吃，因此双方均活。]AB[aa][ab][ba][bd][cd][dd][ed][ec][eb][ea]AW[ac][bc][cc][cb][dc][db][da];B[ad])",
-            demoStartMove: 0
-        ),
-        AcademyLesson(
-            id: "rule-false-eye",
-            category: .rules,
-            title: "真眼与假眼识别",
-            subtitle: "为什么看起来有两只眼还是被杀了？",
-            content: "初学者最容易吃亏的是把「假眼」当成真眼：\n1. 真眼要求眼位四周的四个正交点被己方棋子占满的同时，至少 3 个斜角（边上占 2 个、角上占 1 个）也是己方棋子或安全控制。\n2. 如果眼位斜角被对方占领且没有补棋手段，那么构成眼位的己方棋块其实分成互不相连的几块，一旦气紧就会被对手打吃「破眼」。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[假眼破眼演示：白虽在角上看似有眼，但斜角 (1,1) 与 (2,1) 均被黑占，黑 1 扑入 (0,0) 直接破眼提子。]AB[bb][cb][da][db][dc][dd][de][df][cf][bf][af]AW[ba][ca][ab][ac][bc][cc][cd][ce][be][ae][ad];B[aa];W[ba];B[ca])",
-            demoStartMove: 0
-        ),
-        AcademyLesson(
-            id: "rule-connect-and-die",
-            category: .rules,
-            title: "接不归（Connect-and-Die）",
-            subtitle: "看似能连回家，一接反而整块被提",
-            content: "「接不归」是围棋中最常用的战术手筋之一：对手棋块处于打吃或撞气状态，虽然表面上有一个断点可以粘连，但如果粘上去，整块棋反而只有 1 口气被我方立刻全部提光。\n判断口诀：先看自己扑入/打吃后对方有几口气；若对手粘接后整体依然只剩 1 口气，就是典型的接不归。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[接不归演示：黑 1 在 (3,0) 打吃，白 2 若在 (2,1) 粘接则会连同五子只剩一口气，被黑 3 一举提光。]AB[aa][ab][ac][bc][cc][dd][ed][ec][eb][ea]AW[ba][bb][ca][db];B[da];W[cb];B[dc])",
-            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-9x9-opening",
