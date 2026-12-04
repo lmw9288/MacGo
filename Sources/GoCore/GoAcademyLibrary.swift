@@ -272,6 +272,48 @@ public enum GoAcademyLibrary {
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[9路完整实战示范：占角 -> 接触战 -> 定型边界。];B[ee];W[cc];B[ge];W[cg];B[ce];W[de];B[dd];W[cd];B[df];W[cf];B[dg];W[ec])",
             demoStartMove: 8
         ),
+        AcademyLesson(
+            id: "rule-bad-shapes-intro",
+            category: .beginner,
+            stepNumber: 11,
+            levelBadge: "零基础",
+            title: "避开坏棋形：空三角与自紧气",
+            subtitle: "第 11 课：为什么老手说「愚形三角不要下」",
+            content: "初学者常在不知不觉中走出三颗棋子呈 L 形的「空三角」（第四个角空着但没有对方棋子），它既不增加眼位也只长很少的气，效率极低；另外，自己把己方棋块的气填紧（「撞气」）也非常危险。",
+            keyTakeaways: [
+                "没有被对手逼迫时，尽量不走「空三角」",
+                "保护自己棋块的外气，不要轻易自己撞气"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[愚形三角警示：黑强行撞出空三角效率较低，白外侧轻松筑壁。];B[dd];W[ed];B[de];W[ee];B[ec];W[dc];B[cc];W[db])",
+            demoStartMove: 4,
+            quickQuiz: AcademyQuiz(
+                question: "三颗己方棋子连成 L 形且内角没有对方棋子逼迫，这种低效棋形通常称为什么？",
+                options: ["空三角（愚形）", "虎口", "双活"],
+                correctIndex: 0,
+                explanation: "空三角浪费了一手棋的效率，气数和眼位收益都很低，实战应尽量避免。"
+            )
+        ),
+        AcademyLesson(
+            id: "rule-19x19-transition",
+            category: .beginner,
+            stepNumber: 12,
+            levelBadge: "入门",
+            title: "19 路大棋盘上手指南",
+            subtitle: "第 12 课：从 9 路小棋盘迈向标准 19 路",
+            content: "19 路棋盘共有 361 个交叉点，比 9 路宽广得多。下 19 路时记住三大原则：\n1. 先占四个空角（星位 4-4 或小目 3-4），不要一上来就下在宽阔的中腹。\n2. 局部定型后及时「脱先」去抢占别处大场，不要在一角纠缠到底。\n3. 遇到弱棋记得「拆二/拆三」建立根基。",
+            keyTakeaways: [
+                "前 10 手围绕四个角和边路大场展开",
+                "学会「脱先」换取全局更大价值"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[19 路标准开局节奏：先占四角，再挂角与拆边扩张。];B[pd];W[dp];B[pp];W[dd];B[fq];W[cn];B[qf];W[nc];B[jd])",
+            demoStartMove: 6,
+            quickQuiz: AcademyQuiz(
+                question: "19 路棋盘开局阶段，最优先抢占的位置通常是哪里？",
+                options: ["四个角部（星位或小目）", "天元正中心", "一路边角"],
+                correctIndex: 0,
+                explanation: "金角银边草肚皮，19 路开局应优先抢占效率最高的四个角部。"
+            )
+        ),
 
         // MARK: - 2. 吃子与手筋（OGS Basics & Puzzles 进阶）
         AcademyLesson(
@@ -446,6 +488,93 @@ public enum GoAcademyLibrary {
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[大猿伸腿收官演示：黑 1 深入一路搜刮白边空，并顺势与右侧援军联络。]AB[fb][fc][fd][gc]AW[cb][cc][cd][dc][dd][db];B[da];W[ca];B[ea])",
             demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "tactic-golden-chicken",
+            category: .tactics,
+            stepNumber: 12,
+            levelBadge: "进阶",
+            title: "绝杀手筋：金鸡独立",
+            subtitle: "一子一路立下，令两侧同时成为禁入点",
+            content: "「金鸡独立」是边角杀棋与对杀的著名妙手：在一路（或二路）冷静立下一子后，左右两边恰好都只剩 1 口气，对方无论是左边还是右边落子都变成自杀禁入点，从而一举稳杀或延长己方气数。",
+            keyTakeaways: [
+                "左右两侧均不入气，常见于角部对杀与做眼",
+                "算气时多留意一路「立」能否制造双禁入点"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[金鸡独立演示：黑 1 一路立下，左右两边形成不入气杀棋之形。]AB[ab][bb][cb][db][eb][fb][fc][fd][bc]AW[ac][cc][dc][ec][ad][bd];B[ba];W[ca];B[da])",
+            demoStartMove: 0,
+            quickQuiz: AcademyQuiz(
+                question: "「金鸡独立」手筋最神奇的效果是什么？",
+                options: ["使左右两边同时变成对手的禁入点（不入气）", "强制进入打劫", "直接让子"],
+                correctIndex: 0,
+                explanation: "金鸡独立立下后，两侧同时不入气，对手无法紧气或连接。"
+            )
+        ),
+        AcademyLesson(
+            id: "tactic-under-the-stones",
+            category: .tactics,
+            stepNumber: 13,
+            levelBadge: "进阶",
+            title: "起死回生：倒脱靴",
+            subtitle: "被提子后在原本空腔内立刻反打吃回",
+            content: "「倒脱靴」是死活与对杀中最华丽的逆转手筋：故意让己方一串棋子被对方提掉，但对方提子后反而落入己方外围包围圈且只剩 2 口气以下，我方立刻在刚刚被提空的区域再扑入反杀。",
+            keyTakeaways: [
+                "外围包围圈牢固时，即使内里数子被提也不必放弃",
+                "提掉后留下的空腔往往正适合我方回扑缩气"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[倒脱靴演示：先弃子紧气，被提后再利用空腔反扑。]AB[ba][bb][cc][dc][ec][eb][ea]AW[aa][ab][bc][bd][cd][dd][ed][fd][fc][fb][fa];B[ca];W[cb];B[da])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "tactic-turtle-head",
+            category: .tactics,
+            stepNumber: 14,
+            levelBadge: "进阶",
+            title: "封锁手筋：乌龟不出头",
+            subtitle: "连续压迫出头，将对手闷成愚形",
+            content: "当对手孤棋企图向中腹逃跑时，反复在对方棋头上连续压迫扳住，像把乌龟按回壳里一样不让它出头，己方则借此筑起铜墙铁壁辐射全局。",
+            keyTakeaways: [
+                "对孤棋要守住「出头急所」，不让其轻松跳向中央",
+                "压迫过程中注意己方外侧断点"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[乌龟不出头演示：黑棋连续压住白棋出头并筑成厚壁。];B[dd];W[ed];B[de];W[ee];B[df];W[ef];B[fe];W[fd];B[ge];W[gd];B[ff])",
+            demoStartMove: 7
+        ),
+        AcademyLesson(
+            id: "tactic-big-head-ghost",
+            category: .tactics,
+            stepNumber: 15,
+            levelBadge: "进阶",
+            title: "边角杀招：大头鬼",
+            subtitle: "先扑后封，将大块角棋压成假眼",
+            content: "角部面对对方看似宽敞的做眼空间时，先在二路或一路扑入压缩眼位，待对方提子后立刻封锁外侧，逼迫对方形成假眼无气之形，俗称「大头鬼」。",
+            keyTakeaways: [
+                "角部看似能做两眼时，先试算「扑入破眼」",
+                "逼对手在局部形成撞气愚形即可破除第二只眼"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[大头鬼演示：黑 1 扑入压缩空间后顺势封口，白难成两眼。]AB[da][db][dc][dd][cd][bd][ad]AW[aa][ab][ac][bc][cc][ca];B[ba];W[bb];B[cb])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "tactic-extend-liberties",
+            category: .tactics,
+            stepNumber: 16,
+            levelBadge: "进阶",
+            title: "对杀秘诀：边角延气手筋",
+            subtitle: "对杀刚好差一气时怎么多抢一口气？",
+            content: "两块无眼棋对杀只差 1 气时，不要直接紧外气，先看己方边角有没有「一路扳」、「扑入借气」或「大伸腿」能多延出 1 口气，往往能化腐朽为神奇、反快一气吃掉对方。",
+            keyTakeaways: [
+                "对杀数气落后 1 气时，先找己方能否在边角「延气」",
+                "先手扑或扳常能无中生有延出关键 1 气"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[对杀延气演示：黑 1 往角部延气，有效增加己方气数。]AB[bb][bc][bd][cc][dc][eb]AW[ab][ac][ad][ae][be][ce][de][ec][ed];B[ba];W[ca];B[aa])",
+            demoStartMove: 0,
+            quickQuiz: AcademyQuiz(
+                question: "双方无眼对杀且己方刚好少 1 口气时，最优先应该寻找什么手段？",
+                options: ["边角延气或有眼杀无眼", "直接紧公气", "连续虚着"],
+                correctIndex: 0,
+                explanation: "差一气时优先找一路扳、立、扑等「延气」手筋或做出一只眼。"
+            )
         ),
 
         // MARK: - 3. 布局与定式
@@ -839,6 +968,56 @@ public enum GoAcademyLibrary {
             content: "三路「立二拆三」通常稳固，但若是单子「拆二」，对方直接从中间打入时，守方需要根据周围厚薄选择靠压一方弃掉另一边，或尖顶强硬分断反击。",
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[拆二打入演示：黑打入白三路拆二中间，双方展开边路分断攻防。];B[pd];W[dd];B[fc];W[df];B[jc];W[lc];B[kc];W[kd];B[ld])",
             demoStartMove: 7
+        ),
+        AcademyLesson(
+            id: "joseki-star-large-knight",
+            category: .joseki,
+            stepNumber: 14,
+            levelBadge: "入门",
+            title: "星位小飞挂 · 大飞应与一间跳",
+            subtitle: "稳健取势、不给对手简单借用的现代定式",
+            content: "被对方星位小飞挂时，除了尖顶与夹击外，用「一间跳」或「大飞守角」是 AI 时代的常见选择，步调舒展且不易被对手在局部占到便宜。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂一间跳应：白棋稳健向边路扩张。];B[pd];W[qf];B[nd];W[pj];B[jd])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "joseki-komoku-large-knight",
+            category: .joseki,
+            stepNumber: 15,
+            levelBadge: "进阶",
+            title: "小目大飞挂 · 尖顶与托退",
+            subtitle: "比小飞挂更轻快的外围试探",
+            content: "白棋用大飞挂小目，旨在保持轻灵姿态随时向边路或中央转身。黑棋最简明的是尖顶后守角，或贴身靠压展开反攻。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目大飞挂角演示：黑棋稳健应对兼顾边角平衡。];B[qd];W[mc];B[oc];W[qe];B[pe];W[qf])",
+            demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "joseki-33-timing",
+            category: .joseki,
+            stepNumber: 16,
+            levelBadge: "进阶",
+            title: "点三三的时机选择",
+            subtitle: "什么时候点三三赚，什么时候会帮对手筑厚？",
+            content: "虽然 AI 喜欢早早点三三，但并非任何局面都能无脑点：当对手外围本来就厚实、点三三会帮对手筑成朝向宽阔边腹的超级厚壁时，宜先挂角或侵消，而非直接送厚。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[点三三时机示范：在合适配置下抢占角地实惠。];B[pd];W[dp];B[pp];W[dd];B[qf];W[qc];B[qd];W[pc];B[od];W[nb])",
+            demoStartMove: 6,
+            quickQuiz: AcademyQuiz(
+                question: "对方在星位附近外势本来就很强时，直接点三三容易带来什么风险？",
+                options: ["帮对方把外势走得更厚，辐射整个中腹或大模样", "必定被直接吃掉角部", "会立刻输掉贴目"],
+                correctIndex: 0,
+                explanation: "点三三会让守方在外侧走厚，若对方周边正好需要厚势扩张大模样，需谨慎选择时机。"
+            )
+        ),
+        AcademyLesson(
+            id: "joseki-magic-sword-intro",
+            category: .joseki,
+            stepNumber: 17,
+            levelBadge: "进阶",
+            title: "星位一间低夹 · 妖刀定式入门",
+            subtitle: "传统经典战斗定式的骨架认识",
+            content: "星位小飞挂被一间低夹后，白棋不点三三而向三路或四路斜飞出头，便进入著名的「妖刀定式」系列。虽然变化繁多，但核心思路是白借弃子或出头与黑棋转换实地与外势。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[妖刀定式起手骨架：白斜飞反击，展开经典局部战役。];B[pd];W[nc];B[mc];W[ne];B[qf];W[qc];B[qd];W[pc])",
+            demoStartMove: 4
         ),
         AcademyLesson(
             id: "guide-ogs-live-import",
