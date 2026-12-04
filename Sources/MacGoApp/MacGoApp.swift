@@ -173,6 +173,18 @@ struct MacGoApp: App {
                 }
                 .keyboardShortcut("k", modifiers: .command)
                 .disabled(viewModel.game.history.count < 2)
+
+                Divider()
+
+                Button("显示 / 隐藏手数") {
+                    viewModel.showMoveNumbers.toggle()
+                }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+
+                Button("显示 / 隐藏局势评估") {
+                    viewModel.showEvaluation.toggle()
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
             }
         }
     }

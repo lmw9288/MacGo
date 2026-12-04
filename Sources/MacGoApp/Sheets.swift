@@ -117,6 +117,7 @@ struct NewGameSheet: View {
                     let statusMsg = (selectedMode == .humanVsAI && wasRandom)
                         ? "随机执手：你执\(finalColor.displayName)"
                         : nil
+                    let resolvedKomi = selectedHandicap > 0 ? 0.5 : selectedKomi
                     viewModel.startNewGame(
                         size: selectedSize,
                         humanColor: finalColor,
@@ -124,7 +125,7 @@ struct NewGameSheet: View {
                         style: selectedStyle,
                         mode: selectedMode,
                         handicap: selectedHandicap,
-                        komi: selectedKomi,
+                        komi: resolvedKomi,
                         statusMessage: statusMsg
                     )
                     dismiss()
