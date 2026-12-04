@@ -509,6 +509,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             }
 
             // Opening: favor 3rd/4th line and star points, avoid 1st line
+            let isEndgame = moveCount > size * 2
             let edgeDist = min(p.x, p.y, size - 1 - p.x, size - 1 - p.y)
             if edgeDist == 0 {
                 score -= isOpening ? 5.0 : 1.8
@@ -516,6 +517,11 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 score -= isOpening ? 2.2 : 0.4
             } else if edgeDist == 2 || edgeDist == 3 {
                 score += isOpening ? 3.0 : 0.8
+            }
+
+            // Endgame (yose): prioritize contested boundary points touching both sides
+            if isEndgame && !isMediumSealedCavity && touchedFriendly && touchedOpp && resultingLibs >= 2 {
+                score += edgeDist <= 1 ? 2.2 : 1.5
             }
 
             let isStarPoint = starPointSet.contains(p)

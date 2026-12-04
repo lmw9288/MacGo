@@ -76,17 +76,27 @@ final class GameViewModel {
     var game: GoGame
     var gameMode: GameMode = .humanVsAI
     var humanColor: StoneColor = .black
-    var aiDifficulty: AIDifficulty = .intermediate
-    var aiStyle: AIStyle = .balanced
+    var aiDifficulty: AIDifficulty = AIDifficulty(rawValue: UserDefaults.standard.string(forKey: "MacGo.AIDifficulty") ?? "") ?? .intermediate {
+        didSet { UserDefaults.standard.set(aiDifficulty.rawValue, forKey: "MacGo.AIDifficulty") }
+    }
+    var aiStyle: AIStyle = AIStyle(rawValue: UserDefaults.standard.string(forKey: "MacGo.AIStyle") ?? "") ?? .balanced {
+        didSet { UserDefaults.standard.set(aiStyle.rawValue, forKey: "MacGo.AIStyle") }
+    }
 
     var useGTPEngine: Bool = false
     var gtpExecutablePath: String = "/opt/homebrew/bin/katago"
     var gtpArguments: String = "gtp"
 
-    var showCoordinates: Bool = true
-    var showMoveNumbers: Bool = false
+    var showCoordinates: Bool = UserDefaults.standard.object(forKey: "MacGo.ShowCoordinates") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showCoordinates, forKey: "MacGo.ShowCoordinates") }
+    }
+    var showMoveNumbers: Bool = UserDefaults.standard.bool(forKey: "MacGo.ShowMoveNumbers") {
+        didSet { UserDefaults.standard.set(showMoveNumbers, forKey: "MacGo.ShowMoveNumbers") }
+    }
     var showRecentMovesOnly: Bool = false
-    var soundEnabled: Bool = true
+    var soundEnabled: Bool = UserDefaults.standard.object(forKey: "MacGo.SoundEnabled") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(soundEnabled, forKey: "MacGo.SoundEnabled") }
+    }
     var showAtariAlert: Bool = true
     var showLibertyOverlay: Bool = true
     var showWinRateCurve: Bool = false {
@@ -98,8 +108,12 @@ final class GameViewModel {
             }
         }
     }
-    var confirmBeforePlay: Bool = false
-    var boardTheme: BoardTheme = .kaya
+    var confirmBeforePlay: Bool = UserDefaults.standard.bool(forKey: "MacGo.ConfirmBeforePlay") {
+        didSet { UserDefaults.standard.set(confirmBeforePlay, forKey: "MacGo.ConfirmBeforePlay") }
+    }
+    var boardTheme: BoardTheme = BoardTheme(rawValue: UserDefaults.standard.string(forKey: "MacGo.BoardTheme") ?? "") ?? .kaya {
+        didSet { UserDefaults.standard.set(boardTheme.rawValue, forKey: "MacGo.BoardTheme") }
+    }
     var pendingConfirmPoint: BoardPoint?
 
     var activePuzzle: TsumegoPuzzle?

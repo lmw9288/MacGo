@@ -388,6 +388,13 @@ struct ReplayBarView: View {
                         .buttonStyle(.bordered)
                         .controlSize(.mini)
                     }
+                    Button("手数") {
+                        viewModel.showMoveNumbers.toggle()
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(viewModel.showMoveNumbers ? .accentColor : .primary)
+                    .controlSize(.mini)
+
                     Button("笔记") {
                         noteDraft = activeComment ?? ""
                         showNoteEditor = true
