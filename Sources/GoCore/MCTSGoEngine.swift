@@ -493,6 +493,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 }
             }
 
+            let isKoFight = (board.koPoint != nil)
             if touchedFriendly || touchedOpp {
                 if px > 0 { inspectNeighbor(idx - 1) }
                 if px + 1 < size { inspectNeighbor(idx + 1) }
@@ -502,9 +503,17 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     // Double-atari tactical bonus
                     score += 7.5
                 }
+                if isKoFight && putEnemyInAtari {
+                    // Prioritize genuine atari ko-threats when a ko is active
+                    score += 3.5
+                }
             }
 
+            let edgeDist = min(p.x, p.y, size - 1 - p.x, size - 1 - p.y)
             if isEndgame && resultingLibs == 1 && capturedCount == 0 && !savedAtariGroup {
+                continue
+            }
+            if isOpening && edgeDist == 0 && capturedCount == 0 && !savedAtariGroup && !putEnemyInAtari {
                 continue
             }
 
@@ -556,7 +565,6 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             }
 
             // Opening: favor 3rd/4th line and star points, avoid 1st line
-            let edgeDist = min(p.x, p.y, size - 1 - p.x, size - 1 - p.y)
             if edgeDist == 0 {
                 score -= isOpening ? 5.0 : 1.8
             } else if edgeDist == 1 {
