@@ -401,7 +401,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
         let opp = color.opposite
         let isOpening = moveCount < (size == 19 ? 16 : 8)
-        let isEndgame = moveCount > size * 2
+        let isEndgame = moveCount > (size == 9 ? 22 : (size == 13 ? 60 : 120))
         let joseki = includeOpeningBook ? OpeningBook.josekiBonuses(board: board, color: color, moveCount: moveCount) : [:]
         let (groupCounts, groupLibs) = board.computeGroupStats(libertyCap: 16)
         let cavityTiers = board.enclosedEnemyCavityTier(for: color, groupLibs: groupLibs)

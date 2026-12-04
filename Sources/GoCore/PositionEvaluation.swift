@@ -179,7 +179,7 @@ public extension GoBoard {
 
         for i in 0..<total {
             if let stone = grid[i] {
-                let aliveWeight = stoneStrength[i] <= 0.30 ? 0.35 : 1.0
+                let aliveWeight = stoneStrength[i] <= 0.25 ? 0.15 : (stoneStrength[i] <= 0.45 ? 0.65 : 1.0)
                 let val = (stone == .black ? 1.0 : -1.0) * aliveWeight
                 finalOwnership[i] = val
                 if stone == .black { blackArea += aliveWeight } else { whiteArea += aliveWeight }
