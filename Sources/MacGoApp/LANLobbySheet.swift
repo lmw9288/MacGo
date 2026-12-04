@@ -7,6 +7,7 @@ struct LANLobbySheet: View {
 
     @State private var manualHostIP: String = ""
     @State private var manualPortText: String = ""
+    @State private var copiedAddressBadge: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -110,9 +111,36 @@ struct LANLobbySheet: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {
-                Text("本机内网 IP：\(viewModel.lanManager.localIPAddresses.joined(separator: " / "))")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Text("本机内网 IP：\(viewModel.lanManager.localIPAddresses.joined(separator: " / "))")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer()
+                    if let primaryIP = viewModel.lanManager.localIPAddresses.first {
+                        let copyValue: String = {
+                            if case .hosting(let port) = viewModel.lanManager.state {
+                                return "\(primaryIP):\(port)"
+                            }
+                            return primaryIP
+                        }()
+                        Button(copiedAddressBadge ? "已复制" : "复制地址") {
+                            #if os(macOS)
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(copyValue, forType: .string)
+                            #else
+                            UIPasteboard.general.string = copyValue
+                            #endif
+                            copiedAddressBadge = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                copiedAddressBadge = false
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
+                }
             }
         }
         .padding(12)
@@ -259,11 +287,19 @@ struct LANLobbySheet: View {
                 .foregroundStyle(.secondary)
 
             HStack(spacing: 8) {
-                TextField("对方 IP (如 192.168.1.18)", text: $manualHostIP)
+                TextField("对方 IP (或 IP:端口)", text: $manualHostIP)
                     .textFieldStyle(.roundedBorder)
                     #if os(iOS)
                     .keyboardType(.numbersAndPunctuation)
                     #endif
+                    .onChange(of: manualHostIP) { _, newValue in
+                        let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let parts = trimmed.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: true)
+                        if parts.count == 2, UInt16(parts[1]) != nil {
+                            manualHostIP = String(parts[0])
+                            manualPortText = String(parts[1])
+                        }
+                    }
                 TextField("端口", text: $manualPortText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 82)
