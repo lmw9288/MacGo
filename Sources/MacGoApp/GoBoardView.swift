@@ -323,13 +323,15 @@ struct GoBoardView: View {
         context.stroke(Path(ellipseIn: outerRect), with: .color(.green.opacity(0.45)), style: StrokeStyle(lineWidth: 1.4, dash: [4, 3]))
 
         let gtp = point.toGTP(boardSize: viewModel.displayedBoard.size)
+        let boardSpan = margin * 2 + cellSize * CGFloat(max(1, viewModel.displayedBoard.size - 1))
+        let pillCenterX = min(max(cx, 40), max(40, boardSpan - 40))
         let pillY = cy > cellSize * 2.0 ? (cy - cellSize * 0.95) : (cy + cellSize * 0.95)
-        let pillRect = CGRect(x: cx - 34, y: pillY - 9, width: 68, height: 18)
+        let pillRect = CGRect(x: pillCenterX - 34, y: pillY - 9, width: 68, height: 18)
         context.fill(Path(roundedRect: pillRect, cornerRadius: 5), with: .color(.green.opacity(0.9)))
         let text = Text("\(gtp) 确认")
             .font(.system(size: 10, weight: .bold, design: .rounded))
             .foregroundColor(.white)
-        context.draw(text, at: CGPoint(x: cx, y: pillY))
+        context.draw(text, at: CGPoint(x: pillCenterX, y: pillY))
     }
 
     private func nearestPoint(to location: CGPoint, boardCount: Int, margin: CGFloat, cellSize: CGFloat) -> BoardPoint? {
