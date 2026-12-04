@@ -119,14 +119,21 @@ struct MacPhotoBoardSheet: View {
                 .frame(maxHeight: 360)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
 
-            Button("重新识别棋子") {
-                if let cg = sourceCGImage {
-                    let result = BoardPhotoRecognizer.recognize(cgImage: cg, quad: quad, boardSize: boardSize)
-                    recognizedBoard = result
-                    persistRecognizedSnapshot(board: result)
+            HStack(spacing: 10) {
+                Button("重置角点") {
+                    quad = .defaultCentered
                 }
+                .buttonStyle(.bordered)
+
+                Button("重新识别棋子") {
+                    if let cg = sourceCGImage {
+                        let result = BoardPhotoRecognizer.recognize(cgImage: cg, quad: quad, boardSize: boardSize)
+                        recognizedBoard = result
+                        persistRecognizedSnapshot(board: result)
+                    }
+                }
+                .buttonStyle(.borderedProminent)
             }
-            .buttonStyle(.borderedProminent)
         }
     }
 

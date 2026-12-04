@@ -181,15 +181,24 @@ struct PhotoBoardSheet: View {
                 .frame(maxHeight: UIDevice.current.userInterfaceIdiom == .pad ? 520 : 380)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            Button {
-                let result = BoardPhotoRecognizer.recognize(image: image, quad: quad, boardSize: boardSize)
-                recognizedBoard = result
-                persistRecognizedSnapshot(board: result)
-            } label: {
-                Label("识别棋子", systemImage: "sparkles")
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                Button {
+                    quad = .defaultCentered
+                } label: {
+                    Label("重置角点", systemImage: "arrow.uturn.backward")
+                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    let result = BoardPhotoRecognizer.recognize(image: image, quad: quad, boardSize: boardSize)
+                    recognizedBoard = result
+                    persistRecognizedSnapshot(board: result)
+                } label: {
+                    Label("识别棋子", systemImage: "sparkles")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
             }
-            .buttonStyle(.borderedProminent)
             .controlSize(.large)
         }
     }
