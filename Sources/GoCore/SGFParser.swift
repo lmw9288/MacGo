@@ -157,10 +157,13 @@ public enum SGFParser {
     }
 
     public static func parseWithMetadata(_ content: String) throws -> ParsedSGF {
-        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.contains("(;") else {
+        let stripped = content
+            .replacingOccurrences(of: "\u{FEFF}", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let openRange = stripped.range(of: #"\(\s*;"#, options: .regularExpression) else {
             throw SGFError.invalidFormat
         }
+        let trimmed = String(stripped[openRange.lowerBound...])
 
         let tokens = extractProperties(from: trimmed)
         guard !tokens.isEmpty else {

@@ -93,12 +93,16 @@ final class GameViewModel {
     var showMoveNumbers: Bool = UserDefaults.standard.bool(forKey: "MacGo.ShowMoveNumbers") {
         didSet { UserDefaults.standard.set(showMoveNumbers, forKey: "MacGo.ShowMoveNumbers") }
     }
-    var showRecentMovesOnly: Bool = false
+    var showRecentMovesOnly: Bool = UserDefaults.standard.bool(forKey: "MacGo.ShowRecentMovesOnly") {
+        didSet { UserDefaults.standard.set(showRecentMovesOnly, forKey: "MacGo.ShowRecentMovesOnly") }
+    }
     var soundEnabled: Bool = UserDefaults.standard.object(forKey: "MacGo.SoundEnabled") as? Bool ?? true {
         didSet { UserDefaults.standard.set(soundEnabled, forKey: "MacGo.SoundEnabled") }
     }
     var showAtariAlert: Bool = true
-    var showLibertyOverlay: Bool = true
+    var showLibertyOverlay: Bool = UserDefaults.standard.object(forKey: "MacGo.ShowLibertyOverlay") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showLibertyOverlay, forKey: "MacGo.ShowLibertyOverlay") }
+    }
     var showWinRateCurve: Bool = false {
         didSet {
             if showWinRateCurve {

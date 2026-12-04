@@ -11,6 +11,8 @@ struct ReplayBarView: View {
     @State private var showDiagnosisSheet = false
     @State private var activeDiagnosis: ReviewDiagnosis?
     @State private var diagnosisTab: Int = 0
+    @State private var showMoveJumpAlert = false
+    @State private var moveJumpInput = ""
 
     private var isCompactWidth: Bool {
         #if os(iOS)
@@ -102,6 +104,20 @@ struct ReplayBarView: View {
             if let diag = activeDiagnosis {
                 diagnosisSheet(diag)
             }
+        }
+        .alert("跳转到指定手数", isPresented: $showMoveJumpAlert) {
+            TextField("手数 (0 ~ \(totalMoves))", text: $moveJumpInput)
+                #if os(iOS)
+                .keyboardType(.numberPad)
+                #endif
+            Button("跳转") {
+                if let target = Int(moveJumpInput.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                    viewModel.jumpToMove(max(0, min(totalMoves, target)))
+                }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("输入 0 ~ \(totalMoves) 之间的手数")
         }
     }
 
@@ -344,9 +360,21 @@ struct ReplayBarView: View {
     private var compactControls: some View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
-                Text("\(viewModel.displayedMoveIndex) / \(totalMoves) 手")
+                Button {
+                    moveJumpInput = "\(viewModel.displayedMoveIndex)"
+                    showMoveJumpAlert = true
+                } label: {
+                    HStack(spacing: 3) {
+                        Text("\(viewModel.displayedMoveIndex) / \(totalMoves) 手")
+                        Image(systemName: "arrow.up.and.down.text.horizontal")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.secondary)
+                    }
                     .font(.caption.monospacedDigit().weight(.medium))
                     .lineLimit(1)
+                }
+                .buttonStyle(.plain)
+                .disabled(totalMoves == 0)
                 if let rec = currentMoveRecord {
                     Circle()
                         .fill(rec.color == .black ? Color.black : Color.white)
@@ -632,8 +660,16 @@ struct ReplayBarView: View {
 
     private var wideStatusInfo: some View {
         HStack(spacing: 6) {
-            Text("\(viewModel.displayedMoveIndex) / \(totalMoves) 手")
-                .font(.caption.monospacedDigit().weight(.medium))
+            Button {
+                moveJumpInput = "\(viewModel.displayedMoveIndex)"
+                showMoveJumpAlert = true
+            } label: {
+                Text("\(viewModel.displayedMoveIndex) / \(totalMoves) 手")
+                    .font(.caption.monospacedDigit().weight(.medium))
+            }
+            .buttonStyle(.plain)
+            .disabled(totalMoves == 0)
+            .help("点击输入手数快速跳转")
 
             if let rec = currentMoveRecord {
                 Circle()
