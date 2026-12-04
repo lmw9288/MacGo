@@ -918,6 +918,7 @@ public struct GoBoard: Equatable, Sendable {
                                 var cp = 0
                                 var touchesFriendly = false
                                 var touchesOpp = false
+                                var maxFriendlyLibs = 0
                                 var minBoundaryLibs = Int.max
 
                                 visitedPtr[i] = 1
@@ -928,6 +929,10 @@ public struct GoBoard: Equatable, Sendable {
                                     if let g = boardPtr[nb] {
                                         if g == color {
                                             touchesFriendly = true
+                                            let libs = groupLibsPtr[nb]
+                                            if libs > maxFriendlyLibs {
+                                                maxFriendlyLibs = libs
+                                            }
                                         } else {
                                             touchesOpp = true
                                             let libs = groupLibsPtr[nb]
@@ -955,10 +960,21 @@ public struct GoBoard: Equatable, Sendable {
                                     if cy + 1 < size { scanNeighbor(curr + size) }
                                 }
 
-                                guard !touchesFriendly, touchesOpp, cp <= 10 else { continue }
-                                guard minBoundaryLibs >= max(4, cp + 2) else { continue }
+                                guard touchesOpp, cp <= 20 else { continue }
 
-                                let tier: UInt8 = cp <= 6 ? 1 : 2
+                                let tier: UInt8
+                                if !touchesFriendly {
+                                    guard minBoundaryLibs >= 4 else { continue }
+                                    if cp <= 8 || (cp <= 10 && minBoundaryLibs >= 6) {
+                                        tier = 1
+                                    } else {
+                                        tier = 2
+                                    }
+                                } else {
+                                    // Cavity already contains trapped 1-2 liberty friendly dead stones inside solid enemy walls.
+                                    guard cp <= 12, maxFriendlyLibs <= 2, minBoundaryLibs >= 5 else { continue }
+                                    tier = 1
+                                }
                                 for k in 0..<cp {
                                     tiers[Int(compPtr[k])] = tier
                                 }

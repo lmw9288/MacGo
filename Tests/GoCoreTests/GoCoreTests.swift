@@ -708,6 +708,30 @@ final class GoCoreTests: XCTestCase {
         XCTAssertFalse(deadPocket.contains(pt), "AI should not throw stone into Black's captured cavity \(pt)")
     }
 
+    func testMCTSAvoidsLargerEnemyCavityWithDeadStone() async throws {
+        var board = GoBoard(size: 9)
+        for y in 0...3 {
+            try board.placeSetupStone(at: BoardPoint(x: 3, y: y), color: .black)
+        }
+        for x in 0...2 {
+            try board.placeSetupStone(at: BoardPoint(x: x, y: 3), color: .black)
+        }
+        // One doomed White stone already sitting inside Black's 9-point corner territory
+        try board.placeSetupStone(at: BoardPoint(x: 0, y: 0), color: .white)
+        // Some White stones elsewhere in open area
+        try board.placeSetupStone(at: BoardPoint(x: 6, y: 6), color: .white)
+        try board.placeSetupStone(at: BoardPoint(x: 6, y: 5), color: .white)
+
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        game.loadSetupBoard(board, nextTurn: .white)
+
+        let engine = MCTSGoEngine(difficulty: .beginner, style: .leesedol)
+        let move = try await engine.generateMove(for: game, color: .white)
+        if case .play(let pt) = move {
+            XCTAssertFalse(pt.x <= 2 && pt.y <= 2, "AI should not keep playing inside Black's enclosed cavity at \(pt)")
+        }
+    }
+
     func testBoardPhotoRecognizerHandlesClusteredCoolWhiteStonesAndWoodGlare() throws {
         let size = 9
         let dim = 360

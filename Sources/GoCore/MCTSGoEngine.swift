@@ -422,6 +422,9 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             // Skip throwing stones into opponent's strictly dead small captured/enclosed pockets unless capturing.
             if cavityTier == 1 && capturedCount == 0 { continue }
             let isMediumSealedCavity = (cavityTier == 2 && capturedCount == 0)
+            if isMediumSealedCavity && (resultingLibs <= 2 || moveCount > board.size * 2) {
+                continue
+            }
 
             var score = Double.random(in: 0...0.35) + (joseki[p] ?? 0.0)
             if isMediumSealedCavity {
