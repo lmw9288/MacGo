@@ -121,7 +121,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         budget: TimeInterval,
         rolloutDepth: Int
     ) async -> (rankedStats: [RootMoveStat], fallbackPoint: BoardPoint?) {
-        let workerCount = maxSims >= 400 ? 4 : 1
+        let cores = ProcessInfo.processInfo.activeProcessorCount
+        let workerCount = maxSims >= 300 ? min(max(cores, 2), 6) : 1
         let simsPerWorker = max(1, maxSims / workerCount)
 
         if workerCount == 1 {
@@ -242,10 +243,26 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
         let start = Date()
         var sims = 0
+        let earlyCheckMinSims = max(80, maxSims / 3)
         while sims < maxSims {
             if sims & 15 == 0 {
                 if Task.isCancelled { break }
                 if Date().timeIntervalSince(start) >= budget { break }
+            }
+            if sims >= earlyCheckMinSims && (sims & 31 == 0) && root.children.count >= 2 {
+                var top1 = 0
+                var top2 = 0
+                for c in root.children {
+                    if c.visits > top1 {
+                        top2 = top1
+                        top1 = c.visits
+                    } else if c.visits > top2 {
+                        top2 = c.visits
+                    }
+                }
+                if top1 * 10 > sims * 6 && Double(top1) > Double(max(top2, 1)) * 2.5 {
+                    break
+                }
             }
 
             // 1. Selection
@@ -572,8 +589,13 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
         scored.sort { $0.score > $1.score }
         let limited = scored.count > limit ? Array(scored.prefix(limit)) : scored
-        let maxScore = max(limited.first?.score ?? 1.0, 1.0)
-        return limited.map { (point: $0.point, prior: max(0.05, $0.score / maxScore)) }
+        let topScore = limited.first?.score ?? 1.0
+        let bottomScore = limited.last?.score ?? 0.0
+        let span = max(topScore - bottomScore, 1.0)
+        return limited.map { item in
+            let normalized = (item.score - bottomScore) / span
+            return (point: item.point, prior: 0.12 + 0.88 * normalized)
+        }
     }
 
     // MARK: - Tactical Ladder & 3x3 Shape Helpers
