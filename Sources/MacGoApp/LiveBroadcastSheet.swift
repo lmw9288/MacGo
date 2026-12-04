@@ -482,6 +482,11 @@ private struct EmbeddedBroadcastWebView {
         Coordinator(isLoading: $isLoading, errorText: $errorText)
     }
 
+    fileprivate static let desktopSafariUserAgent =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15"
+    fileprivate static let mobileSafariUserAgent =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"
+
     @MainActor
     fileprivate static func makeConfiguration() -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
@@ -559,6 +564,7 @@ private struct EmbeddedBroadcastWebView {
 extension EmbeddedBroadcastWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let webView = WKWebView(frame: .zero, configuration: Self.makeConfiguration())
+        webView.customUserAgent = Self.desktopSafariUserAgent
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         Self.loadIfNeeded(webView, coordinator: context.coordinator, url: url, reloadToken: reloadToken)
@@ -573,6 +579,7 @@ extension EmbeddedBroadcastWebView: NSViewRepresentable {
 extension EmbeddedBroadcastWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let webView = WKWebView(frame: .zero, configuration: Self.makeConfiguration())
+        webView.customUserAgent = Self.mobileSafariUserAgent
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         Self.loadIfNeeded(webView, coordinator: context.coordinator, url: url, reloadToken: reloadToken)
