@@ -395,9 +395,11 @@ final class GameViewModel {
                 }
                 pendingConfirmPoint = point
                 errorMessage = nil
+                statusBanner = "再次点击确认落子 \(point.toGTP(boardSize: game.boardSize.rawValue))"
                 return
             }
             pendingConfirmPoint = nil
+            statusBanner = nil
         }
 
         if let puzzle = activePuzzle {
