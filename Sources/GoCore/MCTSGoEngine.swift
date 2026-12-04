@@ -265,24 +265,26 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 }
             }
 
-            // 1. Selection
+            // 1. Selection (wider at root, sharper deeper in tactical lines)
             var node = root
             while !node.hasUntriedMoves && !node.children.isEmpty {
-                node = node.selectChild(exploration: 1.15)
+                let exp: Double = node.depth == 0 ? 1.25 : (node.depth == 1 ? 1.05 : 0.85)
+                node = node.selectChild(exploration: exp)
             }
 
-            // 2. Expansion
+            // 2. Expansion (progressive narrowing by depth for deeper tactical reading)
             if let nextCandidate = node.popUntriedMove() {
                 var nextBoard = node.board
                 _ = nextBoard.playFast(at: board.index(for: nextCandidate.point), color: node.turn)
                 let nextTurn = node.turn.opposite
+                let childLimit = node.depth == 0 ? 14 : (node.depth == 1 ? 10 : 8)
                 let childCandidates = Self.selectCandidates(
                     board: nextBoard,
                     color: nextTurn,
                     lastPoint: nextCandidate.point,
                     moveCount: moveCount + node.depth + 1,
                     style: style,
-                    limit: 12
+                    limit: childLimit
                 )
                 let child = MCTSNode(
                     board: nextBoard,
@@ -462,6 +464,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             // O(1) lookup against precomputed board group stats instead of re-flooding neighbors
             var savedAtariGroup = false
             var putEnemyInAtari = false
+            var enemyAtariCount = 0
             @inline(__always)
             func inspectNeighbor(_ nb: Int) {
                 if board.grid[nb] == color {
@@ -478,6 +481,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     let gCount = groupCounts[nb]
                     if libs == 2 && resultingLibs >= 2 {
                         putEnemyInAtari = true
+                        enemyAtariCount += 1
                         score += 3.5 + Double(gCount) * 1.4
                     } else if libs == 3 && resultingLibs >= 2 && gCount >= 3 {
                         score += 1.4
@@ -490,6 +494,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 if px + 1 < size { inspectNeighbor(idx + 1) }
                 if py > 0 { inspectNeighbor(idx - size) }
                 if py + 1 < size { inspectNeighbor(idx + size) }
+                if enemyAtariCount >= 2 {
+                    // Double-atari tactical bonus
+                    score += 7.5
+                }
             }
 
             if isEndgame && resultingLibs == 1 && capturedCount == 0 && !savedAtariGroup {
