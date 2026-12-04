@@ -45,6 +45,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             )
 
             guard let best = searchResult.rankedStats.first else {
+                let lateThreshold = board.size == 9 ? 22 : (board.size == 13 ? 60 : 120)
+                if moveCount > lateThreshold {
+                    return .pass
+                }
                 if let fallback = searchResult.fallbackPoint {
                     return .play(fallback)
                 }
