@@ -79,8 +79,32 @@ public enum LiveBroadcastError: Error, LocalizedError, Sendable {
 }
 
 public enum LiveBroadcastService {
-    /// Curated public official YouTube RSS feeds (no login, no API key required).
+    /// Curated public official & Chinese Go commentary YouTube RSS feeds (no login, no API key required).
     public static let officialRSSChannels: [GoBroadcastChannel] = [
+        GoBroadcastChannel(
+            id: "xiaoshuo",
+            name: "笑说围棋",
+            region: "中文",
+            subtitle: "中国围甲、世界大赛中文实时复盘",
+            webURL: URL(string: "https://www.youtube.com/@xiaoshuoweiqi/videos")!,
+            rssChannelID: "UCQCTuxB6C3JbhZjSi3P70zw"
+        ),
+        GoBroadcastChannel(
+            id: "hoongo",
+            name: "佳泓围棋解说",
+            region: "中文",
+            subtitle: "野狐高段实战中文自战解说",
+            webURL: URL(string: "https://www.youtube.com/@HoonGo/videos")!,
+            rssChannelID: "UCIhwhqcJ0lLk5Drj47-clrw"
+        ),
+        GoBroadcastChannel(
+            id: "weiqischool",
+            name: "围棋学堂",
+            region: "中文",
+            subtitle: "大赛复盘与中盘妙手中文讲解",
+            webURL: URL(string: "https://www.youtube.com/@WeiqiSchool/videos")!,
+            rssChannelID: "UCD2PAeukvHcz126uKrx3cpw"
+        ),
         GoBroadcastChannel(
             id: "nihonkiin",
             name: "日本棋院官方",

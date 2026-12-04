@@ -25,7 +25,7 @@ struct LiveBroadcastSheet: View {
     #endif
     @Bindable var viewModel: GameViewModel
 
-    @State private var selectedChannelFilter: String = "全部"
+    @State private var selectedChannelFilter: String = "中文解说"
     @State private var remoteSGFInput: String = ""
     @State private var isLoadingRemoteSGF: Bool = false
 
@@ -43,7 +43,12 @@ struct LiveBroadcastSheet: View {
     }
 
     private var filteredEntries: [GoBroadcastEntry] {
-        guard selectedChannelFilter != "全部" else { return viewModel.broadcastEntries }
+        if selectedChannelFilter == "全部" {
+            return viewModel.broadcastEntries
+        }
+        if selectedChannelFilter == "中文解说" {
+            return viewModel.broadcastEntries.filter { $0.region == "中文" }
+        }
         return viewModel.broadcastEntries.filter { $0.channelName == selectedChannelFilter }
     }
 
@@ -75,7 +80,7 @@ struct LiveBroadcastSheet: View {
             #endif
 
             HStack {
-                Text("打开即播：日本棋院、韩国 Baduk TV、Michael Redmond 九段、AGA 官方视频")
+                Text("打开即播：中文围棋解说（笑说围棋 / 佳泓 / 围棋学堂）及日韩官方赛事")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -225,6 +230,7 @@ struct LiveBroadcastSheet: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
+                    filterChip("中文解说")
                     filterChip("全部")
                     ForEach(LiveBroadcastService.officialRSSChannels) { ch in
                         filterChip(ch.name)
@@ -346,10 +352,12 @@ struct LiveBroadcastSheet: View {
     }
 
     private func preferredInitialEntry(from entries: [GoBroadcastEntry]) -> GoBroadcastEntry? {
-        entries.first { entry in
+        let chineseEntries = entries.filter { $0.region == "中文" }
+        let pool = chineseEntries.isEmpty ? entries : chineseEntries
+        return pool.first { entry in
             let lower = entry.title.lowercased()
             return lower.contains("live") || entry.title.contains("生中계") || entry.title.contains("ライブ") || entry.title.contains("直播")
-        } ?? entries.first
+        } ?? pool.first
     }
 
     private func selectEntry(_ entry: GoBroadcastEntry) {
