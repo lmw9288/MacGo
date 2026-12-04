@@ -1488,6 +1488,353 @@ public enum TsumegoLibrary {
                     explanation: "缺少二路 (5,1) 支援时盲扑 (5,0) 是白送一子：白棋在 (5,1) 直接提吃黑子并彻底连成铜墙铁壁！"
                 )
             ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-41-edge-clamp-capture",
+            title: "第 41 题 · 边线夹吃阻渡",
+            difficulty: "入门",
+            goal: "黑先分断并吃掉白棋",
+            hint: "白子企图向右侧边线逃跑，黑 1 抢占二路 (3,1) 夹断，把它赶向没有退路的一线！",
+            blackStones: [
+                BoardPoint(x: 1, y: 0), BoardPoint(x: 1, y: 1), BoardPoint(x: 1, y: 2),
+                BoardPoint(x: 2, y: 2), BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 2),
+                BoardPoint(x: 5, y: 2), BoardPoint(x: 6, y: 1)
+            ],
+            whiteStones: [
+                BoardPoint(x: 2, y: 1), BoardPoint(x: 5, y: 1), BoardPoint(x: 5, y: 0)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 3, y: 1),
+                BoardPoint(x: 2, y: 0),
+                BoardPoint(x: 3, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 在二路 (3,1) 夹入叫吃！左边白棋只剩一线 (2,0) 一口气。",
+                "白 2 被迫爬向一线 (2,0) 试图逃生。",
+                "黑 3 果断在一线 (3,0) 挡住收气，白二子全部被提吃！"
+            ],
+            whySolutionWorks: "左侧 (1,0) 黑子已经封死退路，黑 1 二路夹吃顺势连接上方厚壁，再在一线收气即可净吃。",
+            whyOthersFail: "若黑先走一线 (2,0)，白棋从二路要点 (3,1) 冲出就能顺利连接右侧援兵。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 2, y: 0),
+                    label: "若先堵一线 (2,0)",
+                    refutationMoves: [BoardPoint(x: 3, y: 1)],
+                    explanation: "白棋立刻从 (3,1) 虎出逃跑，成功与右侧接应。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-42-straight-three-live",
+            title: "第 42 题 · 角部直三做活",
+            difficulty: "入门",
+            goal: "黑先在角部做出两眼活棋",
+            hint: "角部形成「直三」三目空位，只需点中正中要点即可一分为二形成两只真眼！",
+            blackStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 1),
+                BoardPoint(x: 3, y: 1), BoardPoint(x: 3, y: 0)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 2), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 2), BoardPoint(x: 4, y: 1), BoardPoint(x: 4, y: 0)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 1, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 占领直三正中要点 (1,0)！角上瞬间隔出 (0,0) 与 (2,0) 两只独立真眼，彻底活棋。"
+            ],
+            whySolutionWorks: "「直三」是死活最基本眼形，正中一点是双方必争的「眼形急所」，黑先占中即活。",
+            whyOthersFail: "若黑错下在 (0,0) 或 (2,0) 自己填眼，白棋反点 (1,0) 立刻聚杀黑棋。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 0, y: 0),
+                    label: "若错填 (0,0)",
+                    refutationMoves: [BoardPoint(x: 1, y: 0)],
+                    explanation: "白棋反点 (1,0) 破眼，黑棋只剩假眼净死。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-43-straight-three-kill",
+            title: "第 43 题 · 角部直三点杀",
+            difficulty: "入门",
+            goal: "黑先点杀角部白棋",
+            hint: "敌之要点即我之要点！抢在白棋之前点中角部「直三」的正中心 (1,0)。",
+            blackStones: [
+                BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 2), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 2), BoardPoint(x: 4, y: 1), BoardPoint(x: 4, y: 0)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 1),
+                BoardPoint(x: 3, y: 1), BoardPoint(x: 3, y: 0)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 1, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 直接点入直三正中 (1,0)！白棋无法同时做出两只真眼，整块角棋净死。"
+            ],
+            whySolutionWorks: "三目直三只有唯一中心点 (1,0) 能把眼位分隔成两只眼，黑先点中即杀。",
+            whyOthersFail: "若黑点错在一侧 (0,0) 或 (2,0)，白棋顺势占领 (1,0) 就能做出两只真眼。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 0, y: 0),
+                    label: "若错点边角 (0,0)",
+                    refutationMoves: [BoardPoint(x: 1, y: 0)],
+                    explanation: "白棋立即占中 (1,0) 活棋。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-44-tiger-mouth-poke",
+            title: "第 44 题 · 破除第二只眼",
+            difficulty: "入门",
+            goal: "黑先杀白",
+            hint: "白棋看似有两个空位，其实斜角已被黑控，黑 1 占据二路要点 (1,1) 直接破眼！",
+            blackStones: [
+                BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 2), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 2), BoardPoint(x: 4, y: 1), BoardPoint(x: 5, y: 0)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 1, y: 0), BoardPoint(x: 2, y: 0),
+                BoardPoint(x: 2, y: 1), BoardPoint(x: 3, y: 0), BoardPoint(x: 3, y: 1)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 1, y: 1)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 打吃破眼在 (1,1)！顺势连回上方黑壁，白 (0,1) 与角部瞬间沦为假眼无法做活。"
+            ],
+            whySolutionWorks: "(1,1) 是角部假眼的关键连接点，黑 1 抢占后白棋无法在角上形成两只真眼。",
+            whyOthersFail: "若黑走 (4,0)，白棋占领 (1,1) 连成一片轻松做活。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 4, y: 0),
+                    label: "若错走外围 (4,0)",
+                    refutationMoves: [BoardPoint(x: 1, y: 1)],
+                    explanation: "白棋稳稳在 (1,1) 粘连，角上眼位充足。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-45-edge-double-atari",
+            title: "第 45 题 · 边线双打吃",
+            difficulty: "入门",
+            goal: "黑先一子双打吃白棋",
+            hint: "白两颗子在二路各自只剩 2 口气，黑 1 落入中间 (4,1) 同时叫吃两子！",
+            blackStones: [
+                BoardPoint(x: 1, y: 0), BoardPoint(x: 2, y: 1), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 2), BoardPoint(x: 5, y: 2),
+                BoardPoint(x: 6, y: 2), BoardPoint(x: 6, y: 1), BoardPoint(x: 6, y: 0),
+                BoardPoint(x: 4, y: 0)
+            ],
+            whiteStones: [
+                BoardPoint(x: 3, y: 1), BoardPoint(x: 5, y: 1)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 4, y: 1),
+                BoardPoint(x: 3, y: 0),
+                BoardPoint(x: 5, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 抢占中枢 (4,1)！同时把左右两颗白子叫吃，白棋顾此失彼。",
+                "白 2 只能先在一线 (3,0) 救回左侧一子。",
+                "黑 3 在 (5,0) 轻松提吃右侧白子！"
+            ],
+            whySolutionWorks: "经典的「双打吃」手筋：一子同时使两块敌棋只剩 1 口气，对方最多只能救出一块。",
+            whyOthersFail: "若黑先堵一侧 (3,0)，白棋占领 (4,1) 连成一片并轻松做活。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 3, y: 0),
+                    label: "若只堵一侧 (3,0)",
+                    refutationMoves: [BoardPoint(x: 4, y: 1)],
+                    explanation: "白棋在 (4,1) 稳稳连成一块，黑棋一无所获。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-46-net-gate",
+            title: "第 46 题 · 门吃（枷吃封锁）",
+            difficulty: "进阶",
+            goal: "黑先用门吃吃掉白一子",
+            hint: "白棋一子想要往右下方逃跑，不要紧贴打吃，退一步在 (4,4) 虚罩「门吃」！",
+            blackStones: [
+                BoardPoint(x: 2, y: 3), BoardPoint(x: 3, y: 2), BoardPoint(x: 4, y: 2),
+                BoardPoint(x: 5, y: 3), BoardPoint(x: 3, y: 5), BoardPoint(x: 2, y: 4)
+            ],
+            whiteStones: [
+                BoardPoint(x: 3, y: 3)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 4, y: 4),
+                BoardPoint(x: 4, y: 3),
+                BoardPoint(x: 3, y: 4)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 冷静在 (4,4) 罩住出口！「门吃」封锁了白棋所有冲出方向。",
+                "白 2 试图向 (4,3) 冲出。",
+                "黑 3 顺势在 (3,4) 堵死最后一口气，将白二子全部提掉！"
+            ],
+            whySolutionWorks: "当对手气数较紧且周边有黑子接应时，「门吃/枷吃」比直接贴身打吃更严厉，不给对手长气反打的机会。",
+            whyOthersFail: "若黑直接贴身打吃 (4,3)，白棋往 (3,4) 长出并冲破缺口逃生。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 4, y: 3),
+                    label: "若错直接打吃 (4,3)",
+                    refutationMoves: [BoardPoint(x: 3, y: 4)],
+                    explanation: "白棋长出 (3,4) 并瞄准 (4,4) 冲出，黑棋难以封锁。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-47-golden-chicken",
+            title: "第 47 题 · 金鸡独立手筋",
+            difficulty: "进阶",
+            goal: "黑先全吃边线白棋",
+            hint: "黑 1 一路 (1,0) 提子后，顺势形成紧逼之势，把白棋赶入死角！",
+            blackStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 1),
+                BoardPoint(x: 3, y: 1), BoardPoint(x: 4, y: 1), BoardPoint(x: 5, y: 1),
+                BoardPoint(x: 5, y: 0)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 0), BoardPoint(x: 2, y: 0)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 3, y: 0),
+                BoardPoint(x: 4, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 果断立在 (1,0) 提掉角子，同时叫吃右侧白子。",
+                "白 2 只能向一线 (3,0) 逃跑。",
+                "黑 3 在 (4,0) 封死最后一口气，白棋全灭！"
+            ],
+            whySolutionWorks: "一线 (1,0) 是双方气数的咽喉要点，黑先立下提子兼紧气，白棋无路可逃。",
+            whyOthersFail: "若黑先走 (3,0)，白棋在 (1,0) 粘连两子轻松做出两眼。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 4, y: 0),
+                    label: "若错走右侧 (4,0)",
+                    refutationMoves: [BoardPoint(x: 1, y: 0)],
+                    explanation: "白棋占领 (1,0) 粘连，角上眼位充足。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-48-corner-hane-live",
+            title: "第 48 题 · 角部一路立做活",
+            difficulty: "进阶",
+            goal: "黑先做出两只真眼",
+            hint: "角部垂直三空位，抢占中间 (0,1) 立刻隔出两只独立真眼！",
+            blackStones: [
+                BoardPoint(x: 1, y: 0), BoardPoint(x: 2, y: 0),
+                BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 1),
+                BoardPoint(x: 2, y: 2), BoardPoint(x: 1, y: 2)
+            ],
+            whiteStones: [
+                BoardPoint(x: 3, y: 0), BoardPoint(x: 3, y: 1), BoardPoint(x: 3, y: 2),
+                BoardPoint(x: 3, y: 3), BoardPoint(x: 2, y: 3), BoardPoint(x: 1, y: 3), BoardPoint(x: 0, y: 3)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 0, y: 1)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 占领一路要点 (0,1)！角上瞬间形成 (0,0) 与 (0,2) 两只真眼，净活。"
+            ],
+            whySolutionWorks: "竖直方向的边角直三同样遵循「占中即活」原则，(0,1) 将空位一分为二。",
+            whyOthersFail: "若黑错走 (0,2)，白棋反点 (0,1) 破眼杀棋。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 0, y: 2),
+                    label: "若错补 (0,2)",
+                    refutationMoves: [BoardPoint(x: 0, y: 1)],
+                    explanation: "白棋反点 (0,1)，黑棋只剩假眼。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-49-bulky-five-kill",
+            title: "第 49 题 · 梅花五点杀",
+            difficulty: "进阶",
+            goal: "黑先点杀边线「梅花五」",
+            hint: "白棋内部是五目十字形「梅花五」，点中正中心「花心」即可一招致命！",
+            blackStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 0, y: 2), BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 5, y: 0), BoardPoint(x: 6, y: 1), BoardPoint(x: 6, y: 2),
+                BoardPoint(x: 5, y: 3), BoardPoint(x: 4, y: 3), BoardPoint(x: 4, y: 4),
+                BoardPoint(x: 3, y: 4), BoardPoint(x: 2, y: 4), BoardPoint(x: 2, y: 3), BoardPoint(x: 1, y: 3)
+            ],
+            whiteStones: [
+                BoardPoint(x: 1, y: 1), BoardPoint(x: 2, y: 0), BoardPoint(x: 4, y: 0),
+                BoardPoint(x: 5, y: 1), BoardPoint(x: 5, y: 2), BoardPoint(x: 4, y: 2),
+                BoardPoint(x: 3, y: 3), BoardPoint(x: 2, y: 2), BoardPoint(x: 1, y: 2)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 3, y: 1)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 稳稳点中花心 (3,1)！白棋四面受阻，无法再分成两只真眼，整块大龙净死。"
+            ],
+            whySolutionWorks: "「梅花五」五目大眼只有唯一的中心枢纽 (3,1)，黑先点中即彻底断绝两眼可能。",
+            whyOthersFail: "若黑点错在任意外瓣 (3,0) 等位置，白棋反占中心 (3,1) 立刻做出两只真眼。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 3, y: 0),
+                    label: "若错点外瓣 (3,0)",
+                    refutationMoves: [BoardPoint(x: 3, y: 1)],
+                    explanation: "白棋立即占领花心 (3,1) 坐镇中枢，两眼活棋。"
+                )
+            ]
+        ),
+        TsumegoPuzzle(
+            id: "tsumego-50-liberty-race-stand",
+            title: "第 50 题 · 对杀一路立延气",
+            difficulty: "进阶",
+            goal: "黑先对杀胜出",
+            hint: "黑块原本只剩 1 口气，但先在一线 (1,0) 立下延气，立刻反快一气吃光白大块！",
+            blackStones: [
+                BoardPoint(x: 1, y: 1), BoardPoint(x: 1, y: 2), BoardPoint(x: 2, y: 2),
+                BoardPoint(x: 3, y: 2), BoardPoint(x: 5, y: 0), BoardPoint(x: 5, y: 1),
+                BoardPoint(x: 5, y: 2), BoardPoint(x: 4, y: 3)
+            ],
+            whiteStones: [
+                BoardPoint(x: 0, y: 1), BoardPoint(x: 0, y: 2), BoardPoint(x: 0, y: 3),
+                BoardPoint(x: 1, y: 3), BoardPoint(x: 2, y: 3), BoardPoint(x: 3, y: 3),
+                BoardPoint(x: 4, y: 2), BoardPoint(x: 4, y: 1), BoardPoint(x: 4, y: 0),
+                BoardPoint(x: 2, y: 1), BoardPoint(x: 3, y: 1)
+            ],
+            solutionMoves: [
+                BoardPoint(x: 1, y: 0),
+                BoardPoint(x: 2, y: 0),
+                BoardPoint(x: 3, y: 0)
+            ],
+            followupMoves: [],
+            stepExplanations: [
+                "黑 1 冷静在 (1,0) 一路立下延气！黑棋瞬间拥有 (0,0) 与 (2,0) 两口气。",
+                "白 2 被迫在 (2,0) 紧气，但白块自身只剩最后一气 (3,0)。",
+                "黑 3 落于 (3,0)，一举提光白大块！"
+            ],
+            whySolutionWorks: "对杀时不仅要数对方外气，更要看己方一线「立」能否延出多口气：黑 1 立下既长自己气又缩白气。",
+            whyOthersFail: "若黑错走 (2,0)，白棋直接占领 (1,0) 反紧黑气，黑棋反而先死。",
+            wrongBranches: [
+                PuzzleWrongBranch(
+                    wrongMove: BoardPoint(x: 2, y: 0),
+                    label: "若错紧 (2,0)",
+                    refutationMoves: [BoardPoint(x: 1, y: 0)],
+                    explanation: "白棋反打 (1,0)，黑棋气紧反被白吃。"
+                )
+            ]
         )
     ]
 }
