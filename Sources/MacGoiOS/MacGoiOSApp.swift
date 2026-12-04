@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct MacGoiOSApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel = GameViewModel()
 
     init() {
@@ -27,6 +28,11 @@ struct MacGoiOSApp: App {
                 }
                 .sheet(isPresented: $viewModel.showAcademySheet) {
                     GoAcademySheet(viewModel: viewModel)
+                }
+                .onChange(of: scenePhase) { _, newPhase in
+                    if newPhase == .background || newPhase == .inactive {
+                        viewModel.flushHistoryToDisk()
+                    }
                 }
         }
         .commands {

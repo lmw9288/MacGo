@@ -67,6 +67,7 @@ struct ReviewDiagnosis: Equatable {
     let whiteMaxGain: ReviewTurningPoint?
     let whiteWorstBlunder: ReviewTurningPoint?
     let topTurningPoints: [ReviewTurningPoint]
+    let mistakePoints: [ReviewTurningPoint]
 }
 
 @MainActor
@@ -713,6 +714,17 @@ final class GameViewModel {
         let top = allSwings.prefix(5).enumerated().map { rank, item in
             makePoint(item.idx, deltaPct: item.deltaPct, title: "第 \(rank + 1) 转折点")
         }
+        let mistakesSorted = allSwings
+            .compactMap { item -> (idx: Int, deltaPct: Double, drop: Double)? in
+                let rec = game.history[item.idx - 1]
+                let moverGain = rec.color == .black ? item.deltaPct : -item.deltaPct
+                guard moverGain <= -4.0 else { return nil }
+                return (item.idx, item.deltaPct, -moverGain)
+            }
+            .sorted { $0.drop > $1.drop }
+        let mistakeList = mistakesSorted.prefix(8).enumerated().map { rank, item in
+            makePoint(item.idx, deltaPct: item.deltaPct, title: "失误 #\(rank + 1)")
+        }
         let finalPct = Int(((winRateHistory.last ?? 0.5) * 100.0).rounded())
 
         return ReviewDiagnosis(
@@ -725,7 +737,8 @@ final class GameViewModel {
             blackWorstBlunder: blackDrop.map { makePoint($0.idx, deltaPct: $0.val, title: "黑方最大失误") },
             whiteMaxGain: whiteGain.map { makePoint($0.idx, deltaPct: -$0.val, title: "白方最佳反击") },
             whiteWorstBlunder: whiteDrop.map { makePoint($0.idx, deltaPct: -$0.val, title: "白方最大失误") },
-            topTurningPoints: top
+            topTurningPoints: top,
+            mistakePoints: mistakeList
         )
     }
 
@@ -1770,6 +1783,11 @@ final class GameViewModel {
         if mistakePuzzleIDs.insert(id).inserted {
             UserDefaults.standard.set(Array(mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
         }
+    }
+
+    func flushHistoryToDisk() {
+        persistCurrentGame()
+        historyStore.flushSync()
     }
 
     private func persistCurrentGame() {

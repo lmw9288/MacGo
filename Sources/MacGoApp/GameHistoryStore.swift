@@ -253,12 +253,24 @@ final class GameHistoryStore {
         let snapshot = records
         let targetURL = fileURL
         ioQueue.async {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            encoder.dateEncodingStrategy = .iso8601
-            if let data = try? encoder.encode(snapshot) {
-                try? data.write(to: targetURL, options: .atomic)
-            }
+            Self.writeSnapshot(snapshot, to: targetURL)
+        }
+    }
+
+    func flushSync() {
+        let snapshot = records
+        let targetURL = fileURL
+        ioQueue.sync {
+            Self.writeSnapshot(snapshot, to: targetURL)
+        }
+    }
+
+    nonisolated private static func writeSnapshot(_ snapshot: [SavedGameRecord], to targetURL: URL) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(snapshot) {
+            try? data.write(to: targetURL, options: .atomic)
         }
     }
 }

@@ -827,4 +827,31 @@ final class GoCoreTests: XCTestCase {
             XCTAssertEqual(res.board[BoardPoint(x: cx, y: cy)], .white)
         }
     }
+
+    func testMCTSAvoidsRunningDoomedStoneIntoLadder() async throws {
+        // Real 9x9 ladder setup: Black stone at (2, 2) is in atari from White (2, 1), (1, 2), (3, 2).
+        // White also holds (1, 3), so extending to (2, 3) leaves only 2 liberties (3, 3) and (2, 4),
+        // running straight into White's ladder-breaking stones at (2, 5) and (4, 4).
+        var board = GoBoard(size: 9)
+        board.placeSetupStone(at: BoardPoint(x: 2, y: 2), color: .black)
+        board.placeSetupStone(at: BoardPoint(x: 2, y: 1), color: .white)
+        board.placeSetupStone(at: BoardPoint(x: 1, y: 2), color: .white)
+        board.placeSetupStone(at: BoardPoint(x: 3, y: 2), color: .white)
+        board.placeSetupStone(at: BoardPoint(x: 1, y: 3), color: .white)
+        board.placeSetupStone(at: BoardPoint(x: 2, y: 5), color: .white)
+        board.placeSetupStone(at: BoardPoint(x: 4, y: 4), color: .white)
+        board.placeSetupStone(at: BoardPoint(x: 6, y: 2), color: .black)
+        board.placeSetupStone(at: BoardPoint(x: 6, y: 6), color: .black)
+
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        game.loadSetupBoard(board, nextTurn: .black)
+
+        let engine = MCTSGoEngine(difficulty: .intermediate, style: .balanced)
+        let move = try await engine.generateMove(for: game, color: .black)
+        guard case .play(let pt) = move else {
+            XCTFail("Expected legal play move, got \(move)")
+            return
+        }
+        XCTAssertNotEqual(pt, BoardPoint(x: 2, y: 3), "AI should recognize doomed ladder at (2,3) instead of running into it")
+    }
 }

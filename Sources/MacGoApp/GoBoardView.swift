@@ -13,6 +13,11 @@ struct GoBoardView: View {
     #if os(iOS)
     @State private var isTouchDragging = false
     @State private var selectionFeedback = UISelectionFeedbackGenerator()
+    @State private var zoomScale: CGFloat = 1.0
+    @State private var gestureScale: CGFloat = 1.0
+    @State private var panOffset: CGSize = .zero
+    @State private var gesturePanOffset: CGSize = .zero
+    @State private var isPanning = false
     #endif
 
     private static let coordLetters = Array("ABCDEFGHJKLMNOPQRST")
@@ -98,9 +103,9 @@ struct GoBoardView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .frame(width: boardLength, height: boardLength)
+            #if os(macOS)
             .position(x: geo.size.width / 2, y: geo.size.height / 2)
             .allowsHitTesting(isInteractive)
-            #if os(macOS)
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let location):
@@ -129,25 +134,28 @@ struct GoBoardView: View {
                     }
             )
             #else
-            .onContinuousHover { phase in
-                guard !isTouchDragging else { return }
-                switch phase {
-                case .active(let location):
-                    let originX = (geo.size.width - boardLength) / 2
-                    let originY = (geo.size.height - boardLength) / 2
-                    let local = CGPoint(x: location.x - originX, y: location.y - originY)
-                    hoveredPoint = nearestPoint(to: local, boardCount: size, margin: margin, cellSize: cellSize)
-                case .ended:
-                    hoveredPoint = nil
-                }
-            }
+            .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .local)
                     .onChanged { value in
-                        let originX = (geo.size.width - boardLength) / 2
-                        let originY = (geo.size.height - boardLength) / 2
-                        let local = CGPoint(x: value.location.x - originX, y: value.location.y - originY)
-                        let pt = nearestPoint(to: local, boardCount: size, margin: margin, cellSize: cellSize)
+                        let zoomed = zoomScale > 1.02
+                        if zoomed {
+                            let dragDist = hypot(value.translation.width, value.translation.height)
+                            if dragDist > 10 || isPanning {
+                                isPanning = true
+                                isTouchDragging = false
+                                hoveredPoint = nil
+                                let totalScale = min(2.6, max(1.0, zoomScale * gestureScale))
+                                let maxOff = boardLength * (totalScale - 1) / 2
+                                gesturePanOffset = CGSize(
+                                    width: max(-maxOff, min(maxOff, panOffset.width + value.translation.width * totalScale)) - panOffset.width,
+                                    height: max(-maxOff, min(maxOff, panOffset.height + value.translation.height * totalScale)) - panOffset.height
+                                )
+                                return
+                            }
+                        }
+
+                        let pt = nearestPoint(to: value.location, boardCount: size, margin: margin, cellSize: cellSize)
                         if !isTouchDragging {
                             isTouchDragging = true
                             selectionFeedback.prepare()
@@ -160,10 +168,21 @@ struct GoBoardView: View {
                         }
                     }
                     .onEnded { value in
-                        let originX = (geo.size.width - boardLength) / 2
-                        let originY = (geo.size.height - boardLength) / 2
-                        let local = CGPoint(x: value.location.x - originX, y: value.location.y - originY)
-                        let pt = nearestPoint(to: local, boardCount: size, margin: margin, cellSize: cellSize) ?? hoveredPoint
+                        if isPanning {
+                            let totalScale = min(2.6, max(1.0, zoomScale * gestureScale))
+                            let maxOff = boardLength * (totalScale - 1) / 2
+                            panOffset = CGSize(
+                                width: max(-maxOff, min(maxOff, panOffset.width + gesturePanOffset.width)),
+                                height: max(-maxOff, min(maxOff, panOffset.height + gesturePanOffset.height))
+                            )
+                            gesturePanOffset = .zero
+                            isPanning = false
+                            isTouchDragging = false
+                            hoveredPoint = nil
+                            return
+                        }
+
+                        let pt = nearestPoint(to: value.location, boardCount: size, margin: margin, cellSize: cellSize) ?? hoveredPoint
                         isTouchDragging = false
                         hoveredPoint = nil
                         guard let pt else { return }
@@ -174,6 +193,61 @@ struct GoBoardView: View {
                         }
                     }
             )
+            .simultaneousGesture(
+                MagnifyGesture()
+                    .onChanged { value in
+                        gestureScale = value.magnification
+                        isTouchDragging = false
+                        hoveredPoint = nil
+                    }
+                    .onEnded { value in
+                        let nextScale = min(2.6, max(1.0, zoomScale * value.magnification))
+                        withAnimation(.easeOut(duration: 0.16)) {
+                            zoomScale = nextScale <= 1.05 ? 1.0 : nextScale
+                            gestureScale = 1.0
+                            if zoomScale <= 1.0 {
+                                panOffset = .zero
+                                gesturePanOffset = .zero
+                            } else {
+                                let maxOff = boardLength * (zoomScale - 1) / 2
+                                panOffset = CGSize(
+                                    width: max(-maxOff, min(maxOff, panOffset.width)),
+                                    height: max(-maxOff, min(maxOff, panOffset.height))
+                                )
+                            }
+                        }
+                    }
+            )
+            .scaleEffect(min(2.6, max(1.0, zoomScale * gestureScale)))
+            .offset(
+                x: panOffset.width + gesturePanOffset.width,
+                y: panOffset.height + gesturePanOffset.height
+            )
+            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
+            .overlay(alignment: .topTrailing) {
+                if zoomScale > 1.05 {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            zoomScale = 1.0
+                            gestureScale = 1.0
+                            panOffset = .zero
+                            gesturePanOffset = .zero
+                        }
+                    } label: {
+                        Label(String(format: "%.1fx 还原", zoomScale), systemImage: "arrow.down.right.and.arrow.up.left")
+                            .font(.caption2.bold())
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .shadow(radius: 4)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(10)
+                }
+            }
+            .allowsHitTesting(isInteractive)
             #endif
         }
     }

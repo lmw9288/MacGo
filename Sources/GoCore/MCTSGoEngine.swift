@@ -438,12 +438,15 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             }
 
             // O(1) lookup against precomputed board group stats instead of re-flooding neighbors
+            var savedAtariGroup = false
+            var putEnemyInAtari = false
             @inline(__always)
             func inspectNeighbor(_ nb: Int) {
                 if board.grid[nb] == color {
                     let libs = groupLibs[nb]
                     let gCount = groupCounts[nb]
                     if libs == 1 && (resultingLibs >= 2 || capturedCount > 0) {
+                        savedAtariGroup = true
                         score += 8.5 + Double(gCount) * 3.0
                     } else if libs == 2 && resultingLibs > 2 {
                         score += 2.2 + Double(gCount) * 0.9
@@ -452,6 +455,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     let libs = groupLibs[nb]
                     let gCount = groupCounts[nb]
                     if libs == 2 && resultingLibs >= 2 {
+                        putEnemyInAtari = true
                         score += 3.5 + Double(gCount) * 1.4
                     } else if libs == 3 && resultingLibs >= 2 && gCount >= 3 {
                         score += 1.4
@@ -464,6 +468,37 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 if px + 1 < size { inspectNeighbor(idx + 1) }
                 if py > 0 { inspectNeighbor(idx - size) }
                 if py + 1 < size { inspectNeighbor(idx + size) }
+            }
+
+            // Fast bounded ladder check for atari escapes and chases
+            if !isMediumSealedCavity && (savedAtariGroup && resultingLibs == 2 && capturedCount == 0) {
+                var ladderBoard = board
+                if ladderBoard.playFast(at: idx, color: color) != nil {
+                    var budget = 36
+                    if isCaughtInLadder(board: ladderBoard, targetIndex: idx, defenderColor: color, attackerTurn: true, depth: 0, budget: &budget) {
+                        score -= 13.5 + Double(selfGroupCount) * 2.8
+                    }
+                }
+            } else if !isMediumSealedCavity && putEnemyInAtari && resultingLibs >= 2 {
+                var ladderBoard = board
+                if ladderBoard.playFast(at: idx, color: color) != nil {
+                    let nbs = [px > 0 ? idx - 1 : -1, px + 1 < size ? idx + 1 : -1, py > 0 ? idx - size : -1, py + 1 < size ? idx + size : -1]
+                    for nb in nbs where nb >= 0 && ladderBoard.grid[nb] == opp {
+                        let (_, nbLibs) = ladderBoard.groupSizeAndLibertiesCapped(at: nb, cap: 2)
+                        if nbLibs == 1 {
+                            var budget = 36
+                            if isCaughtInLadder(board: ladderBoard, targetIndex: nb, defenderColor: opp, attackerTurn: false, depth: 0, budget: &budget) {
+                                score += 4.2 + Double(groupCounts[nb]) * 1.2
+                            }
+                            break
+                        }
+                    }
+                }
+            }
+
+            // 3x3 local shape prior: penalize unforced empty triangles, reward cuts & diagonal connections
+            if !isMediumSealedCavity && capturedCount == 0 && !savedAtariGroup {
+                score += localShapeBonus(on: board, x: px, y: py, size: size, color: color)
             }
 
             // Local proximity to last move (suppressed inside opponent's sealed cavity so captured spots don't bait AI)
@@ -526,6 +561,127 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         let limited = scored.count > limit ? Array(scored.prefix(limit)) : scored
         let maxScore = max(limited.first?.score ?? 1.0, 1.0)
         return limited.map { (point: $0.point, prior: max(0.05, $0.score / maxScore)) }
+    }
+
+    // MARK: - Tactical Ladder & 3x3 Shape Helpers
+
+    /// Returns true if `targetIndex` (of `defenderColor`) is caught in a forced ladder.
+    private static func isCaughtInLadder(
+        board: GoBoard,
+        targetIndex: Int,
+        defenderColor: StoneColor,
+        attackerTurn: Bool,
+        depth: Int,
+        budget: inout Int
+    ) -> Bool {
+        guard depth < 26, budget > 0 else { return false }
+        budget -= 1
+        guard board.grid[targetIndex] == defenderColor else { return true }
+
+        let (stones, liberties) = board.groupAndLiberties(at: targetIndex)
+        if liberties.isEmpty { return true }
+        if liberties.count >= 3 { return false }
+
+        let attackerColor = defenderColor.opposite
+
+        // If any adjacent attacker stone is already in atari, defender can counter-capture to escape.
+        for sIdx in stones {
+            var counterEscape = false
+            board.forEachNeighbor(of: sIdx) { nb in
+                if !counterEscape, board.grid[nb] == attackerColor {
+                    if let _ = board.singleLibertyOfAtariGroup(at: nb) {
+                        counterEscape = true
+                    }
+                }
+            }
+            if counterEscape { return false }
+        }
+
+        if attackerTurn {
+            if liberties.count == 1, let libIdx = liberties.first {
+                var nextBoard = board
+                guard nextBoard.playFast(at: libIdx, color: attackerColor) != nil else { return false }
+                return true
+            }
+            // liberties.count == 2: attacker tries each liberty to force atari
+            for libIdx in liberties {
+                var nextBoard = board
+                guard nextBoard.playFast(at: libIdx, color: attackerColor) != nil else { continue }
+                // Check if defender is still in atari and didn't capture
+                if nextBoard.grid[targetIndex] != defenderColor { return true }
+                let (_, nextLibs) = nextBoard.groupSizeAndLibertiesCapped(at: targetIndex, cap: 3)
+                if nextLibs <= 1 {
+                    if isCaughtInLadder(
+                        board: nextBoard,
+                        targetIndex: targetIndex,
+                        defenderColor: defenderColor,
+                        attackerTurn: false,
+                        depth: depth + 1,
+                        budget: &budget
+                    ) {
+                        return true
+                    }
+                }
+            }
+            return false
+        } else {
+            // Defender's turn
+            if liberties.count >= 2 { return false }
+            guard let libIdx = liberties.first else { return true }
+            var nextBoard = board
+            guard nextBoard.playFast(at: libIdx, color: defenderColor) != nil else { return true }
+            let (_, nextLibs) = nextBoard.groupSizeAndLibertiesCapped(at: targetIndex, cap: 3)
+            if nextLibs >= 3 { return false }
+            if nextLibs <= 1 { return true }
+            return isCaughtInLadder(
+                board: nextBoard,
+                targetIndex: targetIndex,
+                defenderColor: defenderColor,
+                attackerTurn: true,
+                depth: depth + 1,
+                budget: &budget
+            )
+        }
+    }
+
+    private static func localShapeBonus(
+        on board: GoBoard,
+        x: Int,
+        y: Int,
+        size: Int,
+        color: StoneColor
+    ) -> Double {
+        let opp = color.opposite
+        var bonus = 0.0
+
+        @inline(__always)
+        func stoneAt(_ sx: Int, _ sy: Int) -> StoneColor? {
+            guard sx >= 0, sx < size, sy >= 0, sy < size else { return nil }
+            return board.grid[sy * size + sx]
+        }
+
+        // Check 4 L-corners around (x, y) for empty triangle vs tiger's mouth / crosscut
+        let corners: [(Int, Int)] = [(-1, -1), (1, -1), (-1, 1), (1, 1)]
+        for (dx, dy) in corners {
+            let sHoriz = stoneAt(x + dx, y)
+            let sVert = stoneAt(x, y + dy)
+            let sDiag = stoneAt(x + dx, y + dy)
+
+            // Empty triangle: two orthogonal friendly neighbors and an empty diagonal
+            if sHoriz == color && sVert == color && sDiag == nil {
+                bonus -= 1.4
+            }
+            // Crosscut / double-diagonal peep defense or cut
+            if sHoriz == opp && sVert == opp && sDiag == color {
+                bonus += 1.1
+            } else if sHoriz == color && sVert == opp && sDiag == opp {
+                // Hane at the head of an opponent stone
+                bonus += 0.75
+            } else if sVert == color && sHoriz == opp && sDiag == opp {
+                bonus += 0.75
+            }
+        }
+        return bonus
     }
 
     // MARK: - Fast Tactical Rollout

@@ -235,10 +235,21 @@ struct PhotoBoardSheet: View {
             .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
 
             if showPhotoOverlay, let img = sourceImage {
-                PhotoOverlayPreview(image: img, quad: quad, board: board)
-                    .aspectRatio(img.size.width / max(1, img.size.height), contentMode: .fit)
-                    .frame(maxHeight: 340)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                PhotoOverlayPreview(image: img, quad: quad, board: board) { point in
+                    var updated = board
+                    let nextStone: StoneColor?
+                    switch updated[point] {
+                    case nil: nextStone = .black
+                    case .black: nextStone = .white
+                    case .white: nextStone = nil
+                    }
+                    updated.placeSetupStone(at: point, color: nextStone)
+                    recognizedBoard = updated
+                    persistRecognizedSnapshot(board: updated)
+                }
+                .aspectRatio(img.size.width / max(1, img.size.height), contentMode: .fit)
+                .frame(maxHeight: 340)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
             } else {
                 EditableBoardPreview(board: board) { point in
                     var updated = board
@@ -354,6 +365,7 @@ private struct PhotoOverlayPreview: View {
     let image: UIImage
     let quad: BoardQuad
     let board: GoBoard
+    let onTap: (BoardPoint) -> Void
 
     var body: some View {
         GeometryReader { geo in
@@ -399,6 +411,34 @@ private struct PhotoOverlayPreview: View {
                 }
                 .allowsHitTesting(false)
             }
+            .contentShape(Rectangle())
+            .gesture(
+                SpatialTapGesture()
+                    .onEnded { value in
+                        let n = board.size
+                        let transform = quad.homography()
+                        var bestPoint: BoardPoint?
+                        var bestDist = CGFloat.greatestFiniteMagnitude
+                        for y in 0..<n {
+                            let v = n > 1 ? Double(y) / Double(n - 1) : 0.5
+                            for x in 0..<n {
+                                let u = n > 1 ? Double(x) / Double(n - 1) : 0.5
+                                let mapped = transform.map(u: u, v: v)
+                                let cx = mapped.x * geo.size.width
+                                let cy = mapped.y * geo.size.height
+                                let d = hypot(value.location.x - cx, value.location.y - cy)
+                                if d < bestDist {
+                                    bestDist = d
+                                    bestPoint = BoardPoint(x: x, y: y)
+                                }
+                            }
+                        }
+                        let maxHit = max(14, min(geo.size.width, geo.size.height) / CGFloat(max(1, n - 1)) * 0.65)
+                        if let bestPoint, bestDist <= maxHit {
+                            onTap(bestPoint)
+                        }
+                    }
+            )
         }
     }
 }
@@ -407,6 +447,7 @@ private struct QuadAlignmentView: View {
     let image: UIImage
     let boardSize: BoardSize
     @Binding var quad: BoardQuad
+    @State private var activeDragPoint: CGPoint?
 
     var body: some View {
         GeometryReader { geo in
@@ -453,6 +494,11 @@ private struct QuadAlignmentView: View {
                 cornerHandle(point: $quad.topRight, width: w, height: h)
                 cornerHandle(point: $quad.bottomRight, width: w, height: h)
                 cornerHandle(point: $quad.bottomLeft, width: w, height: h)
+
+                if let dragPt = activeDragPoint {
+                    alignmentLoupe(normalizedPoint: dragPt, width: w, height: h)
+                        .allowsHitTesting(false)
+                }
             }
         }
     }
@@ -468,9 +514,54 @@ private struct QuadAlignmentView: View {
                     .onChanged { value in
                         let nx = max(0.02, min(0.98, value.location.x / max(1, width)))
                         let ny = max(0.02, min(0.98, value.location.y / max(1, height)))
-                        point.wrappedValue = CGPoint(x: nx, y: ny)
+                        let updated = CGPoint(x: nx, y: ny)
+                        point.wrappedValue = updated
+                        activeDragPoint = updated
+                    }
+                    .onEnded { _ in
+                        activeDragPoint = nil
                     }
             )
+    }
+
+    private func alignmentLoupe(normalizedPoint: CGPoint, width: CGFloat, height: CGFloat) -> some View {
+        let zoom: CGFloat = 2.8
+        let loupeSize: CGFloat = 96
+        let cx = normalizedPoint.x * width
+        let cy = normalizedPoint.y * height
+        let showBelow = normalizedPoint.y < 0.28
+        let targetY = showBelow ? min(height - loupeSize / 2 - 6, cy + 78) : max(loupeSize / 2 + 6, cy - 78)
+        let targetX = max(loupeSize / 2 + 6, min(width - loupeSize / 2 - 6, cx))
+
+        return ZStack {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(width: width * zoom, height: height * zoom)
+                .offset(
+                    x: (0.5 - normalizedPoint.x) * width * zoom,
+                    y: (0.5 - normalizedPoint.y) * height * zoom
+                )
+                .frame(width: loupeSize, height: loupeSize)
+                .background(Color.black)
+                .clipShape(Circle())
+
+            Path { p in
+                p.move(to: CGPoint(x: loupeSize / 2 - 14, y: loupeSize / 2))
+                p.addLine(to: CGPoint(x: loupeSize / 2 + 14, y: loupeSize / 2))
+                p.move(to: CGPoint(x: loupeSize / 2, y: loupeSize / 2 - 14))
+                p.addLine(to: CGPoint(x: loupeSize / 2, y: loupeSize / 2 + 14))
+            }
+            .stroke(Color.cyan, lineWidth: 1.5)
+            .frame(width: loupeSize, height: loupeSize)
+
+            Circle()
+                .stroke(Color.white, lineWidth: 2.5)
+                .overlay(Circle().stroke(Color.cyan, lineWidth: 1))
+                .frame(width: loupeSize, height: loupeSize)
+        }
+        .shadow(color: .black.opacity(0.45), radius: 8, x: 0, y: 4)
+        .position(x: targetX, y: targetY)
     }
 }
 

@@ -10,6 +10,7 @@ struct ReplayBarView: View {
     @State private var noteDraft = ""
     @State private var showDiagnosisSheet = false
     @State private var activeDiagnosis: ReviewDiagnosis?
+    @State private var diagnosisTab: Int = 0
 
     private var isCompactWidth: Bool {
         #if os(iOS)
@@ -132,15 +133,28 @@ struct ReplayBarView: View {
 
             Divider()
 
-            Text("全盘胜负波动前 5 大转折手")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+            Picker("诊断列表", selection: $diagnosisTab) {
+                Text("转折前 5").tag(0)
+                Text("失误手清单 (\(diag.mistakePoints.count))").tag(1)
+            }
+            .pickerStyle(.segmented)
 
             ScrollView {
                 VStack(spacing: 6) {
-                    ForEach(diag.topTurningPoints) { tp in
-                        let moverGain = tp.color == .black ? tp.deltaPercent : -tp.deltaPercent
-                        diagnosisRow(tp, isPositiveForMover: moverGain >= 0)
+                    if diagnosisTab == 0 {
+                        ForEach(diag.topTurningPoints) { tp in
+                            let moverGain = tp.color == .black ? tp.deltaPercent : -tp.deltaPercent
+                            diagnosisRow(tp, isPositiveForMover: moverGain >= 0)
+                        }
+                    } else if diag.mistakePoints.isEmpty {
+                        Text("本局暂无明显失误手（未出现单手胜率下降 ≥ 4% 的着法）")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.vertical, 16)
+                    } else {
+                        ForEach(diag.mistakePoints) { tp in
+                            diagnosisRow(tp, isPositiveForMover: false)
+                        }
                     }
                 }
             }

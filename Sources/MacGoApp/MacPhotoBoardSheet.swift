@@ -159,10 +159,21 @@ struct MacPhotoBoardSheet: View {
             .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
 
             if showPhotoOverlay, let img = sourceImage {
-                MacPhotoOverlayPreview(image: img, quad: quad, board: board)
-                    .aspectRatio(img.size.width / max(1, img.size.height), contentMode: .fit)
-                    .frame(maxHeight: 320)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                MacPhotoOverlayPreview(image: img, quad: quad, board: board) { point in
+                    var updated = board
+                    let nextStone: StoneColor?
+                    switch updated[point] {
+                    case nil: nextStone = .black
+                    case .black: nextStone = .white
+                    case .white: nextStone = nil
+                    }
+                    updated.placeSetupStone(at: point, color: nextStone)
+                    recognizedBoard = updated
+                    persistRecognizedSnapshot(board: updated)
+                }
+                .aspectRatio(img.size.width / max(1, img.size.height), contentMode: .fit)
+                .frame(maxHeight: 320)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             } else {
                 MacEditableBoardPreview(board: board) { point in
                     var updated = board
@@ -395,6 +406,7 @@ private struct MacPhotoOverlayPreview: View {
     let image: NSImage
     let quad: BoardQuad
     let board: GoBoard
+    let onTap: (BoardPoint) -> Void
 
     var body: some View {
         GeometryReader { geo in
@@ -435,6 +447,34 @@ private struct MacPhotoOverlayPreview: View {
                 }
                 .allowsHitTesting(false)
             }
+            .contentShape(Rectangle())
+            .gesture(
+                SpatialTapGesture()
+                    .onEnded { value in
+                        let n = board.size
+                        let transform = quad.homography()
+                        var bestPoint: BoardPoint?
+                        var bestDist = CGFloat.greatestFiniteMagnitude
+                        for y in 0..<n {
+                            let v = n > 1 ? Double(y) / Double(n - 1) : 0.5
+                            for x in 0..<n {
+                                let u = n > 1 ? Double(x) / Double(n - 1) : 0.5
+                                let mapped = transform.map(u: u, v: v)
+                                let cx = mapped.x * geo.size.width
+                                let cy = mapped.y * geo.size.height
+                                let d = hypot(value.location.x - cx, value.location.y - cy)
+                                if d < bestDist {
+                                    bestDist = d
+                                    bestPoint = BoardPoint(x: x, y: y)
+                                }
+                            }
+                        }
+                        let maxHit = max(14, min(geo.size.width, geo.size.height) / CGFloat(max(1, n - 1)) * 0.65)
+                        if let bestPoint, bestDist <= maxHit {
+                            onTap(bestPoint)
+                        }
+                    }
+            )
         }
     }
 }
