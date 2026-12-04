@@ -13,6 +13,7 @@ final class SoundEffectPlayer {
     private let format: AVAudioFormat
     private var clackBuffer: AVAudioPCMBuffer?
     private var captureBuffer: AVAudioPCMBuffer?
+    private var tickBuffer: AVAudioPCMBuffer?
     private var isStarted = false
 
     private init() {
@@ -20,8 +21,18 @@ final class SoundEffectPlayer {
         self.format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
         self.clackBuffer = Self.makeWoodClackBuffer(format: format)
         self.captureBuffer = Self.makeCaptureBuffer(format: format)
+        self.tickBuffer = Self.makeByoyomiTickBuffer(format: format)
         engine.attach(playerNode)
         engine.connect(playerNode, to: engine.mainMixerNode, format: format)
+    }
+
+    func playByoyomiTick(urgent: Bool) {
+        #if os(iOS)
+        if urgent {
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        }
+        #endif
+        playBuffer(tickBuffer)
     }
 
     func playStoneSound() {
@@ -103,6 +114,24 @@ final class SoundEffectPlayer {
             let click = sin(2.0 * .pi * 1380.0 * t) * exp(-t * 180.0) * 0.45
             let noise = Double.random(in: -0.15...0.15) * exp(-t * 240.0)
             channelData[i] = Float((body + click + noise) * env * 0.65)
+        }
+        return buffer
+    }
+
+    private static func makeByoyomiTickBuffer(format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let sampleRate = format.sampleRate
+        let duration = 0.055
+        let frameCount = AVAudioFrameCount(sampleRate * duration)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else {
+            return nil
+        }
+        buffer.frameLength = frameCount
+        guard let channelData = buffer.floatChannelData?[0] else { return nil }
+        for i in 0..<Int(frameCount) {
+            let t = Double(i) / sampleRate
+            let env = exp(-t * 90.0)
+            let tone = sin(2.0 * .pi * 980.0 * t) * 0.45
+            channelData[i] = Float(tone * env)
         }
         return buffer
     }

@@ -936,4 +936,37 @@ final class GoCoreTests: XCTestCase {
             "https://www.foxwq.com"
         )
     }
+
+    func testPlayerClockStateByoyomiCountdownResetAndTimeout() {
+        var clock = PlayerClockState(preset: .pureByoyomi)
+        XCTAssertTrue(clock.isInByoyomi)
+        XCTAssertEqual(clock.byoyomiSecondsRemaining, 30)
+        XCTAssertEqual(clock.byoyomiPeriodsRemaining, 3)
+
+        for _ in 0..<25 {
+            XCTAssertFalse(clock.tick())
+        }
+        XCTAssertTrue(clock.isUrgent)
+        XCTAssertEqual(clock.byoyomiSecondsRemaining, 5)
+        XCTAssertEqual(clock.displayText, "读秒 05秒 (3次)")
+
+        clock.resetForMove()
+        XCTAssertEqual(clock.byoyomiSecondsRemaining, 30)
+        XCTAssertEqual(clock.byoyomiPeriodsRemaining, 3)
+
+        // Exhaust all 3 periods -> timeout on last second of period 1
+        for _ in 0..<30 {
+            XCTAssertFalse(clock.tick())
+        }
+        XCTAssertEqual(clock.byoyomiPeriodsRemaining, 2)
+        for _ in 0..<30 {
+            XCTAssertFalse(clock.tick())
+        }
+        XCTAssertEqual(clock.byoyomiPeriodsRemaining, 1)
+        for _ in 0..<29 {
+            XCTAssertFalse(clock.tick())
+        }
+        XCTAssertTrue(clock.tick())
+        XCTAssertEqual(clock.displayText, "已超时")
+    }
 }

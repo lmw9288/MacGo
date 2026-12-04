@@ -291,3 +291,128 @@ public struct GoGame: Sendable {
         }
     }
 }
+
+public enum TimeControlPreset: String, CaseIterable, Identifiable, Codable, Sendable {
+    case standardByoyomi = "标准 10分+30秒×3"
+    case fastByoyomi = "快棋 3分+15秒×3"
+    case pureByoyomi = "纯读秒 30秒×3"
+    case unlimited = "不限时"
+
+    public var id: String { rawValue }
+
+    public var shortLabel: String {
+        switch self {
+        case .standardByoyomi: return "10分+30秒×3"
+        case .fastByoyomi: return "3分+15秒×3"
+        case .pureByoyomi: return "30秒×3"
+        case .unlimited: return "不限时"
+        }
+    }
+
+    public var mainSeconds: Int {
+        switch self {
+        case .standardByoyomi: return 600
+        case .fastByoyomi: return 180
+        case .pureByoyomi: return 0
+        case .unlimited: return 0
+        }
+    }
+
+    public var byoyomiSeconds: Int {
+        switch self {
+        case .standardByoyomi: return 30
+        case .fastByoyomi: return 15
+        case .pureByoyomi: return 30
+        case .unlimited: return 0
+        }
+    }
+
+    public var byoyomiPeriods: Int {
+        switch self {
+        case .standardByoyomi, .fastByoyomi, .pureByoyomi: return 3
+        case .unlimited: return 0
+        }
+    }
+}
+
+public struct PlayerClockState: Equatable, Sendable {
+    public let preset: TimeControlPreset
+    public var mainSecondsRemaining: Int
+    public var byoyomiSecondsRemaining: Int
+    public var byoyomiPeriodsRemaining: Int
+    public var elapsedSeconds: Int
+
+    public init(preset: TimeControlPreset) {
+        self.preset = preset
+        self.mainSecondsRemaining = preset.mainSeconds
+        self.byoyomiSecondsRemaining = preset.byoyomiSeconds
+        self.byoyomiPeriodsRemaining = preset.byoyomiPeriods
+        self.elapsedSeconds = 0
+    }
+
+    public var isUnlimited: Bool {
+        preset == .unlimited
+    }
+
+    public var isInByoyomi: Bool {
+        !isUnlimited && mainSecondsRemaining == 0 && byoyomiPeriodsRemaining > 0
+    }
+
+    public var isUrgent: Bool {
+        isInByoyomi && byoyomiSecondsRemaining <= 10
+    }
+
+    /// Advances the clock by 1 second. Returns `true` when time expires completely.
+    @discardableResult
+    public mutating func tick() -> Bool {
+        elapsedSeconds += 1
+        guard !isUnlimited else { return false }
+
+        if mainSecondsRemaining > 0 {
+            mainSecondsRemaining -= 1
+            return false
+        }
+
+        guard byoyomiPeriodsRemaining > 0 else {
+            return true
+        }
+
+        byoyomiSecondsRemaining -= 1
+        if byoyomiSecondsRemaining <= 0 {
+            if byoyomiPeriodsRemaining > 1 {
+                byoyomiPeriodsRemaining -= 1
+                byoyomiSecondsRemaining = preset.byoyomiSeconds
+                return false
+            } else {
+                byoyomiPeriodsRemaining = 0
+                byoyomiSecondsRemaining = 0
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Resets the current byo-yomi countdown after the player completes a move.
+    public mutating func resetForMove() {
+        if isInByoyomi {
+            byoyomiSecondsRemaining = preset.byoyomiSeconds
+        }
+    }
+
+    public var displayText: String {
+        if isUnlimited {
+            let mins = elapsedSeconds / 60
+            let secs = elapsedSeconds % 60
+            return String(format: "%02d:%02d", mins, secs)
+        }
+        if mainSecondsRemaining > 0 {
+            let mins = mainSecondsRemaining / 60
+            let secs = mainSecondsRemaining % 60
+            return String(format: "%02d:%02d", mins, secs)
+        }
+        if byoyomiPeriodsRemaining > 0 {
+            return String(format: "读秒 %02d秒 (%d次)", byoyomiSecondsRemaining, byoyomiPeriodsRemaining)
+        }
+        return "已超时"
+    }
+}

@@ -148,7 +148,7 @@ struct SidebarView: View {
                 title: blackTitle,
                 subtitle: blackSubtitle,
                 captures: viewModel.displayedBoard.blackCaptures,
-                elapsedSeconds: viewModel.blackElapsedSeconds,
+                clock: viewModel.blackClock,
                 isActive: isTurn(.black)
             )
             playerCard(
@@ -156,7 +156,7 @@ struct SidebarView: View {
                 title: whiteTitle,
                 subtitle: whiteSubtitle,
                 captures: viewModel.displayedBoard.whiteCaptures,
-                elapsedSeconds: viewModel.whiteElapsedSeconds,
+                clock: viewModel.whiteClock,
                 isActive: isTurn(.white)
             )
         }
@@ -206,8 +206,13 @@ struct SidebarView: View {
         return false
     }
 
-    private func playerCard(color: StoneColor, title: String, subtitle: String, captures: Int, elapsedSeconds: Int, isActive: Bool) -> some View {
-        HStack(spacing: 10) {
+    private func playerCard(color: StoneColor, title: String, subtitle: String, captures: Int, clock: PlayerClockState, isActive: Bool) -> some View {
+        let clockColor: Color = {
+            if clock.isUrgent && isActive { return .red }
+            if clock.isInByoyomi { return .orange }
+            return .secondary
+        }()
+        return HStack(spacing: 10) {
             Circle()
                 .fill(color == .black ? Color.black : Color.white)
                 .overlay(Circle().stroke(Color.gray.opacity(0.45), lineWidth: 1))
@@ -226,9 +231,9 @@ struct SidebarView: View {
             VStack(alignment: .trailing, spacing: 1) {
                 HStack(spacing: 6) {
                     if viewModel.customBlackName == nil {
-                        Text(formatClock(elapsedSeconds))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                        Text(clock.displayText)
+                            .font(.caption.monospacedDigit().weight(clock.isInByoyomi ? .bold : .regular))
+                            .foregroundStyle(clockColor)
                     }
                     Text("提子 \(captures)")
                         .font(.caption.monospacedDigit())
@@ -248,7 +253,12 @@ struct SidebarView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(isActive ? Color.accentColor.opacity(0.6) : Color.clear, lineWidth: 1.5)
+                .stroke(
+                    isActive
+                        ? (clock.isUrgent ? Color.red.opacity(0.75) : Color.accentColor.opacity(0.6))
+                        : Color.clear,
+                    lineWidth: 1.5
+                )
         )
     }
 

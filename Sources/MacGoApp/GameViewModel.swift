@@ -166,6 +166,9 @@ final class GameViewModel {
     var isThinkingHints: Bool = false
     var isAutoPlaying: Bool = false
     var autoPlayFast: Bool = false
+    var selectedTimeControl: TimeControlPreset = .standardByoyomi
+    var blackClock: PlayerClockState = PlayerClockState(preset: .standardByoyomi)
+    var whiteClock: PlayerClockState = PlayerClockState(preset: .standardByoyomi)
     var blackElapsedSeconds: Int = 0
     var whiteElapsedSeconds: Int = 0
     var currentEvaluation: PositionEvaluation?
@@ -373,6 +376,8 @@ final class GameViewModel {
         self.aiStyle = style
         self.game = GoGame(boardSize: size, komi: komi, handicap: handicap)
         self.winRateHistory = [handicap > 0 ? 0.65 : 0.5]
+        self.blackClock = PlayerClockState(preset: selectedTimeControl)
+        self.whiteClock = PlayerClockState(preset: selectedTimeControl)
         self.blackElapsedSeconds = 0
         self.whiteElapsedSeconds = 0
         self.statusBanner = statusMessage
@@ -413,7 +418,9 @@ final class GameViewModel {
 
         errorMessage = nil
         do {
+            let mover = game.currentTurn
             try game.play(move: .play(point))
+            resetClockAfterMove(for: mover)
             let captured = game.history.last?.capturedCount ?? 0
             if soundEnabled {
                 if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
@@ -441,6 +448,7 @@ final class GameViewModel {
         let mover = game.currentTurn
         do {
             try game.play(move: .pass)
+            resetClockAfterMove(for: mover)
             if isLANMatchActive {
                 lanManager.send(.pass(color: mover.rawValue))
             }
@@ -1024,6 +1032,8 @@ final class GameViewModel {
         currentPhotoFilename = nil
         game = GoGame(boardSize: boardSize, komi: komi)
         winRateHistory = [0.5]
+        blackClock = PlayerClockState(preset: selectedTimeControl)
+        whiteClock = PlayerClockState(preset: selectedTimeControl)
         blackElapsedSeconds = 0
         whiteElapsedSeconds = 0
         errorMessage = nil
@@ -1664,7 +1674,9 @@ final class GameViewModel {
         errorMessage = nil
         puzzleHintPoint = nil
         do {
+            let mover = game.currentTurn
             try game.play(move: .play(point))
+            resetClockAfterMove(for: mover)
             let captured = game.history.last?.capturedCount ?? 0
             if soundEnabled {
                 if captured > 0 { SoundEffectPlayer.shared.playCaptureSound() }
@@ -2132,13 +2144,43 @@ final class GameViewModel {
                     return !self.isShowingHome && self.customBlackName == nil
                 }()
                 if shouldTickClock {
-                    if self.game.currentTurn == .black {
-                        self.blackElapsedSeconds += 1
+                    let activeColor = self.game.currentTurn
+                    let expired: Bool
+                    if activeColor == .black {
+                        expired = self.blackClock.tick()
+                        self.blackElapsedSeconds = self.blackClock.elapsedSeconds
                     } else {
-                        self.whiteElapsedSeconds += 1
+                        expired = self.whiteClock.tick()
+                        self.whiteElapsedSeconds = self.whiteClock.elapsedSeconds
+                    }
+                    let activeClock = activeColor == .black ? self.blackClock : self.whiteClock
+                    if self.soundEnabled && activeClock.isInByoyomi {
+                        let sec = activeClock.byoyomiSecondsRemaining
+                        if sec == 10 || (sec > 0 && sec <= 5) {
+                            SoundEffectPlayer.shared.playByoyomiTick(urgent: activeClock.isUrgent)
+                        }
+                    }
+                    if expired {
+                        self.cancelAI()
+                        let winner = activeColor.opposite
+                        let reason = "\(activeColor.displayName)超时判负，\(winner.displayName)胜"
+                        self.game.restoreFinished(winner: winner, reason: reason, deadStones: [])
+                        self.statusBanner = reason
+                        if self.soundEnabled {
+                            SoundEffectPlayer.shared.playWarningHaptic()
+                        }
+                        self.persistCurrentGame()
                     }
                 }
             }
+        }
+    }
+
+    private func resetClockAfterMove(for color: StoneColor) {
+        if color == .black {
+            blackClock.resetForMove()
+        } else {
+            whiteClock.resetForMove()
         }
     }
 
@@ -2215,6 +2257,7 @@ final class GameViewModel {
                 guard let self, !Task.isCancelled, self.moveGeneration == gen else { return }
                 self.isAIThinking = false
                 try self.game.play(move: move)
+                self.resetClockAfterMove(for: turnColor)
                 self.persistCurrentGame()
                 self.recordCurrentWinRate()
                 self.refreshEvaluation()

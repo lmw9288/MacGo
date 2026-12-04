@@ -378,7 +378,7 @@ struct iOSContentView: View {
                     color: .black,
                     name: blackDisplayName,
                     captures: snapshot.board.blackCaptures,
-                    elapsedSeconds: viewModel.blackElapsedSeconds,
+                    clock: viewModel.blackClock,
                     isActive: snapshot.currentTurn == .black
                 )
                 .fixedSize(horizontal: true, vertical: false)
@@ -413,7 +413,7 @@ struct iOSContentView: View {
                     color: .white,
                     name: whiteDisplayName,
                     captures: snapshot.board.whiteCaptures,
-                    elapsedSeconds: viewModel.whiteElapsedSeconds,
+                    clock: viewModel.whiteClock,
                     isActive: snapshot.currentTurn == .white
                 )
                 .fixedSize(horizontal: true, vertical: false)
@@ -430,8 +430,13 @@ struct iOSContentView: View {
         }
     }
 
-    private func playerPill(color: StoneColor, name: String, captures: Int, elapsedSeconds: Int, isActive: Bool) -> some View {
-        let showClock = viewModel.activePuzzle == nil && !viewModel.isReviewing && (viewModel.blackElapsedSeconds > 0 || viewModel.whiteElapsedSeconds > 0)
+    private func playerPill(color: StoneColor, name: String, captures: Int, clock: PlayerClockState, isActive: Bool) -> some View {
+        let showClock = viewModel.activePuzzle == nil && !viewModel.isReviewing && (!clock.isUnlimited || viewModel.blackElapsedSeconds > 0 || viewModel.whiteElapsedSeconds > 0)
+        let clockColor: Color = {
+            if clock.isUrgent && isActive { return .red }
+            if clock.isInByoyomi { return .orange }
+            return .secondary
+        }()
         return HStack(spacing: 5) {
             Circle()
                 .fill(color == .black ? Color.black : Color.white)
@@ -443,9 +448,9 @@ struct iOSContentView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 if showClock {
-                    Text("提\(captures) · \(formatClock(elapsedSeconds))")
-                        .font(.system(size: 10).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    Text("提\(captures) · \(clock.displayText)")
+                        .font(.system(size: 10).monospacedDigit().weight(clock.isInByoyomi ? .semibold : .regular))
+                        .foregroundStyle(clockColor)
                         .lineLimit(1)
                 } else {
                     Text("提 \(captures)")
@@ -458,15 +463,11 @@ struct iOSContentView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            isActive ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08),
+            isActive
+                ? (clock.isUrgent ? Color.red.opacity(0.14) : Color.accentColor.opacity(0.14))
+                : Color.secondary.opacity(0.08),
             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
         )
-    }
-
-    private func formatClock(_ seconds: Int) -> String {
-        let mins = seconds / 60
-        let secs = seconds % 60
-        return String(format: "%02d:%02d", mins, secs)
     }
 
     private var isGameFinished: Bool {

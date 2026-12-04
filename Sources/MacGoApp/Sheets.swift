@@ -72,6 +72,12 @@ struct NewGameSheet: View {
                     .pickerStyle(.segmented)
                 }
 
+                Picker("计时与读秒", selection: $viewModel.selectedTimeControl) {
+                    ForEach(TimeControlPreset.allCases) { preset in
+                        Text(preset.shortLabel).tag(preset)
+                    }
+                }
+
                 if selectedMode == .humanVsAI {
                     Picker("玩家执子", selection: $selectedColorOption) {
                         ForEach(ColorSelectionOption.allCases) { opt in
