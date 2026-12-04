@@ -576,6 +576,78 @@ public enum GoAcademyLibrary {
                 explanation: "差一气时优先找一路扳、立、扑等「延气」手筋或做出一只眼。"
             )
         ),
+        AcademyLesson(
+            id: "tactic-l-group-bent-six",
+            category: .tactics,
+            stepNumber: 17,
+            levelBadge: "进阶",
+            title: "角部死活之王：板六",
+            subtitle: "2×3 六目矩形角空的经典点杀与做活",
+            content: "角部围出 2×3 共六目空位称为「板六」。若无外气，攻方从二路正中（2-2/2-3 交界）点入后通常会形成「净死」或「打劫」；若守方多出一口外气，则往往能净活。熟记板六变化是中盘角部杀棋的基础。",
+            keyTakeaways: [
+                "无外气角部板六，先点入二路中心点是核心急所",
+                "角上多一口外气，往往直接决定板六是死是活"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[角部「板六」攻防：黑 1 点入二路关键急所，压缩白棋眼位。]AB[ea][eb][ec][ed][dd][cd][bd][ad]AW[da][db][dc][cc][bc][ac];B[ba];W[bb];B[ca])",
+            demoStartMove: 0,
+            quickQuiz: AcademyQuiz(
+                question: "攻打角部「板六」时，第一手最常瞄准哪里？",
+                options: ["二路中心急所", "一路最角落", "中腹远端"],
+                correctIndex: 0,
+                explanation: "二路中心点能同时破坏两只眼位的分离，是板六点杀的经典急所。"
+            )
+        ),
+        AcademyLesson(
+            id: "tactic-eternal-ko-double-ko",
+            category: .tactics,
+            stepNumber: 18,
+            levelBadge: "进阶",
+            title: "盘角曲四与特殊劫形",
+            subtitle: "为什么终局时「盘角曲四」常常算净死？",
+            content: "在角部围出曲尺形四目时，只要外侧没有公气且没有足够劫材，待全局收官完毕后，攻方可以随时把所有劫材消光再开劫，使守方「劫尽棋亡」，因此中国/日韩规则通常直接判外气紧光的盘角曲四为净死。",
+            keyTakeaways: [
+                "外气未紧光的曲四还能通过外气延缓，未必立即净死",
+                "收官阶段要格外留意角部是否藏着「盘角曲四」"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[盘角曲四点杀意识：黑 1 占据角部要点，测试白棋眼位与劫争。]AB[da][db][dc][cd][bd][ad]AW[aa][ab][ac][bc][cc][ca];B[ba];W[bb];B[cb])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "tactic-invasion-vs-reduction",
+            category: .tactics,
+            stepNumber: 19,
+            levelBadge: "进阶",
+            title: "中盘战略：打入 vs 浅削",
+            subtitle: "面对对手大模样，什么时候钻进去、什么时候在外面抹？",
+            content: "当对手围出大片潜在地域（模样）时，有两种破空策略：\n1.「打入」：直接落入三路或四路深处就地做活或分断。\n2.「浅削」：在五线/六线肩冲或飞压，把大空压缩成小空，同时自己在外围保持安全。",
+            keyTakeaways: [
+                "自己周围强、对方模样有薄味时可果断「打入」",
+                "对方外势铁厚时，优先在五线「浅削」避免送死"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[浅削示范：面对黑棋右侧大模样，白在五线肩冲浅削，安全破空。];B[pd];W[dd];B[pp];W[dp];B[pj];W[nj])",
+            demoStartMove: 4,
+            quickQuiz: AcademyQuiz(
+                question: "对方大模样外围厚实、我方没有援兵时，破空更稳妥的手段通常是？",
+                options: ["五线附近「浅削」", "直接点入三路最深处硬杀"],
+                correctIndex: 0,
+                explanation: "对方厚实且无援兵时深打入容易被全歼，采用五线肩冲或飞压浅削更稳健。"
+            )
+        ),
+        AcademyLesson(
+            id: "tactic-sacrifice-tenuki",
+            category: .tactics,
+            stepNumber: 20,
+            levelBadge: "进阶",
+            title: "弃子战术与先手转换",
+            subtitle: "舍小就大，用两三颗废子换取全局主动权",
+            content: "高段棋手与初学者最大的区别之一就是「懂得弃子」。当局部几颗残子已经价值不大、强行逃跑会拖累全局时，主动弃掉残子让对手去吃，自己顺势把外侧走厚并抢占别处大场（先手转换），往往一举确立优势。",
+            keyTakeaways: [
+                "残子被围且逃出价值小于大场时，果断弃子",
+                "弃子的核心是换取「先手」与外围「厚势」"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[弃子转换示范：白舍弃局部残子换取外围厚实，并抢先占领左侧大场。];B[pd];W[qf];B[nd];W[qc];B[qd];W[pc];B[od];W[pb];B[nc];W[dj])",
+            demoStartMove: 6
+        ),
 
         // MARK: - 3. 布局与定式
         AcademyLesson(
@@ -1018,6 +1090,62 @@ public enum GoAcademyLibrary {
             content: "星位小飞挂被一间低夹后，白棋不点三三而向三路或四路斜飞出头，便进入著名的「妖刀定式」系列。虽然变化繁多，但核心思路是白借弃子或出头与黑棋转换实地与外势。",
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[妖刀定式起手骨架：白斜飞反击，展开经典局部战役。];B[pd];W[nc];B[mc];W[ne];B[qf];W[qc];B[qd];W[pc])",
             demoStartMove: 4
+        ),
+        AcademyLesson(
+            id: "joseki-two-star-direction",
+            category: .joseki,
+            stepNumber: 18,
+            levelBadge: "入门",
+            title: "二连星布局与夹击方向",
+            subtitle: "两角同占星位时，如何利用宽阔的一侧？",
+            content: "黑棋在同一边连占两个星位形成「二连星」时，白棋若小飞挂角，黑棋通常选择从己方另一颗星位配合的一侧「夹击」或「飞压」，把对手逼向窄小方向或借势扩张右翼模样。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[二连星方向选择：黑 5 边星配合，白挂角后黑从宽阔方向夹击。];B[pd];W[dd];B[pp];W[dp];B[pj];W[qf];B[nd])",
+            demoStartMove: 5,
+            quickQuiz: AcademyQuiz(
+                question: "己方同一条边上有两个星位配合时，对手挂角我方通常优先从哪一侧阻挡或夹击？",
+                options: ["有己方援兵配合、空间更宽阔的一侧", "完全相反的空角侧"],
+                correctIndex: 0,
+                explanation: "布局讲究「方向」，优先把对手往己方势力范围或窄小方向压缩，与己方援兵形成呼应。"
+            )
+        ),
+        AcademyLesson(
+            id: "joseki-misaligned-komoku",
+            category: .joseki,
+            stepNumber: 19,
+            levelBadge: "入门",
+            title: "错小目经典平衡布局",
+            subtitle: "攻守兼备、最耐玩的传统布局结构",
+            content: "两角小目朝不同方向摆放称为「错小目」（如右上面向右侧、左下指向上方）。它不像二连星那样偏重模样，而是能灵活地向四个方向守角、挂角或拆边，适合稳健平衡型棋手。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[错小目布局示范：黑右上与左下小目方向错开，随后稳健守角。];B[qd];W[dd];B[cp];W[pp];B[oc];W[dp];B[eq])",
+            demoStartMove: 5
+        ),
+        AcademyLesson(
+            id: "joseki-two-space-low-pincer",
+            category: .joseki,
+            stepNumber: 20,
+            levelBadge: "进阶",
+            title: "星位小飞挂 · 二间低夹",
+            subtitle: "既压迫挂角白子又兼顾边路实地的夹击",
+            content: "相比一间低夹，二间低夹位置更宽，既能限制白棋向边路拆边，自身也留有充足眼位空间；白棋常以点三三或跳出中腹应对。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位二间低夹示范：白点三三取角，黑筑成外势。];B[pd];W[qf];B[lc];W[qc];B[qd];W[pc];B[od];W[nb])",
+            demoStartMove: 5
+        ),
+        AcademyLesson(
+            id: "joseki-aftermath-aji",
+            category: .joseki,
+            stepNumber: 21,
+            levelBadge: "进阶",
+            title: "定式之后的「余味」与补棋时机",
+            subtitle: "定式走完并不代表局部彻底结束",
+            content: "很多初学者背完定式后就以为局部万事大吉，其实不少定式还留有隐蔽的断点、打吃或征子「余味」。中盘时要学会观察这些余味，既可当成极佳的「劫材」，也要防备对手利用余味反击。",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[定式余味示范：白补角后黑外侧厚实，仍保留对边路薄味的利用。];B[pd];W[qc];B[qd];W[pc];B[oc];W[ob];B[nc];W[nb];B[mc];W[pb];B[nd])",
+            demoStartMove: 8,
+            quickQuiz: AcademyQuiz(
+                question: "围棋术语中，局部定式结束后依然潜藏的断点、打吃等可利用手段称为什么？",
+                options: ["余味（Aji）", "双活", "禁入点"],
+                correctIndex: 0,
+                explanation: "潜藏在棋形里的未来利用价值统称为「余味」，既可做劫材也能伺机突袭。"
+            )
         ),
         AcademyLesson(
             id: "guide-ogs-live-import",
