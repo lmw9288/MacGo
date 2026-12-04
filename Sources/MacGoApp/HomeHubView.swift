@@ -376,6 +376,14 @@ struct HomeHubView: View {
                     .font(.headline)
                     .foregroundStyle(.indigo)
                 Spacer()
+                if viewModel.puzzleStreak >= 2 {
+                    Text("连胜 \(viewModel.puzzleStreak)")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.green.opacity(0.16), in: Capsule())
+                        .foregroundStyle(.green)
+                }
                 Text(puzzle.difficulty)
                     .font(.caption2.bold())
                     .padding(.horizontal, 7)
