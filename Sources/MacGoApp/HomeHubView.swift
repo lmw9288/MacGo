@@ -6,6 +6,7 @@ struct HomeHubView: View {
     let onOpenPhotoBoard: () -> Void
     let onImportSGF: () -> Void
     @State private var historyTab: HistoryRecordFilter = .all
+    @State private var previewPhotoItem: PhotoPreviewItem?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -99,6 +100,9 @@ struct HomeHubView: View {
             .frame(maxWidth: .infinity)
         }
         .background(backgroundSurface)
+        .sheet(item: $previewPhotoItem) { item in
+            SavedPhotoPreviewSheet(url: item.url, title: item.title)
+        }
     }
 
     private var backgroundSurface: some View {
@@ -741,6 +745,22 @@ struct HomeHubView: View {
             }
 
             Spacer(minLength: 4)
+
+            if let photoURL = viewModel.historyStore.photoURL(for: record) {
+                Button {
+                    previewPhotoItem = PhotoPreviewItem(
+                        id: record.id,
+                        url: photoURL,
+                        title: record.displayTitle
+                    )
+                } label: {
+                    Image(systemName: "photo")
+                }
+                .help("查看原图")
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .fixedSize(horizontal: true, vertical: false)
+            }
 
             Button {
                 viewModel.loadSavedGame(record)

@@ -1375,7 +1375,7 @@ final class GameViewModel {
         photoJPEGData: Data? = nil
     ) {
         let existingFilename = historyStore.records.first(where: { $0.id == recordID })?.photoFilename
-        let resolvedFilename = existingFilename ?? photoJPEGData.flatMap { historyStore.savePhotoData($0, for: recordID) }
+        let resolvedFilename = photoJPEGData.flatMap { historyStore.savePhotoData($0, for: recordID) } ?? existingFilename
 
         var snapshotGame = GoGame(boardSize: size, komi: komi)
         snapshotGame.loadSetupBoard(board, nextTurn: nextTurn)
@@ -1420,7 +1420,7 @@ final class GameViewModel {
         humanColor = nextTurn
         isPhotoRecord = true
         let existingFilename = historyStore.records.first(where: { $0.id == targetID })?.photoFilename
-        currentPhotoFilename = existingFilename ?? photoJPEGData.flatMap { historyStore.savePhotoData($0, for: targetID) }
+        currentPhotoFilename = photoJPEGData.flatMap { historyStore.savePhotoData($0, for: targetID) } ?? existingFilename
         customBlackName = "拍照棋局·黑"
         customWhiteName = "拍照棋局·白"
 
