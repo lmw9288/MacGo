@@ -129,21 +129,35 @@ public enum BoardPhotoRecognizer {
 
         var ridgeH = [Double](repeating: 0, count: cb.width * cb.height)
         var ridgeV = [Double](repeating: 0, count: cb.width * cb.height)
-        for y in 3..<(cb.height - 3) {
-            for x in 3..<(cb.width - 3) {
+        for y in 4..<(cb.height - 4) {
+            for x in 4..<(cb.width - 4) {
                 let c = grayCB[y * cb.width + x]
                 let lx0 = grayCB[y * cb.width + (x - 2)]
                 let lx1 = grayCB[y * cb.width + (x + 2)]
+                let lx0Near = grayCB[y * cb.width + (x - 1)]
+                let lx1Near = grayCB[y * cb.width + (x + 1)]
+                let lx0Far = grayCB[y * cb.width + (x - 3)]
+                let lx1Far = grayCB[y * cb.width + (x + 3)]
                 let rh = min(lx0 - c, lx1 - c)
-                if rh > 0.025 && max(lx0, lx1) > 0.24 {
-                    let balancePenalty = abs(lx0 - lx1) > 0.22 ? 0.35 : 1.0
+                if rh > 0.025 && min(lx0Far, lx1Far) > 0.26 && max(lx0Near, lx1Near) > 0.24 {
+                    let cL = cb.rgb(x: x - 3, y: y)
+                    let cR = cb.rgb(x: x + 3, y: y)
+                    let sideColorDiff = abs(cL.r - cR.r) + abs(cL.g - cR.g) + abs(cL.b - cR.b)
+                    let balancePenalty = sideColorDiff > 0.22 ? 0.12 : (abs(lx0 - lx1) > 0.20 ? 0.35 : 1.0)
                     ridgeH[y * cb.width + x] = min(0.18, rh) * balancePenalty
                 }
                 let ly0 = grayCB[(y - 2) * cb.width + x]
                 let ly1 = grayCB[(y + 2) * cb.width + x]
+                let ly0Near = grayCB[(y - 1) * cb.width + x]
+                let ly1Near = grayCB[(y + 1) * cb.width + x]
+                let ly0Far = grayCB[(y - 3) * cb.width + x]
+                let ly1Far = grayCB[(y + 3) * cb.width + x]
                 let rv = min(ly0 - c, ly1 - c)
-                if rv > 0.025 && max(ly0, ly1) > 0.24 {
-                    let balancePenalty = abs(ly0 - ly1) > 0.22 ? 0.35 : 1.0
+                if rv > 0.025 && min(ly0Far, ly1Far) > 0.26 && max(ly0Near, ly1Near) > 0.24 {
+                    let cT = cb.rgb(x: x, y: y - 3)
+                    let cB = cb.rgb(x: x, y: y + 3)
+                    let sideColorDiff = abs(cT.r - cB.r) + abs(cT.g - cB.g) + abs(cT.b - cB.b)
+                    let balancePenalty = sideColorDiff > 0.22 ? 0.12 : (abs(ly0 - ly1) > 0.20 ? 0.35 : 1.0)
                     ridgeV[y * cb.width + x] = min(0.18, rv) * balancePenalty
                 }
             }
@@ -257,8 +271,14 @@ public enum BoardPhotoRecognizer {
                 refinedPixelQuad = altRefined
             }
 
-            if score > bestJointScore {
-                bestJointScore = score
+            let spanW = max(refinedPixelQuad.topRight.x - refinedPixelQuad.topLeft.x, refinedPixelQuad.bottomRight.x - refinedPixelQuad.bottomLeft.x)
+            let spanH = max(refinedPixelQuad.bottomLeft.y - refinedPixelQuad.topLeft.y, refinedPixelQuad.bottomRight.y - refinedPixelQuad.topRight.y)
+            let sizeCovX = min(1.0, Double(spanW) / max(1.0, Double(bw) * 0.68))
+            let sizeCovY = min(1.0, Double(spanH) / max(1.0, Double(bh) * 0.68))
+            let sizeScore = score * pow(sizeCovX * sizeCovY, 1.5)
+
+            if sizeScore > bestJointScore {
+                bestJointScore = sizeScore
                 bestSize = candidate
                 bestPixelQuad = refinedPixelQuad
             }
@@ -515,16 +535,24 @@ public enum BoardPhotoRecognizer {
             for vs in vValues where vs > max(0.015, vMean * 0.45) { vHits += 1 }
             let hitRatio = Double(hHits + vHits) / Double(2 * n)
 
+            let stepT = n > 1 ? 1.0 / Double(n - 1) : 0.1
+            let outTop = lineScore(p0: transform.map(u: 0, v: -stepT), p1: transform.map(u: 1, v: -stepT), grid: ridgeV, isHorizontal: true)
+            let outBot = lineScore(p0: transform.map(u: 0, v: 1.0 + stepT), p1: transform.map(u: 1, v: 1.0 + stepT), grid: ridgeV, isHorizontal: true)
+            let outLeft = lineScore(p0: transform.map(u: -stepT, v: 0), p1: transform.map(u: -stepT, v: 1), grid: ridgeH, isHorizontal: false)
+            let outRight = lineScore(p0: transform.map(u: 1.0 + stepT, v: 0), p1: transform.map(u: 1.0 + stepT, v: 1), grid: ridgeH, isHorizontal: false)
+            let outsideLinePenalty = 0.26 * (max(0.0, outTop - hMidMean) + max(0.0, outBot - hMidMean) + max(0.0, outLeft - vMidMean) + max(0.0, outRight - vMidMean))
+
             let edgeMinH = min(hValues.first ?? 0, hValues.last ?? 0)
             let edgeMinV = min(vValues.first ?? 0, vValues.last ?? 0)
 
             let contrast = (hMean - 0.72 * hMidMean) + (vMean - 0.72 * vMidMean)
             let spanW = max(q.topRight.x - q.topLeft.x, q.bottomRight.x - q.bottomLeft.x)
             let spanH = max(q.bottomLeft.y - q.topLeft.y, q.bottomRight.y - q.topRight.y)
-            let covX = min(1.0, Double(spanW) / max(1.0, boardWidth * 0.80))
-            let covY = min(1.0, Double(spanH) / max(1.0, boardHeight * 0.80))
-            let covFactor = 0.40 + 0.60 * covX * covY
-            return max(0.0, contrast + 0.025 * hitRatio + 0.25 * (edgeMinH + edgeMinV)) * covFactor
+            let covX = min(1.0, Double(spanW) / max(1.0, boardWidth * 0.78))
+            let covY = min(1.0, Double(spanH) / max(1.0, boardHeight * 0.78))
+            let covFactor = 0.84 + 0.16 * covX * covY
+            let rawScore = contrast + 0.025 * hitRatio + 0.08 * (edgeMinH + edgeMinV) - outsideLinePenalty
+            return max(0.0, rawScore) * covFactor
         }
 
         var current = initial
@@ -795,7 +823,7 @@ public enum BoardPhotoRecognizer {
                     && s.chroma50 < max(0.18, localBgChroma * 0.78)
                 let isNormalBlackStone = (s.lum75 < min(0.36, localBgLum - 0.14) || s.lum50 < min(0.28, localBgLum - 0.18))
                     && s.chroma50 < 0.24
-                let notEmptyStarPoint = s.lum75 < max(0.50, localBgLum - 0.05) || s.lum25 < 0.16
+                let notEmptyStarPoint = s.lum75 < max(0.52, localBgLum - 0.05) && s.lum50 < max(0.42, localBgLum - 0.10)
                 let isDarkStone = (isNormalBlackStone || isGlareBlackStone)
                     && notEmptyStarPoint
                     && abs(s.warmth50) < max(0.18, abs(localBgWarmth) * 0.75)
@@ -803,15 +831,15 @@ public enum BoardPhotoRecognizer {
                 let hasGridCrosshair = (s.lum10 < 0.38 || (s.lum10 < 0.44 && s.warmth50 > 0.04))
                     && (s.lum75 - s.lum10) > 0.32
                 let isWhiteStone: Bool
-                if localBgChroma >= 0.10 {
-                    let whiteChromaLimit = max(0.14, min(0.24, localBgChroma * 0.65))
+                if localBgChroma >= 0.06 {
+                    let whiteChromaLimit = max(0.14, min(0.24, localBgChroma * 0.70))
                     let whiteWarmthLimit = max(0.14, abs(localBgWarmth) * 0.72)
                     let warmthDrop = localBgWarmth - s.warmth50
-                    let brighterNeutral = s.lum50 > max(0.66, localBgLum + 0.05) && s.chroma50 < whiteChromaLimit
-                    let colorSeparatedWhite = s.lum50 > localBgLum - 0.04
-                        && s.lum25 > 0.56
-                        && s.chroma50 < min(0.14, localBgChroma * 0.55)
-                        && (rgbDistFromLocalBg > 0.14 || warmthDrop > 0.12)
+                    let brighterNeutral = s.lum50 > max(0.64, localBgLum + 0.04) && s.chroma50 < whiteChromaLimit
+                    let colorSeparatedWhite = s.lum50 > max(0.40, localBgLum - 0.16)
+                        && s.lum25 > 0.34
+                        && s.chroma50 < min(0.14, max(0.09, localBgChroma * 0.62))
+                        && (rgbDistFromLocalBg > 0.11 || warmthDrop > 0.08)
                     let brightEdgeWhite = s.lum75 > max(0.74, localBgLum + 0.08)
                         && s.lum25 > 0.50
                         && s.chroma50 < whiteChromaLimit
