@@ -197,7 +197,12 @@ struct iOSContentView: View {
             }
             .sheet(isPresented: $showSavedPhotoPreview) {
                 if let photoURL = viewModel.currentPhotoURL {
-                    SavedPhotoPreviewSheet(url: photoURL, title: "拍照原图对比")
+                    SavedPhotoPreviewSheet(
+                        url: photoURL,
+                        title: "拍照原图对比",
+                        quad: viewModel.currentPhotoQuad,
+                        board: viewModel.currentPhotoOverlayBoard
+                    )
                 }
             }
             .sheet(isPresented: $viewModel.showLANLobbySheet) {

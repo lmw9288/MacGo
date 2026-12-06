@@ -101,7 +101,13 @@ struct HomeHubView: View {
         }
         .background(backgroundSurface)
         .sheet(item: $previewPhotoItem) { item in
-            SavedPhotoPreviewSheet(url: item.url, title: item.title)
+            SavedPhotoPreviewSheet(
+                url: item.url,
+                title: item.title,
+                quad: item.quad,
+                board: item.board,
+                boardSize: item.boardSize
+            )
         }
     }
 
@@ -748,11 +754,7 @@ struct HomeHubView: View {
 
             if let photoURL = viewModel.historyStore.photoURL(for: record) {
                 Button {
-                    previewPhotoItem = PhotoPreviewItem(
-                        id: record.id,
-                        url: photoURL,
-                        title: record.displayTitle
-                    )
+                    previewPhotoItem = PhotoPreviewItem(record: record, url: photoURL)
                 } label: {
                     Image(systemName: "photo")
                 }

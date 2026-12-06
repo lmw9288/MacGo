@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-public struct BoardQuad: Equatable, Sendable {
+public struct BoardQuad: Codable, Equatable, Sendable {
     public var topLeft: CGPoint
     public var topRight: CGPoint
     public var bottomRight: CGPoint

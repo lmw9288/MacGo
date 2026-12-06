@@ -417,11 +417,7 @@ struct GameHistorySheet: View {
 
                                     if let photoURL {
                                         Button {
-                                            previewPhotoItem = PhotoPreviewItem(
-                                                id: record.id,
-                                                url: photoURL,
-                                                title: record.displayTitle
-                                            )
+                                            previewPhotoItem = PhotoPreviewItem(record: record, url: photoURL)
                                         } label: {
                                             Label("原图", systemImage: "photo")
                                         }
@@ -472,7 +468,13 @@ struct GameHistorySheet: View {
         .frame(width: 560)
         #endif
         .sheet(item: $previewPhotoItem) { item in
-            SavedPhotoPreviewSheet(url: item.url, title: item.title)
+            SavedPhotoPreviewSheet(
+                url: item.url,
+                title: item.title,
+                quad: item.quad,
+                board: item.board,
+                boardSize: item.boardSize
+            )
         }
         .confirmationDialog("确定清空全部历史对局记录吗？", isPresented: $showClearConfirm, titleVisibility: .visible) {
             Button("确认清空", role: .destructive) {
@@ -525,11 +527,7 @@ struct GameHistorySheet: View {
 
             if let photoURL {
                 Button {
-                    previewPhotoItem = PhotoPreviewItem(
-                        id: record.id,
-                        url: photoURL,
-                        title: record.displayTitle
-                    )
+                    previewPhotoItem = PhotoPreviewItem(record: record, url: photoURL)
                 } label: {
                     Image(systemName: "photo")
                 }
@@ -847,37 +845,77 @@ struct PhotoPreviewItem: Identifiable {
     let id: UUID
     let url: URL
     let title: String
+    let quad: BoardQuad?
+    let board: GoBoard?
+    let boardSize: BoardSize
+
+    init(record: SavedGameRecord, url: URL) {
+        self.id = record.id
+        self.url = url
+        self.title = record.displayTitle
+        self.quad = record.photoQuad
+        self.boardSize = record.boardSize
+        if record.photoQuad != nil,
+           let parsed = try? SGFParser.parseWithMetadata(record.sgf) {
+            self.board = parsed.game.initialSetupBoard ?? parsed.game.board
+        } else {
+            self.board = nil
+        }
+    }
 }
 
 struct SavedPhotoPreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     let url: URL
     let title: String
+    var quad: BoardQuad? = nil
+    var board: GoBoard? = nil
+    var boardSize: BoardSize = .standard
+
+    @State private var showRecognitionGrid: Bool = true
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack {
+            HStack(spacing: 10) {
                 Text(title)
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
+                if quad != nil {
+                    Toggle("识别网格", isOn: $showRecognitionGrid)
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .font(.caption)
+                }
                 Button("关闭") { dismiss() }
                     .keyboardShortcut(.cancelAction)
+            }
+
+            if quad != nil && showRecognitionGrid && board != nil {
+                HStack {
+                    Text("已叠加保留的识别网格（绿点 = 黑子 · 红点 = 白子）")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
             }
 
             Group {
                 #if os(macOS)
                 if let nsImage = NSImage(contentsOf: url) {
-                    Image(nsImage: nsImage)
-                        .resizable()
-                        .scaledToFit()
+                    photoWithOverlay(
+                        imageView: Image(nsImage: nsImage).resizable().scaledToFit(),
+                        aspectRatio: nsImage.size.width / max(1, nsImage.size.height)
+                    )
                 } else {
                     ContentUnavailableView("无法读取原图文件", systemImage: "photo.trianglebadge.exclamationmark")
                 }
                 #elseif os(iOS)
                 if let uiImage = UIImage(contentsOfFile: url.path) {
-                    Image(uiImage: uiImage)
-                        .resizable()
-                        .scaledToFit()
+                    photoWithOverlay(
+                        imageView: Image(uiImage: uiImage).resizable().scaledToFit(),
+                        aspectRatio: uiImage.size.width / max(1, uiImage.size.height)
+                    )
                 } else {
                     ContentUnavailableView("无法读取原图文件", systemImage: "photo.trianglebadge.exclamationmark")
                 }
@@ -890,5 +928,52 @@ struct SavedPhotoPreviewSheet: View {
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 460)
         #endif
+    }
+
+    @ViewBuilder
+    private func photoWithOverlay<Content: View>(imageView: Content, aspectRatio: CGFloat) -> some View {
+        ZStack {
+            imageView
+            if showRecognitionGrid, let quad {
+                Canvas { context, size in
+                    let n = board?.size ?? boardSize.rawValue
+                    let transform = quad.homography()
+                    for i in 0..<n {
+                        let t = n > 1 ? Double(i) / Double(n - 1) : 0.5
+                        let isEdge = i == 0 || i == n - 1
+                        let p0 = transform.map(u: t, v: 0)
+                        let p1 = transform.map(u: t, v: 1)
+                        var vp = Path()
+                        vp.move(to: CGPoint(x: p0.x * size.width, y: p0.y * size.height))
+                        vp.addLine(to: CGPoint(x: p1.x * size.width, y: p1.y * size.height))
+                        context.stroke(vp, with: .color(isEdge ? .cyan : .cyan.opacity(0.55)), lineWidth: isEdge ? 1.8 : 0.9)
+
+                        let q0 = transform.map(u: 0, v: t)
+                        let q1 = transform.map(u: 1, v: t)
+                        var hp = Path()
+                        hp.move(to: CGPoint(x: q0.x * size.width, y: q0.y * size.height))
+                        hp.addLine(to: CGPoint(x: q1.x * size.width, y: q1.y * size.height))
+                        context.stroke(hp, with: .color(isEdge ? .cyan : .cyan.opacity(0.55)), lineWidth: isEdge ? 1.8 : 0.9)
+                    }
+
+                    if let board {
+                        let r = max(2.2, min(size.width, size.height) / CGFloat(max(n, 9) * 5))
+                        for y in 0..<n {
+                            for x in 0..<n {
+                                guard let stone = board[BoardPoint(x: x, y: y)] else { continue }
+                                let u = n > 1 ? Double(x) / Double(n - 1) : 0.5
+                                let v = n > 1 ? Double(y) / Double(n - 1) : 0.5
+                                let p = transform.map(u: u, v: v)
+                                let rect = CGRect(x: p.x * size.width - r, y: p.y * size.height - r, width: r * 2, height: r * 2)
+                                context.fill(Path(ellipseIn: rect), with: .color(stone == .black ? .green.opacity(0.9) : .red.opacity(0.9)))
+                                context.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.85)), lineWidth: 0.9)
+                            }
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .aspectRatio(aspectRatio, contentMode: .fit)
     }
 }

@@ -257,6 +257,7 @@ struct MacPhotoBoardSheet: View {
                         nextTurn: nextTurn,
                         enterScoringImmediately: true,
                         photoJPEGData: sourcePhotoJPEGData,
+                        photoQuad: quad,
                         recordID: sessionRecordID
                     )
                     dismiss()
@@ -272,6 +273,7 @@ struct MacPhotoBoardSheet: View {
                         nextTurn: nextTurn,
                         enterScoringImmediately: false,
                         photoJPEGData: sourcePhotoJPEGData,
+                        photoQuad: quad,
                         recordID: sessionRecordID
                     )
                     dismiss()
@@ -289,7 +291,8 @@ struct MacPhotoBoardSheet: View {
             size: boardSize,
             komi: komi,
             nextTurn: nextTurn,
-            photoJPEGData: sourcePhotoJPEGData
+            photoJPEGData: sourcePhotoJPEGData,
+            photoQuad: quad
         )
     }
 

@@ -209,6 +209,7 @@ final class GameViewModel {
     var customWhiteName: String?
     var isPhotoRecord: Bool = false
     var currentPhotoFilename: String?
+    var currentPhotoQuad: BoardQuad?
 
     let historyStore = GameHistoryStore()
     private var currentGameID: UUID = UUID()
@@ -232,6 +233,11 @@ final class GameViewModel {
             photoFilename: currentPhotoFilename
         )
         return historyStore.photoURL(for: placeholder)
+    }
+
+    var currentPhotoOverlayBoard: GoBoard? {
+        guard isPhotoRecord else { return nil }
+        return game.initialSetupBoard ?? game.board
     }
 
     /// `nil` means viewing live board; `0...game.history.count` means reviewing that move index.
@@ -363,6 +369,7 @@ final class GameViewModel {
         self.customWhiteName = nil
         self.isPhotoRecord = false
         self.currentPhotoFilename = nil
+        self.currentPhotoQuad = nil
         self.activePuzzle = nil
         self.puzzleStatus = .none
         self.puzzleHintPoint = nil
@@ -1030,6 +1037,7 @@ final class GameViewModel {
         customWhiteName = localColor == .white ? lanManager.localDeviceName : lanManager.peerName
         isPhotoRecord = false
         currentPhotoFilename = nil
+        currentPhotoQuad = nil
         game = GoGame(boardSize: boardSize, komi: komi)
         winRateHistory = [0.5]
         blackClock = PlayerClockState(preset: selectedTimeControl)
@@ -1192,6 +1200,7 @@ final class GameViewModel {
             self.customWhiteName = parsed.formattedWhiteName
             self.isPhotoRecord = parsed.eventName == "拍照数子" || parsed.eventName == "拍照续下"
             self.currentPhotoFilename = nil
+            self.currentPhotoQuad = nil
             self.game = parsed.game
             self.isShowingHome = false
             self.errorMessage = nil
@@ -1239,6 +1248,7 @@ final class GameViewModel {
             self.humanColor = record.humanColor
             self.isPhotoRecord = record.isPhotoRecord
             self.currentPhotoFilename = record.photoFilename
+            self.currentPhotoQuad = record.photoQuad
             if let modeRaw = record.gameModeRaw {
                 self.gameMode = modeRaw == "humanVsHuman" ? .humanVsHuman : .humanVsAI
             } else if record.isPhotoRecord || record.opponentName.contains("本地") || record.opponentName.contains("拍照") || record.opponentName.contains("联机") {
@@ -1372,7 +1382,8 @@ final class GameViewModel {
         size: BoardSize,
         komi: Double,
         nextTurn: StoneColor,
-        photoJPEGData: Data? = nil
+        photoJPEGData: Data? = nil,
+        photoQuad: BoardQuad? = nil
     ) {
         let existingFilename = historyStore.records.first(where: { $0.id == recordID })?.photoFilename
         let resolvedFilename = photoJPEGData.flatMap { historyStore.savePhotoData($0, for: recordID) } ?? existingFilename
@@ -1391,6 +1402,7 @@ final class GameViewModel {
             whiteName: "拍照棋局·白",
             isPhotoRecord: true,
             photoFilename: resolvedFilename,
+            photoQuad: photoQuad,
             gameModeRaw: "humanVsHuman"
         )
     }
@@ -1402,6 +1414,7 @@ final class GameViewModel {
         nextTurn: StoneColor,
         enterScoringImmediately: Bool,
         photoJPEGData: Data? = nil,
+        photoQuad: BoardQuad? = nil,
         recordID: UUID = UUID()
     ) {
         persistCurrentGame()
@@ -1419,8 +1432,10 @@ final class GameViewModel {
         gameMode = .humanVsHuman
         humanColor = nextTurn
         isPhotoRecord = true
-        let existingFilename = historyStore.records.first(where: { $0.id == targetID })?.photoFilename
+        let existingRecord = historyStore.records.first(where: { $0.id == targetID })
+        let existingFilename = existingRecord?.photoFilename
         currentPhotoFilename = photoJPEGData.flatMap { historyStore.savePhotoData($0, for: targetID) } ?? existingFilename
+        currentPhotoQuad = photoQuad ?? existingRecord?.photoQuad
         customBlackName = "拍照棋局·黑"
         customWhiteName = "拍照棋局·白"
 
@@ -1463,6 +1478,7 @@ final class GameViewModel {
         self.customWhiteName = "白方（题面）"
         self.isPhotoRecord = false
         self.currentPhotoFilename = nil
+        self.currentPhotoQuad = nil
         self.game = puzzle.initialGame()
         self.puzzleHadMistakeThisAttempt = false
         self.isShowingHome = false
@@ -1880,6 +1896,7 @@ final class GameViewModel {
             whiteName: customWhiteName,
             isPhotoRecord: isPhotoRecord,
             photoFilename: currentPhotoFilename,
+            photoQuad: currentPhotoQuad,
             gameModeRaw: modeTag
         )
     }

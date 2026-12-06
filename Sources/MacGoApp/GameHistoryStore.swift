@@ -13,6 +13,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
     var isPhotoRecord: Bool
     var isScoring: Bool
     var photoFilename: String?
+    var photoQuad: BoardQuad?
     var blackName: String?
     var whiteName: String?
     var scoreDetail: String?
@@ -31,6 +32,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
         isPhotoRecord: Bool = false,
         isScoring: Bool = false,
         photoFilename: String? = nil,
+        photoQuad: BoardQuad? = nil,
         blackName: String? = nil,
         whiteName: String? = nil,
         scoreDetail: String? = nil,
@@ -48,6 +50,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
         self.isPhotoRecord = isPhotoRecord
         self.isScoring = isScoring
         self.photoFilename = photoFilename
+        self.photoQuad = photoQuad
         self.blackName = blackName
         self.whiteName = whiteName
         self.scoreDetail = scoreDetail
@@ -68,6 +71,7 @@ struct SavedGameRecord: Identifiable, Codable, Equatable {
         isPhotoRecord = try container.decodeIfPresent(Bool.self, forKey: .isPhotoRecord) ?? false
         isScoring = try container.decodeIfPresent(Bool.self, forKey: .isScoring) ?? false
         photoFilename = try container.decodeIfPresent(String.self, forKey: .photoFilename)
+        photoQuad = try container.decodeIfPresent(BoardQuad.self, forKey: .photoQuad)
         blackName = try container.decodeIfPresent(String.self, forKey: .blackName)
         whiteName = try container.decodeIfPresent(String.self, forKey: .whiteName)
         scoreDetail = try container.decodeIfPresent(String.self, forKey: .scoreDetail)
@@ -140,6 +144,7 @@ final class GameHistoryStore {
         whiteName customWhite: String? = nil,
         isPhotoRecord: Bool = false,
         photoFilename: String? = nil,
+        photoQuad: BoardQuad? = nil,
         gameModeRaw: String? = nil
     ) {
         guard !game.history.isEmpty || game.initialSetupBoard != nil else { return }
@@ -189,6 +194,7 @@ final class GameHistoryStore {
 
         let existing = records.first(where: { $0.id == id })
         let resolvedPhotoFilename = photoFilename ?? existing?.photoFilename
+        let resolvedPhotoQuad = photoQuad ?? existing?.photoQuad
 
         let record = SavedGameRecord(
             id: id,
@@ -202,6 +208,7 @@ final class GameHistoryStore {
             isPhotoRecord: isPhotoRecord,
             isScoring: isScoringNow,
             photoFilename: resolvedPhotoFilename,
+            photoQuad: resolvedPhotoQuad,
             blackName: customBlack,
             whiteName: customWhite,
             scoreDetail: scoreDetail,
