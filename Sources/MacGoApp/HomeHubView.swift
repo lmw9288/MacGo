@@ -6,7 +6,6 @@ struct HomeHubView: View {
     let onOpenPhotoBoard: () -> Void
     let onImportSGF: () -> Void
     @State private var historyTab: HistoryRecordFilter = .all
-    @State private var practiceClassicTab: Int = 0
     @State private var previewPhotoItem: PhotoPreviewItem?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -63,31 +62,27 @@ struct HomeHubView: View {
                     playAndLANCard
                     academyCard
                 }
-                HStack(alignment: .top, spacing: 14) {
-                    dailyPracticeAndClassicCard
-                    VStack(spacing: 10) {
-                        photoBoardCard
-                        liveBroadcastCompactCard
-                    }
-                    .frame(width: 250)
+                HStack(alignment: .top, spacing: 12) {
+                    photoBoardCard
+                    liveBroadcastCompactCard
+                    dailyPuzzleTile
+                    classicGameTile
                 }
                 #else
                 ViewThatFits(in: .horizontal) {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 12) {
                         HStack(alignment: .top, spacing: 12) {
                             playAndLANCard
                             academyCard
                         }
-                        HStack(alignment: .top, spacing: 12) {
-                            dailyPracticeAndClassicCard
-                            VStack(spacing: 10) {
-                                photoBoardCard
-                                liveBroadcastCompactCard
-                            }
-                            .frame(width: 250)
+                        HStack(alignment: .top, spacing: 10) {
+                            photoBoardCard
+                            liveBroadcastCompactCard
+                            dailyPuzzleTile
+                            classicGameTile
                         }
                     }
-                    .frame(minWidth: 660)
+                    .frame(minWidth: 720)
 
                     VStack(spacing: 10) {
                         playAndLANCard
@@ -96,7 +91,10 @@ struct HomeHubView: View {
                             photoBoardCard
                             liveBroadcastCompactCard
                         }
-                        dailyPracticeAndClassicCard
+                        HStack(alignment: .top, spacing: 10) {
+                            dailyPuzzleTile
+                            classicGameTile
+                        }
                     }
                 }
                 #endif
@@ -180,16 +178,11 @@ struct HomeHubView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("MacGo 围棋玄关")
+                    Text("MacGo")
                         .font(isCompactWidth ? .title3.bold() : .title2.bold())
-                    Text("人机与局域网对弈 · 拍照数子 · \(TsumegoLibrary.all.count) 关死活 · \(ClassicGamesLibrary.all.count) 局名谱")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
 
                     if !isCompactWidth {
                         heroStatsRow(doneLessons: doneLessons)
-                            .padding(.top, 2)
                     }
                 }
                 Spacer(minLength: 0)
@@ -199,7 +192,7 @@ struct HomeHubView: View {
                 heroStatsRow(doneLessons: doneLessons)
             }
         }
-        .padding(isCompactWidth ? 14 : 16)
+        .padding(isCompactWidth ? 12 : 14)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -287,10 +280,10 @@ struct HomeHubView: View {
                 }
             }
 
-            Text("内置 MCTS + RAVE 引擎（支持 GTP 接入），也支持同屏双人或同一 Wi-Fi 下 Mac 与 iPhone/iPad 联机手谈。")
+            Text("内置 AI 引擎（支持 GTP），可同屏或局域网联机")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
 
             HStack(spacing: 6) {
                 quickPlayChip(title: "9 路快棋", size: .small)
@@ -439,7 +432,10 @@ struct HomeHubView: View {
             Text(lesson.subtitle)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
+                .lineLimit(1)
+
+            ProgressView(value: Double(doneLessons), total: Double(max(1, nonPuzzleLessons.count)))
+                .tint(.teal)
 
             HStack(spacing: 8) {
                 Button {
@@ -476,110 +472,105 @@ struct HomeHubView: View {
         )
     }
 
-    private var dailyPracticeAndClassicCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Picker("精选模式", selection: $practiceClassicTab) {
-                    Text("每日精练").tag(0)
-                    Text("名局赏析").tag(1)
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 190)
-
+    private var dailyPuzzleTile: some View {
+        let puzzle = recommendedPuzzle
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("每日精练", systemImage: "puzzlepiece.extension.fill")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.indigo)
+                    .lineLimit(1)
                 Spacer()
-
-                if practiceClassicTab == 0 {
-                    if viewModel.puzzleStreak >= 2 {
-                        Text("连胜 \(viewModel.puzzleStreak)")
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(Color.green.opacity(0.16), in: Capsule())
-                            .foregroundStyle(.green)
-                    }
-                    Text(recommendedPuzzle.difficulty)
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Color.indigo.opacity(0.15), in: Capsule())
-                        .foregroundStyle(.indigo)
-                } else {
-                    Text(recommendedClassic.year)
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Color.orange.opacity(0.15), in: Capsule())
-                        .foregroundStyle(.orange)
-                }
+                Text(viewModel.puzzleStreak >= 2 ? "连胜\(viewModel.puzzleStreak)" : puzzle.difficulty)
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background((viewModel.puzzleStreak >= 2 ? Color.green : Color.indigo).opacity(0.15), in: Capsule())
+                    .foregroundStyle(viewModel.puzzleStreak >= 2 ? .green : .indigo)
             }
 
-            if practiceClassicTab == 0 {
-                let puzzle = recommendedPuzzle
-                Text("\(puzzle.title)（\(puzzle.goal)）")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+            Text(puzzle.title)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
 
-                Text("黑先手筋闯关 · 含解题演示与错题复盘")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+            Text(puzzle.goal)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
 
-                HStack(spacing: 8) {
-                    Button {
-                        viewModel.startPuzzle(puzzle)
-                    } label: {
-                        Label("立刻挑战", systemImage: "play.fill")
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.indigo)
-
-                    puzzleSecondaryActionButton(puzzle: puzzle)
-
-                    Button("题库") {
-                        viewModel.showAcademySheet = true
-                    }
-                    .buttonStyle(.bordered)
+            HStack(spacing: 6) {
+                Button {
+                    viewModel.startPuzzle(puzzle)
+                } label: {
+                    Text("挑战")
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
                 }
-                .controlSize(.small)
-            } else {
-                let classic = recommendedClassic
-                Text(classic.title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+                .buttonStyle(.borderedProminent)
+                .tint(.indigo)
 
-                Text(classic.players)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-
-                HStack(spacing: 8) {
-                    Button {
-                        viewModel.loadClassicGame(classic, startAtMove: 0)
-                        viewModel.toggleGuessMoveMode()
-                    } label: {
-                        Label("猜一手挑战", systemImage: "sparkles")
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.orange)
-
-                    Button("直达妙手") {
-                        viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button("\(ClassicGamesLibrary.all.count) 局") {
-                        viewModel.showClassicGamesSheet = true
-                    }
-                    .buttonStyle(.bordered)
+                Button("题库") {
+                    viewModel.showAcademySheet = true
                 }
-                .controlSize(.small)
+                .buttonStyle(.bordered)
             }
+            .controlSize(.small)
         }
-        .padding(14)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+        )
+    }
+
+    private var classicGameTile: some View {
+        let classic = recommendedClassic
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("名局赏析", systemImage: "books.vertical.fill")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.orange)
+                    .lineLimit(1)
+                Spacer()
+                Text(classic.year)
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.orange.opacity(0.15), in: Capsule())
+                    .foregroundStyle(.orange)
+            }
+
+            Text(classic.title)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+
+            Text(classic.players)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+
+            HStack(spacing: 6) {
+                Button {
+                    viewModel.loadClassicGame(classic, startAtMove: 0)
+                    viewModel.toggleGuessMoveMode()
+                } label: {
+                    Text("猜一手")
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.orange)
+
+                Button("谱库") {
+                    viewModel.showClassicGamesSheet = true
+                }
+                .buttonStyle(.bordered)
+            }
+            .controlSize(.small)
+        }
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
@@ -786,33 +777,6 @@ struct HomeHubView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
-    }
-
-    @ViewBuilder
-    private func puzzleSecondaryActionButton(puzzle: TsumegoPuzzle) -> some View {
-        if let firstMistake = TsumegoLibrary.all.first(where: { viewModel.mistakePuzzleIDs.contains($0.id) }) {
-            Button {
-                viewModel.startPuzzle(firstMistake)
-            } label: {
-                Label("错题(\(viewModel.mistakePuzzleIDs.count))", systemImage: "exclamationmark.circle")
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .frame(maxWidth: isCompactWidth ? .infinity : nil)
-            }
-            .buttonStyle(.bordered)
-            .tint(.orange)
-        } else {
-            Button {
-                let pool = TsumegoLibrary.all.filter { !viewModel.solvedPuzzleIDs.contains($0.id) }
-                let picked = (pool.isEmpty ? TsumegoLibrary.all : pool).randomElement() ?? puzzle
-                viewModel.startPuzzle(picked)
-            } label: {
-                Label("随机", systemImage: "shuffle")
-                    .lineLimit(1)
-                    .frame(maxWidth: isCompactWidth ? .infinity : nil)
-            }
-            .buttonStyle(.bordered)
-        }
     }
 
     private func statPill(label: String, icon: String, tint: Color) -> some View {
