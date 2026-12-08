@@ -61,27 +61,27 @@ struct HomeHubView: View {
                 #if os(macOS)
                 HStack(alignment: .top, spacing: 14) {
                     playAndLANCard
-                    photoBoardCard
+                    academyCard
                 }
                 HStack(alignment: .top, spacing: 14) {
-                    academyCard
                     dailyPracticeAndClassicCard
+                    photoBoardCard
                 }
                 #else
                 ViewThatFits(in: .horizontal) {
                     VStack(spacing: 14) {
                         HStack(alignment: .top, spacing: 12) {
                             playAndLANCard
-                            photoBoardCard
+                            academyCard
                         }
                         HStack(alignment: .top, spacing: 12) {
-                            academyCard
                             dailyPracticeAndClassicCard
+                            photoBoardCard
                         }
                     }
                     .frame(minWidth: 660)
 
-                    VStack(spacing: 12) {
+                    VStack(spacing: 10) {
                         playAndLANCard
                         photoBoardCard
                         academyCard
@@ -323,52 +323,42 @@ struct HomeHubView: View {
     }
 
     private var photoBoardCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("拍照数子 / 续下", systemImage: "camera.viewfinder")
-                    .font(.headline)
-                    .foregroundStyle(.teal)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Label("拍照数子 / 续下", systemImage: "camera.viewfinder")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.teal)
+                        .lineLimit(1)
+                    Text("9/13/19 路")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.teal.opacity(0.14), in: Capsule())
+                        .foregroundStyle(.teal)
+                }
+
+                Text("拍照或选图自动识谱，微调后直接点目或续下")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Spacer()
-                Text("支持 9/13/19 路")
-                    .font(.caption2.bold())
-                    .lineLimit(1)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Color.teal.opacity(0.14), in: Capsule())
-                    .foregroundStyle(.teal)
-                    .fixedSize(horizontal: true, vertical: false)
             }
 
-            Text("拍摄或选取棋盘照片自动识别黑白子与路数，可微调角点或落子纠错后直接进入点目数子、死子调整，或加载为常规棋局继续手谈。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: isCompactWidth ? 6 : 8) {
-                Label("相机拍照", systemImage: "camera")
-                Text("·")
-                Label("相册选图", systemImage: "photo")
-                Text("·")
-                Label("数子/续下", systemImage: "square.grid.3x3")
-            }
-            .font(.caption2)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .foregroundStyle(.secondary)
+            Spacer(minLength: 6)
 
             Button {
                 onOpenPhotoBoard()
             } label: {
-                Label("拍照 / 识图数子", systemImage: "camera.viewfinder")
-                    .frame(maxWidth: .infinity)
+                Label("拍照识图", systemImage: "camera.viewfinder")
+                    .lineLimit(1)
             }
             .buttonStyle(.borderedProminent)
             .tint(.teal)
             .controlSize(.small)
+            .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
