@@ -1366,6 +1366,12 @@ final class GameViewModel {
         )
     }
 
+    func replayAcademyDemo() {
+        stopAutoPlay()
+        jumpToMove(0)
+        startAutoPlay()
+    }
+
     func loadAcademyDemo(title: String, sgf: String, startAtMove: Int, lessonID: String? = nil) {
         do {
             let parsed = try SGFParser.parseWithMetadata(sgf)
@@ -1386,12 +1392,15 @@ final class GameViewModel {
             self.game = parsed.game
             self.isShowingHome = false
             self.winRateHistory = [0.5]
-            let clamped = max(0, min(startAtMove, parsed.game.history.count))
-            self.reviewMoveIndex = clamped
+            self.showMoveNumbers = true
+            self.reviewMoveIndex = parsed.game.history.isEmpty ? nil : 0
             self.errorMessage = nil
-            self.statusBanner = "教学演示：《\(title)》（可按 ←/→ 回看或点击棋盘试下）"
+            self.statusBanner = "正在演示：《\(title)》（共 \(parsed.game.history.count) 手，可随时暂停或点击棋盘试下）"
             refreshEvaluation()
             refreshHints()
+            if !parsed.game.history.isEmpty {
+                startAutoPlay()
+            }
         } catch {
             self.errorMessage = "载入教学示例失败：\(error.localizedDescription)"
         }

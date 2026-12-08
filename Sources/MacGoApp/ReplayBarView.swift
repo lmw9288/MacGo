@@ -752,36 +752,62 @@ struct ReplayBarView: View {
     private func academyDemoBar(_ lesson: AcademyLesson) -> some View {
         let prevLesson = viewModel.adjacentAcademyDemoLesson(offset: -1)
         let nextLesson = viewModel.adjacentAcademyDemoLesson(offset: 1)
-        return HStack(spacing: 8) {
-            Label(lesson.title, systemImage: "graduationcap.fill")
-                .font(.caption.bold())
-                .foregroundStyle(.teal)
-                .lineLimit(1)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Label(lesson.title, systemImage: "graduationcap.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(.teal)
+                    .lineLimit(1)
 
-            Spacer(minLength: 4)
+                Spacer(minLength: 4)
 
-            if prevLesson != nil {
-                Button("上一课") {
-                    viewModel.stepAcademyDemo(offset: -1)
+                Button {
+                    viewModel.toggleAutoPlay()
+                } label: {
+                    Label(viewModel.isAutoPlaying ? "暂停" : "播放", systemImage: viewModel.isAutoPlaying ? "pause.fill" : "play.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
+                .controlSize(.mini)
+
+                Button {
+                    viewModel.replayAcademyDemo()
+                } label: {
+                    Label("重播", systemImage: "arrow.counterclockwise")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+
+                if prevLesson != nil {
+                    Button("上一课") {
+                        viewModel.stepAcademyDemo(offset: -1)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
+
+                if nextLesson != nil {
+                    Button("下一课") {
+                        viewModel.stepAcademyDemo(offset: 1)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
+
+                Button("学堂") {
+                    viewModel.stopAutoPlay()
+                    viewModel.showAcademySheet = true
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
             }
 
-            if nextLesson != nil {
-                Button("下一课") {
-                    viewModel.stepAcademyDemo(offset: 1)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.teal)
-                .controlSize(.mini)
+            if viewModel.commentedMoveIndices.isEmpty {
+                Text(lesson.content.replacingOccurrences(of: "\n", with: " "))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
             }
-
-            Button("返回学堂") {
-                viewModel.showAcademySheet = true
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.mini)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
