@@ -62,12 +62,15 @@ struct HomeHubView: View {
                     playAndLANCard
                     academyCard
                 }
+                .fixedSize(horizontal: false, vertical: true)
+
                 HStack(alignment: .top, spacing: 12) {
                     photoBoardCard
                     liveBroadcastCompactCard
                     dailyPuzzleTile
                     classicGameTile
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 #else
                 ViewThatFits(in: .horizontal) {
                     VStack(spacing: 12) {
@@ -75,12 +78,15 @@ struct HomeHubView: View {
                             playAndLANCard
                             academyCard
                         }
+                        .fixedSize(horizontal: false, vertical: true)
+
                         HStack(alignment: .top, spacing: 10) {
                             photoBoardCard
                             liveBroadcastCompactCard
                             dailyPuzzleTile
                             classicGameTile
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(minWidth: 720)
 
@@ -91,10 +97,13 @@ struct HomeHubView: View {
                             photoBoardCard
                             liveBroadcastCompactCard
                         }
+                        .fixedSize(horizontal: false, vertical: true)
+
                         HStack(alignment: .top, spacing: 10) {
                             dailyPuzzleTile
                             classicGameTile
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 #endif
@@ -285,6 +294,8 @@ struct HomeHubView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
+            Spacer(minLength: 0)
+
             HStack(spacing: 6) {
                 quickPlayChip(title: "9 路快棋", size: .small)
                 quickPlayChip(title: "13 路中盘", size: .medium)
@@ -318,7 +329,7 @@ struct HomeHubView: View {
             }
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -342,10 +353,16 @@ struct HomeHubView: View {
                     .foregroundStyle(.teal)
             }
 
-            Text("拍棋盘自动识谱、点目或续下")
+            Text("自动识谱与数子")
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+
+            Text("拍棋盘直接点目或续下")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
 
             Button {
                 onOpenPhotoBoard()
@@ -359,7 +376,7 @@ struct HomeHubView: View {
             .controlSize(.small)
         }
         .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -383,10 +400,16 @@ struct HomeHubView: View {
                     .foregroundStyle(.red)
             }
 
+            Text("官方视频直播")
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+
             Text("日本棋院 / Baduk TV / AGA")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
 
             Button {
                 viewModel.showLiveBroadcastSheet = true
@@ -400,7 +423,7 @@ struct HomeHubView: View {
             .controlSize(.small)
         }
         .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -437,6 +460,8 @@ struct HomeHubView: View {
             ProgressView(value: Double(doneLessons), total: Double(max(1, nonPuzzleLessons.count)))
                 .tint(.teal)
 
+            Spacer(minLength: 0)
+
             HStack(spacing: 8) {
                 Button {
                     viewModel.showAcademySheet = true
@@ -464,7 +489,7 @@ struct HomeHubView: View {
             .controlSize(.small)
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -498,6 +523,8 @@ struct HomeHubView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
+            Spacer(minLength: 0)
+
             HStack(spacing: 6) {
                 Button {
                     viewModel.startPuzzle(puzzle)
@@ -517,7 +544,7 @@ struct HomeHubView: View {
             .controlSize(.small)
         }
         .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -551,6 +578,8 @@ struct HomeHubView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
+            Spacer(minLength: 0)
+
             HStack(spacing: 6) {
                 Button {
                     viewModel.loadClassicGame(classic, startAtMove: 0)
@@ -571,7 +600,7 @@ struct HomeHubView: View {
             .controlSize(.small)
         }
         .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
