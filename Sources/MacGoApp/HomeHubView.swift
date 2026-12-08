@@ -66,6 +66,7 @@ struct HomeHubView: View {
                 HStack(alignment: .top, spacing: 14) {
                     dailyPracticeAndClassicCard
                     photoBoardCard
+                        .frame(width: 240)
                 }
                 #else
                 ViewThatFits(in: .horizontal) {
@@ -77,14 +78,18 @@ struct HomeHubView: View {
                         HStack(alignment: .top, spacing: 12) {
                             dailyPracticeAndClassicCard
                             photoBoardCard
+                                .frame(width: 240)
                         }
                     }
                     .frame(minWidth: 660)
 
                     VStack(spacing: 10) {
                         playAndLANCard
-                        photoBoardCard
                         academyCard
+                        HStack(alignment: .top, spacing: 10) {
+                            photoBoardCard
+                            liveBroadcastCompactCard
+                        }
                         dailyPracticeAndClassicCard
                     }
                 }
@@ -323,42 +328,79 @@ struct HomeHubView: View {
     }
 
     private var photoBoardCard: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Label("拍照数子 / 续下", systemImage: "camera.viewfinder")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.teal)
-                        .lineLimit(1)
-                    Text("9/13/19 路")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.teal.opacity(0.14), in: Capsule())
-                        .foregroundStyle(.teal)
-                }
-
-                Text("拍照或选图自动识谱，微调后直接点目或续下")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("拍照数子", systemImage: "camera.viewfinder")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.teal)
                     .lineLimit(1)
+                Spacer()
+                Text("9/13/19 路")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.teal.opacity(0.14), in: Capsule())
+                    .foregroundStyle(.teal)
             }
 
-            Spacer(minLength: 6)
+            Text("拍棋盘自动识谱、点目或续下")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
 
             Button {
                 onOpenPhotoBoard()
             } label: {
                 Label("拍照识图", systemImage: "camera.viewfinder")
                     .lineLimit(1)
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.teal)
             .controlSize(.small)
-            .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+        )
+    }
+
+    private var liveBroadcastCompactCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("赛事直播", systemImage: "play.tv")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.red)
+                    .lineLimit(1)
+                Spacer()
+                Text("官方解说")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.red.opacity(0.14), in: Capsule())
+                    .foregroundStyle(.red)
+            }
+
+            Text("日本棋院 / Baduk TV / AGA")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+
+            Button {
+                viewModel.showLiveBroadcastSheet = true
+            } label: {
+                Label("观看直播", systemImage: "play.tv")
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.red)
+            .controlSize(.small)
+        }
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
