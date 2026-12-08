@@ -1280,4 +1280,117 @@ public enum GoAcademyLibrary {
             demoSGF: nil
         )
     ]
+
+    public struct CurriculumStage: Identifiable, Equatable, Sendable {
+        public let id: String
+        public let stageNumber: Int
+        public let title: String
+        public let levelRange: String
+        public let summary: String
+        public let lessonIDs: [String]
+    }
+
+    public static let curriculumStages: [CurriculumStage] = [
+        CurriculumStage(
+            id: "stage-1-basics",
+            stageNumber: 1,
+            title: "第一阶段 · 零基础入门与基本步法",
+            levelRange: "零基础 – 20K",
+            summary: "掌握棋子气数、叫吃提子、打劫与两眼活棋，能独立下完 9 路并过渡到 19 路。",
+            lessonIDs: [
+                "rule-board-liberties-intro",
+                "rule-liberties-capture",
+                "rule-connect-cut",
+                "rule-suicide",
+                "rule-ko",
+                "rule-eyes",
+                "rule-seki",
+                "rule-pass-scoring",
+                "rule-basic-shapes",
+                "rule-bad-shapes-intro",
+                "rule-first-9x9-game",
+                "rule-19x19-transition"
+            ]
+        ),
+        CurriculumStage(
+            id: "stage-2-capture-tesuji",
+            stageNumber: 2,
+            title: "第二阶段 · 吃子战术与常用手筋",
+            levelRange: "20K – 12K",
+            summary: "熟练运用双打吃、倒扑、接不归、征子与枷吃等吃子手段，建立棋形联络感。",
+            lessonIDs: [
+                "rule-false-eye",
+                "rule-snapback-double-atari",
+                "rule-connect-and-die",
+                "rule-ladder-net",
+                "tactic-atari-capture-patterns",
+                "tactic-connect-cut-shapes",
+                "tactic-bamboo-joint",
+                "tactic-double-hane",
+                "tactic-cross-cut-rule",
+                "tactic-wedge-clamp",
+                "tactic-monkey-jump-connect"
+            ]
+        ),
+        CurriculumStage(
+            id: "stage-3-life-death",
+            stageNumber: 3,
+            title: "第三阶段 · 死活要诀与对杀攻防",
+            levelRange: "12K – 6K",
+            summary: "掌握常见死活聚杀棋形、对杀延气与滚打包收/倒脱靴/大头鬼等逆转手筋。",
+            lessonIDs: [
+                "rule-eye-shapes",
+                "rule-eye-kill-shapes",
+                "rule-liberty-race",
+                "tactic-extend-liberties",
+                "tactic-squeeze-tesuji",
+                "tactic-golden-chicken",
+                "tactic-under-the-stones",
+                "tactic-turtle-head",
+                "tactic-big-head-ghost",
+                "tactic-l-group-bent-six"
+            ]
+        ),
+        CurriculumStage(
+            id: "stage-4-fuseki-joseki",
+            stageNumber: 4,
+            title: "第四阶段 · 布局框架与定式体系",
+            levelRange: "10K – 2K",
+            summary: "理解金角银边草肚皮、常见挂角守角、定式选择及大局拆边方向。",
+            lessonIDs: [
+                "tactic-corner-side-center",
+                "joseki-modern-balance",
+                "joseki-9x9-opening",
+                "joseki-knight-approach",
+                "joseki-corner-enclosures",
+                "joseki-33",
+                "joseki-33-timing",
+                "joseki-star-low-pincer",
+                "joseki-star-high-pincer",
+                "joseki-two-star-direction",
+                "joseki-misaligned-komoku",
+                "joseki-chinese-fuseki",
+                "joseki-aftermath-aji"
+            ]
+        ),
+        CurriculumStage(
+            id: "stage-5-middlegame-endgame",
+            stageNumber: 5,
+            title: "第五阶段 · 中盘战略、治孤与官子",
+            levelRange: "5K – 业余段位",
+            summary: "学会厚势运用、孤棋腾挪、打入浅削判断与官子先手后手收束。",
+            lessonIDs: [
+                "rule-thickness-strategy",
+                "rule-sabaki-eyes",
+                "tactic-invasion-vs-reduction",
+                "joseki-invasion-two-space",
+                "tactic-sacrifice-tenuki",
+                "rule-ko-fighting",
+                "rule-endgame-yose",
+                "tactic-monkey-jump-yose",
+                "classic-ear-reddening-note",
+                "classic-alphago-g4-note"
+            ]
+        )
+    ]
 }

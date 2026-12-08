@@ -183,6 +183,8 @@ final class GameViewModel {
     var historyInitialFilter: HistoryRecordFilter = .all
     var showClassicGamesSheet: Bool = false
     var showAcademySheet: Bool = false
+    var academySelectedCategory: AcademyCategory = .beginner
+    var activeAcademyLessonID: String?
     var showPhotoBoardSheet: Bool = false
     var showLANLobbySheet: Bool = false
     var showLiveBroadcastSheet: Bool = false
@@ -1339,7 +1341,32 @@ final class GameViewModel {
         }
     }
 
-    func loadAcademyDemo(title: String, sgf: String, startAtMove: Int) {
+    var activeAcademyLesson: AcademyLesson? {
+        guard let activeAcademyLessonID else { return nil }
+        return GoAcademyLibrary.lessons.first(where: { $0.id == activeAcademyLessonID })
+    }
+
+    func adjacentAcademyDemoLesson(offset: Int) -> AcademyLesson? {
+        guard let current = activeAcademyLesson else { return nil }
+        let demos = GoAcademyLibrary.lessons.filter { $0.category == current.category && $0.demoSGF != nil }
+        guard let idx = demos.firstIndex(where: { $0.id == current.id }) else { return nil }
+        let targetIdx = idx + offset
+        guard demos.indices.contains(targetIdx) else { return nil }
+        return demos[targetIdx]
+    }
+
+    func stepAcademyDemo(offset: Int) {
+        guard let target = adjacentAcademyDemoLesson(offset: offset), let sgf = target.demoSGF else { return }
+        markLessonCompleted(target.id)
+        loadAcademyDemo(
+            title: target.title,
+            sgf: sgf,
+            startAtMove: target.demoStartMove ?? 0,
+            lessonID: target.id
+        )
+    }
+
+    func loadAcademyDemo(title: String, sgf: String, startAtMove: Int, lessonID: String? = nil) {
         do {
             let parsed = try SGFParser.parseWithMetadata(sgf)
             cancelAI()
@@ -1349,6 +1376,7 @@ final class GameViewModel {
             self.puzzleStatus = .none
             self.puzzleHintPoint = nil
             self.pendingConfirmPoint = nil
+            self.activeAcademyLessonID = lessonID
             self.currentGameID = UUID()
             self.gameMode = .humanVsHuman
             self.customBlackName = parsed.blackName ?? "黑方示例"
@@ -1463,6 +1491,7 @@ final class GameViewModel {
         puzzleDemoTask?.cancel()
         clearVariationState()
         self.activePuzzle = puzzle
+        self.activeAcademyLessonID = nil
         self.puzzleStepIndex = 0
         self.puzzleStatus = .solving
         self.puzzleHintPoint = nil

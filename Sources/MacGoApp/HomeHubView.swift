@@ -691,7 +691,8 @@ struct HomeHubView: View {
                     viewModel.loadAcademyDemo(
                         title: lesson.title,
                         sgf: sgf,
-                        startAtMove: lesson.demoStartMove ?? 0
+                        startAtMove: lesson.demoStartMove ?? 0,
+                        lessonID: lesson.id
                     )
                 } label: {
                     Text("上盘演示")

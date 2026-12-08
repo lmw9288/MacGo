@@ -313,6 +313,14 @@ final class GoCoreTests: XCTestCase {
                 XCTAssertTrue((0..<quiz.options.count).contains(quiz.correctIndex), "Invalid quiz index for \(lesson.id)")
             }
         }
+        let lessonIDs = Set(GoAcademyLibrary.lessons.map(\.id))
+        XCTAssertEqual(GoAcademyLibrary.curriculumStages.count, 5)
+        for stage in GoAcademyLibrary.curriculumStages {
+            XCTAssertFalse(stage.lessonIDs.isEmpty, "Empty stage \(stage.id)")
+            for id in stage.lessonIDs {
+                XCTAssertTrue(lessonIDs.contains(id), "Curriculum references missing lesson \(id)")
+            }
+        }
     }
 
     func testAllTsumegoPuzzlesHaveValidSetupAndLegalSolutions() throws {
