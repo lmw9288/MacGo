@@ -65,8 +65,11 @@ struct HomeHubView: View {
                 }
                 HStack(alignment: .top, spacing: 14) {
                     dailyPracticeAndClassicCard
-                    photoBoardCard
-                        .frame(width: 240)
+                    VStack(spacing: 10) {
+                        photoBoardCard
+                        liveBroadcastCompactCard
+                    }
+                    .frame(width: 250)
                 }
                 #else
                 ViewThatFits(in: .horizontal) {
@@ -77,8 +80,11 @@ struct HomeHubView: View {
                         }
                         HStack(alignment: .top, spacing: 12) {
                             dailyPracticeAndClassicCard
-                            photoBoardCard
-                                .frame(width: 240)
+                            VStack(spacing: 10) {
+                                photoBoardCard
+                                liveBroadcastCompactCard
+                            }
+                            .frame(width: 250)
                         }
                     }
                     .frame(minWidth: 660)
@@ -513,7 +519,7 @@ struct HomeHubView: View {
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
 
-                Text(puzzle.readableHint)
+                Text("黑先手筋闯关 · 含解题演示与错题复盘")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -585,20 +591,6 @@ struct HomeHubView: View {
     private var quickToolsBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                Button {
-                    viewModel.showAcademySheet = true
-                } label: {
-                    Label("围棋学院", systemImage: "graduationcap.fill")
-                }
-                .tint(.teal)
-
-                Button {
-                    viewModel.showLiveBroadcastSheet = true
-                } label: {
-                    Label("赛事直播 / 解说", systemImage: "play.tv")
-                }
-                .tint(.red)
-
                 Button {
                     onImportSGF()
                 } label: {
