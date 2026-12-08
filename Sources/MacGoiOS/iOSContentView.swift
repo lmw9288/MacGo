@@ -274,7 +274,7 @@ struct iOSContentView: View {
                     puzzleActionBar(puzzle)
                 } else if case .scoring = viewModel.game.status {
                     scoringActionPanel
-                } else if viewModel.isReviewing {
+                } else if viewModel.isReviewing || viewModel.activeAcademyLesson != nil {
                     ReplayBarView(viewModel: viewModel)
                 } else if isGameFinished {
                     finishedActionBar
@@ -326,7 +326,7 @@ struct iOSContentView: View {
                             puzzleActionBar(puzzle)
                         } else if case .scoring = viewModel.game.status {
                             scoringActionPanel
-                        } else if viewModel.isReviewing {
+                        } else if viewModel.isReviewing || viewModel.activeAcademyLesson != nil {
                             ReplayBarView(viewModel: viewModel)
                                 .padding(.horizontal, 10)
                         } else if isGameFinished {
@@ -352,7 +352,7 @@ struct iOSContentView: View {
                 puzzleActionBar(puzzle)
             } else if case .scoring = viewModel.game.status {
                 scoringActionPanel
-            } else if viewModel.isReviewing {
+            } else if viewModel.isReviewing || viewModel.activeAcademyLesson != nil {
                 ReplayBarView(viewModel: viewModel)
             } else if isGameFinished {
                 finishedActionBar
