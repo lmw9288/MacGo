@@ -562,6 +562,13 @@ struct HomeHubView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 Button {
+                    viewModel.showAcademySheet = true
+                } label: {
+                    Label("围棋学院", systemImage: "graduationcap.fill")
+                }
+                .tint(.teal)
+
+                Button {
                     viewModel.showLiveBroadcastSheet = true
                 } label: {
                     Label("赛事直播 / 解说", systemImage: "play.tv")

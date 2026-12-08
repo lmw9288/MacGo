@@ -810,7 +810,7 @@ struct SidebarView: View {
                 Button {
                     viewModel.showAcademySheet = true
                 } label: {
-                    Label("围棋教学", systemImage: "graduationcap.fill")
+                    Label("围棋学院", systemImage: "graduationcap.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)

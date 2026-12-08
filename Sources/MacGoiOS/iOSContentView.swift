@@ -110,7 +110,7 @@ struct iOSContentView: View {
                             Button("拍照数子 / 续下", systemImage: "camera.viewfinder") {
                                 viewModel.showPhotoBoardSheet = true
                             }
-                            Button("围棋学堂 · 死活闯关", systemImage: "book.closed") {
+                            Button("围棋学院 · 死活闯关", systemImage: "graduationcap.fill") {
                                 viewModel.showAcademySheet = true
                             }
                             Button("名局赏析", systemImage: "sparkles") {
@@ -661,7 +661,7 @@ struct iOSContentView: View {
                 }
 
                 gridActionButton(
-                    title: "学堂闯关",
+                    title: "围棋学院",
                     systemImage: "graduationcap"
                 ) {
                     viewModel.showAcademySheet = true
