@@ -6,6 +6,7 @@ struct HomeHubView: View {
     let onOpenPhotoBoard: () -> Void
     let onImportSGF: () -> Void
     @State private var historyTab: HistoryRecordFilter = .all
+    @State private var practiceClassicTab: Int = 0
     @State private var previewPhotoItem: PhotoPreviewItem?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -63,8 +64,8 @@ struct HomeHubView: View {
                     photoBoardCard
                 }
                 HStack(alignment: .top, spacing: 14) {
-                    puzzleCard
-                    classicCard
+                    academyCard
+                    dailyPracticeAndClassicCard
                 }
                 #else
                 ViewThatFits(in: .horizontal) {
@@ -74,8 +75,8 @@ struct HomeHubView: View {
                             photoBoardCard
                         }
                         HStack(alignment: .top, spacing: 12) {
-                            puzzleCard
-                            classicCard
+                            academyCard
+                            dailyPracticeAndClassicCard
                         }
                     }
                     .frame(minWidth: 660)
@@ -83,8 +84,8 @@ struct HomeHubView: View {
                     VStack(spacing: 12) {
                         playAndLANCard
                         photoBoardCard
-                        puzzleCard
-                        classicCard
+                        academyCard
+                        dailyPracticeAndClassicCard
                     }
                 }
                 #endif
@@ -92,8 +93,6 @@ struct HomeHubView: View {
                 quickToolsBar
 
                 historyCard
-
-                lessonSpotlightCard
             }
             .padding(isCompactWidth ? 14 : 20)
             .frame(maxWidth: 980, alignment: .leading)
@@ -378,40 +377,116 @@ struct HomeHubView: View {
         )
     }
 
-    private var puzzleCard: some View {
-        let puzzle = recommendedPuzzle
+    private var academyCard: some View {
+        let lesson = spotlightLesson
+        let doneLessons = nonPuzzleLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("每日死活精练", systemImage: "puzzlepiece.extension.fill")
+                Label("围棋学院 · 系统课程", systemImage: "graduationcap.fill")
                     .font(.headline)
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(.teal)
                 Spacer()
-                if viewModel.puzzleStreak >= 2 {
-                    Text("连胜 \(viewModel.puzzleStreak)")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Color.green.opacity(0.16), in: Capsule())
-                        .foregroundStyle(.green)
-                }
-                Text(puzzle.difficulty)
+                Text("\(doneLessons)/\(nonPuzzleLessons.count) 课")
                     .font(.caption2.bold())
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background(Color.indigo.opacity(0.15), in: Capsule())
-                    .foregroundStyle(.indigo)
+                    .background(Color.teal.opacity(0.15), in: Capsule())
+                    .foregroundStyle(.teal)
             }
 
-            Text("\(puzzle.title)（\(puzzle.goal)）")
+            Text(lesson.title)
                 .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
 
-            Text(puzzle.readableHint)
+            Text(lesson.subtitle)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
-            VStack(spacing: 8) {
-                if isCompactWidth {
+            HStack(spacing: 8) {
+                Button {
+                    viewModel.showAcademySheet = true
+                } label: {
+                    Label("进入围棋学院", systemImage: "book.pages.fill")
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
+
+                if let sgf = lesson.demoSGF {
+                    Button("继续演示") {
+                        viewModel.markLessonCompleted(lesson.id)
+                        viewModel.loadAcademyDemo(
+                            title: lesson.title,
+                            sgf: sgf,
+                            startAtMove: lesson.demoStartMove ?? 0,
+                            lessonID: lesson.id
+                        )
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .controlSize(.small)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.teal.opacity(0.22), lineWidth: 1)
+        )
+    }
+
+    private var dailyPracticeAndClassicCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Picker("精选模式", selection: $practiceClassicTab) {
+                    Text("每日精练").tag(0)
+                    Text("名局赏析").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 190)
+
+                Spacer()
+
+                if practiceClassicTab == 0 {
+                    if viewModel.puzzleStreak >= 2 {
+                        Text("连胜 \(viewModel.puzzleStreak)")
+                            .font(.caption2.bold())
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Color.green.opacity(0.16), in: Capsule())
+                            .foregroundStyle(.green)
+                    }
+                    Text(recommendedPuzzle.difficulty)
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.indigo.opacity(0.15), in: Capsule())
+                        .foregroundStyle(.indigo)
+                } else {
+                    Text(recommendedClassic.year)
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.orange.opacity(0.15), in: Capsule())
+                        .foregroundStyle(.orange)
+                }
+            }
+
+            if practiceClassicTab == 0 {
+                let puzzle = recommendedPuzzle
+                Text("\(puzzle.title)（\(puzzle.goal)）")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+
+                Text(puzzle.readableHint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+
+                HStack(spacing: 8) {
                     Button {
                         viewModel.startPuzzle(puzzle)
                     } label: {
@@ -422,76 +497,26 @@ struct HomeHubView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(.indigo)
 
-                    HStack(spacing: 8) {
-                        puzzleSecondaryActionButton(puzzle: puzzle)
-                            .frame(maxWidth: .infinity)
-                        Button {
-                            viewModel.showAcademySheet = true
-                        } label: {
-                            Text("题库")
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                } else {
-                    HStack(spacing: 8) {
-                        Button {
-                            viewModel.startPuzzle(puzzle)
-                        } label: {
-                            Label("立刻挑战", systemImage: "play.fill")
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.indigo)
+                    puzzleSecondaryActionButton(puzzle: puzzle)
 
-                        puzzleSecondaryActionButton(puzzle: puzzle)
-
-                        Button("题库") {
-                            viewModel.showAcademySheet = true
-                        }
-                        .buttonStyle(.bordered)
+                    Button("题库") {
+                        viewModel.showAcademySheet = true
                     }
+                    .buttonStyle(.bordered)
                 }
-            }
-            .controlSize(.small)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
-        )
-    }
+                .controlSize(.small)
+            } else {
+                let classic = recommendedClassic
+                Text(classic.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
 
-    private var classicCard: some View {
-        let classic = recommendedClassic
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("名局赏析 · 猜一手", systemImage: "books.vertical.fill")
-                    .font(.headline)
-                    .foregroundStyle(.orange)
-                Spacer()
-                Text(classic.year)
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Color.orange.opacity(0.15), in: Capsule())
-                    .foregroundStyle(.orange)
-            }
+                Text(classic.players)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
 
-            Text("\(classic.title)")
-                .font(.subheadline.weight(.semibold))
-
-            Text("\(classic.players)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            VStack(spacing: 8) {
-                if isCompactWidth {
+                HStack(spacing: 8) {
                     Button {
                         viewModel.loadClassicGame(classic, startAtMove: 0)
                         viewModel.toggleGuessMoveMode()
@@ -503,51 +528,18 @@ struct HomeHubView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(.orange)
 
-                    HStack(spacing: 8) {
-                        Button {
-                            viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
-                        } label: {
-                            Text("直达妙手")
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-
-                        Button {
-                            viewModel.showClassicGamesSheet = true
-                        } label: {
-                            Text("\(ClassicGamesLibrary.all.count) 局谱库")
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
+                    Button("直达妙手") {
+                        viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
                     }
-                } else {
-                    HStack(spacing: 8) {
-                        Button {
-                            viewModel.loadClassicGame(classic, startAtMove: 0)
-                            viewModel.toggleGuessMoveMode()
-                        } label: {
-                            Label("猜一手挑战", systemImage: "sparkles")
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.orange)
+                    .buttonStyle(.bordered)
 
-                        Button("直达妙手") {
-                            viewModel.loadClassicGame(classic, startAtMove: classic.highlightMove)
-                        }
-                        .buttonStyle(.bordered)
-
-                        Button("\(ClassicGamesLibrary.all.count) 局谱库") {
-                            viewModel.showClassicGamesSheet = true
-                        }
-                        .buttonStyle(.bordered)
+                    Button("\(ClassicGamesLibrary.all.count) 局") {
+                        viewModel.showClassicGamesSheet = true
                     }
+                    .buttonStyle(.bordered)
                 }
+                .controlSize(.small)
             }
-            .controlSize(.small)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -672,60 +664,6 @@ struct HomeHubView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(Color.primary.opacity(0.07), lineWidth: 1)
-        )
-    }
-
-    private var lessonSpotlightCard: some View {
-        let lesson = spotlightLesson
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label("围棋小课堂 · \(lesson.category.rawValue)", systemImage: "lightbulb.fill")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.teal)
-                    .lineLimit(1)
-                Text(lesson.title)
-                    .font(.caption.bold())
-                    .lineLimit(1)
-                Text(lesson.content)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 8)
-            if let sgf = lesson.demoSGF {
-                Button {
-                    viewModel.markLessonCompleted(lesson.id)
-                    viewModel.loadAcademyDemo(
-                        title: lesson.title,
-                        sgf: sgf,
-                        startAtMove: lesson.demoStartMove ?? 0,
-                        lessonID: lesson.id
-                    )
-                } label: {
-                    Text("上盘演示")
-                        .lineLimit(1)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.teal)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-            } else {
-                Button {
-                    viewModel.showAcademySheet = true
-                } label: {
-                    Text("去学堂")
-                        .lineLimit(1)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize(horizontal: true, vertical: false)
-            }
-        }
-        .padding(12)
-        .background(Color.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.teal.opacity(0.22), lineWidth: 1)
         )
     }
 
