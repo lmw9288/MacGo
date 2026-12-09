@@ -31,8 +31,8 @@ struct SidebarView: View {
                         josekiSection(joseki)
                     }
 
-                    if let comment = viewModel.displayedComment {
-                        commentarySection(comment)
+                    if let sticky = viewModel.displayedStickyComment {
+                        commentarySection(sticky)
                     }
 
                     statusSection
@@ -85,12 +85,21 @@ struct SidebarView: View {
         }
     }
 
-    private func commentarySection(_ comment: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+    private func commentarySection(_ sticky: (moveIndex: Int, text: String, isExactMove: Bool)) -> some View {
+        let badgeText = sticky.moveIndex == 0
+            ? "导读"
+            : (sticky.isExactMove ? "第 \(sticky.moveIndex) 手" : "第 \(sticky.moveIndex) 手（延续）")
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Label("棋局解说 / 笔记", systemImage: "text.bubble.fill")
                     .font(.caption.bold())
                     .foregroundStyle(Color.accentColor)
+                Text(badgeText)
+                    .font(.caption2)
+                    .foregroundStyle(sticky.isExactMove ? Color.accentColor : .secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.accentColor.opacity(sticky.isExactMove ? 0.14 : 0.08), in: Capsule())
                 Spacer()
                 if viewModel.commentedMoveIndices.count > 1 {
                     Button("下一解说") {
@@ -102,13 +111,14 @@ struct SidebarView: View {
                 }
             }
 
-            Text(comment)
+            Text(sticky.text)
                 .font(.caption)
                 .foregroundStyle(.primary.opacity(0.92))
                 .fixedSize(horizontal: false, vertical: true)
+                .animation(nil, value: sticky.text)
         }
         .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
         .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
     }
 

@@ -293,6 +293,23 @@ final class GameViewModel {
         return game.history[idx - 1].comment
     }
 
+    /// 持续显示当前手或最近一次出现的解说/笔记，避免教学自动播放时因中间手无批注而反复闪烁消失。
+    var displayedStickyComment: (moveIndex: Int, text: String, isExactMove: Bool)? {
+        let idx = displayedMoveIndex
+        if idx >= 1 {
+            for cursor in stride(from: min(idx, game.history.count), through: 1, by: -1) {
+                if let raw = game.history[cursor - 1].comment?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !raw.isEmpty {
+                    return (cursor, raw, cursor == idx)
+                }
+            }
+        }
+        if let root = game.rootComment?.trimmingCharacters(in: .whitespacesAndNewlines), !root.isEmpty {
+            return (0, root, idx == 0)
+        }
+        return nil
+    }
+
     var displayedSnapshot: GoGameSnapshot {
         game.snapshot(atMoveIndex: displayedMoveIndex) ?? GoGameSnapshot(
             board: game.board,
@@ -874,7 +891,17 @@ final class GameViewModel {
         autoPlayTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.isAutoPlaying else { break }
-                let delayNs: UInt64 = self.autoPlayFast ? 380_000_000 : 850_000_000
+                let hasNewComment = !(self.displayedComment?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+                let delayNs: UInt64
+                if self.activeAcademyLesson != nil {
+                    if hasNewComment {
+                        delayNs = self.autoPlayFast ? 1_100_000_000 : 2_600_000_000
+                    } else {
+                        delayNs = self.autoPlayFast ? 450_000_000 : 1_050_000_000
+                    }
+                } else {
+                    delayNs = self.autoPlayFast ? 380_000_000 : 850_000_000
+                }
                 try? await Task.sleep(nanoseconds: delayNs)
                 guard !Task.isCancelled, self.isAutoPlaying else { break }
                 if self.displayedMoveIndex < self.game.history.count {

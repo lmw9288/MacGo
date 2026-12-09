@@ -36,6 +36,10 @@ struct ReplayBarView: View {
         viewModel.displayedComment
     }
 
+    private var activeStickyComment: (moveIndex: Int, text: String, isExactMove: Bool)? {
+        viewModel.displayedStickyComment
+    }
+
     private var currentWinRateDeltaPercent: Double? {
         let idx = viewModel.displayedMoveIndex
         guard idx >= 1, idx < viewModel.winRateHistory.count else { return nil }
@@ -57,19 +61,25 @@ struct ReplayBarView: View {
             if isCompactWidth {
                 compactControls
 
-                if !viewModel.commentedMoveIndices.isEmpty {
+                if let sticky = activeStickyComment {
+                    let badge = sticky.moveIndex == 0 ? "导读" : "第\(sticky.moveIndex)手"
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "text.bubble.fill")
                             .font(.caption)
-                            .foregroundStyle(activeComment == nil ? Color.secondary : Color.accentColor)
-                            .padding(.top, 1)
-                        Text(activeComment ?? "本手暂无批注（可点击上方「解说」跳至下一处解说）")
-                            .font(.caption)
-                            .foregroundStyle(activeComment == nil ? Color.secondary : Color.primary.opacity(0.92))
-                            .lineLimit(2)
+                            .foregroundStyle(Color.accentColor)
+                            .padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(badge)
+                                .font(.caption2.bold())
+                                .foregroundStyle(Color.accentColor)
+                            Text(sticky.text)
+                                .font(.caption)
+                                .foregroundStyle(.primary.opacity(0.92))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         Spacer(minLength: 0)
                     }
-                    .frame(height: 36, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
