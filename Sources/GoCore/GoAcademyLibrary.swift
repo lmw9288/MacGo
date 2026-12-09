@@ -1276,42 +1276,65 @@ public enum GoAcademyLibrary {
             category: .joseki,
             stepNumber: 22,
             levelBadge: "进阶",
-            title: "小目一间高挂 · 小雪崩定式",
-            subtitle: "攻守激变最多的经典大型定式之一",
-            content: "黑占小目、白一间高挂后，黑上托、白扳、黑退，随后白在三路小飞压迫，即进入著名的「小雪崩定式」：\n1. 双方在角部与边路形成错综复杂的扳粘与对杀，每一步气数都十分紧迫。\n2. 传统定型大致两分；现代 AI 还发掘出在关键处靠压借用的新变化，是高段棋友必学的经典雪崩骨架。",
+            title: "小目一间高挂 · 小雪崩定式（传统 20 手）",
+            subtitle: "分歧点抉择、避坑禁手与黑白两分定型",
+            content: "黑占小目 Q3、白一间高挂 Q5，黑 R5 托、白 Q4 扳、黑 R4 退，随后白 P3 三路小飞压迫：\n• 触发标志：黑 7 在 Q6 上扳，即正式进入「小雪崩定式」；白 8 在三三 R3 断并叫吃是必然应手。\n• 核心分歧（第 13 手）：白 12 粘在 O4 后，传统走法黑 13 在 O3 左边打吃白 6 一子，随后双方交换至白 20（Q7）提掉黑 7 定型；现代 AI 则建议改在 P6 靠（见下一课）。\n• 常见陷阱：黑 13 切忌贪吃在 S4 下立——看似吃掉角部白棋，实则白棋征子有利，黑棋外围反遭崩盘。\n• 定型得失：传统 20 手完成后黑白势均力敌，黑棋优势在向左下方发展，白棋优势在向上方中腹发展。",
             keyTakeaways: [
-                "小雪崩由「小目 + 一间高挂 + 托扳退 + 三路飞压」引发",
-                "角部扳粘时务必算清外围征子与扑劫条件",
-                "定型后白取角地、黑得外势，需结合全盘厚薄选择分支"
+                "黑 7（Q6）扳是进入小雪崩的标志，白 8（R3）断叫吃为必然",
+                "关键分歧第 13 手：传统 O3 打吃两分，切忌在 S4 贪吃中白征子陷阱",
+                "传统 20 手定型后，黑向左扩张、白向上发展，需结合全盘配置判断"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小雪崩定式示范：右下角黑占小目 Q3，白一间高挂 Q5 后展开经典小雪崩攻防。];B[pq];W[po];B[qo];W[pp];B[qp];W[oq];B[pn];W[qq];B[pr];W[rq];B[or];W[np])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小雪崩定式（传统 20 手完整手顺）：右下角黑占小目 Q3，白一间高挂 Q5 展开。];B[pq]C[黑 1 占小目 Q3。];W[po]C[白 2 一间高挂 Q5，向黑棋小目施压。];B[qo];W[pp];B[qp];W[oq]C[白 6 在 P3 三路飞压；若改在 P4 四路压则进入「大雪崩」。];B[pn]C[黑 7 在 Q6 上扳，正式进入「小雪崩定式」。];W[qq]C[白 8 在三三 R3 断、叫吃，是唯一必然的强硬应手。];B[pr];W[rq];B[or];W[np]C[白 12 在 O4 粘补强。接下来黑 13 是小雪崩的核心分歧点：传统走 O3 打吃，AI 新解走 P6 靠，切不可贪吃走 S4（白征子有利）。];B[nq]C[黑 13 走传统下法：在 O3 左边打吃白 6 一子。];W[qn]C[白 14 反断 R6，若怯懦退让会遭黑棋滚打包收。];B[op]C[黑 15 在 P4 提子消解断点。];W[oo];B[no];W[on];B[mp]C[黑 19 在 N4 守住下边通道。];W[pm]C[白 20 在 Q7 提掉黑 7 一子，传统小雪崩至此定型：黑白势均力敌，黑棋优势向左发展，白棋优势向上发展。])",
             demoStartMove: 0,
             quickQuiz: AcademyQuiz(
-                question: "著名的「雪崩定式」通常是由对手占角后采取哪类挂角方式引发的？",
-                options: ["小目一间高挂", "星位直接点三三", "小目低飞守角"],
+                question: "在传统小雪崩定式中，白 12（O4）粘之后，黑 13 为何不宜直接下在 S4 试图吃掉角部白棋？",
+                options: ["白棋外围征子有利，黑棋会反遭崩盘", "白棋可以直接在角上做活两眼", "黑棋角部会变成双活"],
                 correctIndex: 0,
-                explanation: "雪崩定式通常由小目一间高挂后，守方上托、挂角方反扳展开激烈对攻引发。"
+                explanation: "黑 13 若下在 S4，表面看能吃角，但外围白棋征子有利，实战黑棋反而损失惨重。"
+            )
+        ),
+        AcademyLesson(
+            id: "joseki-avalanche-ai",
+            category: .joseki,
+            stepNumber: 23,
+            levelBadge: "进阶",
+            title: "小目一间高挂 · 小雪崩 AI 新解",
+            subtitle: "黑 13 靠压（P6）至白 38 飞的现代 38 手定式",
+            content: "千百年来传统小雪崩止步于第 20 手，但现代 AI（以绝艺、KataGo 等为代表）发掘出全新的第 13 手下法：\n• 新手要点（黑 13 靠 P6）：黑 13 不再在 O3 打吃，而是改在上方 P6 靠压，白 14 在 O5「双」是仅有的一手（白 14 绝不可下在 O2，否则黑滚打可吃光白棋）。\n• 手顺攻防：白 22（O7）跳夹攻击黑两子后，黑 23 在 Q8 反靠借力，一路交换至黑 37（L6）、白 38（K4）飞为止。\n• 必补禁区：黑 37（L6）绝对不能省！若黑 37 脱先，白棋在此尖顶，黑棋胜率会立即暴跌至约 40%。\n• AI 评估：走完 38 手新定式，黑棋既稳得角部实地又在外围筑起势力，白下方实地偏少且棋型较薄，黑方胜率约 55%。",
+            keyTakeaways: [
+                "黑 13 改在 P6 靠是 AI 时代标志性新手，白 14 必须 O5「双」",
+                "白 14 忌下 O2，否则遭黑棋滚打包收全灭",
+                "第 37 手 L6 必须补强防止白尖，定型后黑棋胜率约 55%"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小雪崩 AI 新解（38 手完整定型）：黑 13 改在 P6 靠，突破传统 20 手框架。];B[pq];W[po];B[qo];W[pp];B[qp];W[oq];B[pn];W[qq];B[pr];W[rq];B[or];W[np];B[on]C[AI 推荐新手！黑 13 放弃传统 O3 打吃，改在上方 P6 靠压借用。];W[no]C[白 14 在 O5「双」是仅有的一手。绝不可下在 O2，否则黑棋滚打可将白棋一网打尽。];B[rp];W[qn];B[rn];W[qm];B[rm];W[ql];B[rr]C[黑 21 在 S2 紧气收角，先捞实地。];W[nm]C[白 22 在 O7 跳夹，攻击黑 7 与黑 13 两子。];B[pl]C[AI 推荐：黑 23 在 Q8 反靠借力腾挪。];W[pm];B[om];W[ol];B[nl];W[pk]C[白 28 在 Q9 提子。];B[nn];W[nk];B[mm];W[lo];B[mk];W[nj];B[mj];W[ni];B[kn]C[关键一手！黑 37（L6）绝对不能省。若此时脱先，白棋在此尖顶，黑方胜率会瞬间降到 40%。];W[jp]C[白 38 在 K4 飞出，AI 推荐的小雪崩新定式至此完成：黑取角地兼得外势，白下方偏薄，黑方胜率约 55%。])",
+            demoStartMove: 0,
+            quickQuiz: AcademyQuiz(
+                question: "在小雪崩 AI 新解中，黑 13 在 P6 靠之后，白 14 若误下在 O2 会导致什么后果？",
+                options: ["黑棋利用滚打包收几乎吃光白棋", "白棋可以轻松先手活角", "双方形成无胜负的劫争"],
+                correctIndex: 0,
+                explanation: "白 14 只有 O5「双」一手棋；若贪图下在 O2，黑棋滚打紧气后可把白棋全数吃掉。"
             )
         ),
         AcademyLesson(
             id: "joseki-avalanche-large",
             category: .joseki,
-            stepNumber: 23,
+            stepNumber: 24,
             levelBadge: "进阶",
             title: "小目一间高挂 · 大雪崩与内拐",
-            subtitle: "吴清源开创的大雪崩内拐革命",
-            content: "在雪崩基本型中，若白棋不在三路飞压，而是直接在四路外扳压迫，便进入变化多达数百种的「大雪崩定式」：\n1. 传统外拐变化极易受周围征子影响。\n2. 吴清源大师开创「大雪崩内拐」，先在三路果断拐下保住根基与角部实利，简化复杂战斗，在 AI 时代依然评价极高。",
+            subtitle: "三大难解定式之一：外拐吃亏与吴清源内拐革命",
+            content: "大雪崩定式变化极为繁复，与妖刀定式、大斜定式并称「围棋三大难解定式」：\n• 何时进入大雪崩：白 6 不在三路小飞压，而是直接在四路 P4 压迫，即进入变化多达数百种的大雪崩。\n• 传统外拐的隐患：AlphaGo（黄士杰博士公开分析）指出传统大雪崩外拐下法黑棋普遍吃亏——连被强迫走大雪崩时，AlphaGo 也更倾向在二路单长减损，而非传统二路拐。\n• 吴清源内拐革命：吴清源大师开创「大雪崩内拐」（P3），先在三路果断拐下稳固角部根基与气数，化繁为简并规避外围征子陷阱。AlphaGo 同样认为一般情况下「内拐」优于「外拐」（如 Master 实战第 29 局对芈昱廷等特殊局面除外）。",
             keyTakeaways: [
-                "四路直接扳压进入大雪崩，战斗规模远大于小雪崩",
-                "「内拐」先稳固角空与气数，能有效化解对手外围征子陷阱"
+                "大雪崩与妖刀、大斜并称「三大难解定式」，白 6 四路压引发",
+                "AlphaGo 认为传统大雪崩黑棋吃亏，一般局面内拐优于外拐",
+                "吴清源「内拐」先护角与保气，有效化解外围征子牵制"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[大雪崩内拐示范：白 6 四路压迫，黑 7 在 P3 果断内拐稳固角部。];B[pq];W[po];B[qo];W[pp];B[qp];W[op];B[oq];W[oo];B[qq];W[no])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[大雪崩与内拐示范：白 6 四路压进入大雪崩，黑 7 果断内拐稳固角部。];B[pq];W[po];B[qo];W[pp];B[qp];W[op]C[白 6 直接在四路 P4 压，正式进入「大雪崩定式」。];B[oq]C[吴清源开创的「大雪崩内拐」（P3）！相比容易受征子牵制的传统外拐，内拐先稳固角空与气数，在 AI 时代仍评价很高。];W[oo]C[白 8 在 P5 长出保持联络与厚味。];B[qq]C[黑 9 在 R3 拐下护住角部实地，先立于不败之地。];W[no]C[白 10 在 O5 跳/虎出头，双方各自成势并保留中盘攻防余地。])",
             demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-taisha",
             category: .joseki,
-            stepNumber: 24,
+            stepNumber: 25,
             levelBadge: "进阶",
             title: "大斜千古定式（大斜挂）",
             subtitle: "围棋史上变化最繁复的古老定式",
@@ -1326,7 +1349,7 @@ public enum GoAcademyLibrary {
         AcademyLesson(
             id: "joseki-mi-flying-dagger",
             category: .joseki,
-            stepNumber: 25,
+            stepNumber: 26,
             levelBadge: "进阶",
             title: "星位点三三 · 芈氏飞刀",
             subtitle: "AI 时代最具代表性的大型复杂定式",
@@ -1341,7 +1364,7 @@ public enum GoAcademyLibrary {
         AcademyLesson(
             id: "joseki-muramasa-yoto",
             category: .joseki,
-            stepNumber: 26,
+            stepNumber: 27,
             levelBadge: "进阶",
             title: "小目一间高挂 · 村正妖刀",
             subtitle: "小目高挂二间高夹的经典激战型",
@@ -1356,7 +1379,7 @@ public enum GoAcademyLibrary {
         AcademyLesson(
             id: "joseki-takamoku-tsuke",
             category: .joseki,
-            stepNumber: 27,
+            stepNumber: 28,
             levelBadge: "入门",
             title: "高目外靠与内靠定式",
             subtitle: "4-5 高目取势后的常见边角定型",
@@ -1468,6 +1491,7 @@ public enum GoAcademyLibrary {
                 "joseki-misaligned-komoku",
                 "joseki-chinese-fuseki",
                 "joseki-avalanche-small",
+                "joseki-avalanche-ai",
                 "joseki-avalanche-large",
                 "joseki-taisha",
                 "joseki-mi-flying-dagger",
