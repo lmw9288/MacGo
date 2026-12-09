@@ -95,9 +95,10 @@ struct ReplayBarView: View {
                         .frame(minWidth: 740)
 
                     VStack(spacing: 6) {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 8) {
                             wideNavButtons
                             wideTimelineSlider
+                            wideForwardNavButtons
                             wideStatusInfo
                         }
                         HStack(spacing: 8) {
@@ -569,6 +570,7 @@ struct ReplayBarView: View {
         HStack(spacing: 10) {
             wideNavButtons
             wideTimelineSlider
+            wideForwardNavButtons
             wideAnalysisButtons
 
             Divider()
@@ -579,6 +581,26 @@ struct ReplayBarView: View {
 
             wideModeActions
         }
+    }
+
+    private var wideForwardNavButtons: some View {
+        HStack(spacing: 4) {
+            Button { viewModel.stepForward() } label: {
+                Image(systemName: "chevron.right")
+            }
+            .disabled(viewModel.displayedMoveIndex >= totalMoves)
+
+            Button("+10") { viewModel.stepForward(by: 10) }
+                .font(.caption2.monospacedDigit())
+                .disabled(viewModel.displayedMoveIndex >= totalMoves)
+
+            Button { viewModel.jumpToEnd() } label: {
+                Image(systemName: "forward.end.fill")
+            }
+            .disabled(viewModel.displayedMoveIndex >= totalMoves)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
     }
 
     private var wideNavButtons: some View {
@@ -615,20 +637,6 @@ struct ReplayBarView: View {
 
     private var wideAnalysisButtons: some View {
         HStack(spacing: 4) {
-            Button { viewModel.stepForward() } label: {
-                Image(systemName: "chevron.right")
-            }
-            .disabled(viewModel.displayedMoveIndex >= totalMoves)
-
-            Button("+10") { viewModel.stepForward(by: 10) }
-                .font(.caption2.monospacedDigit())
-                .disabled(viewModel.displayedMoveIndex >= totalMoves)
-
-            Button { viewModel.jumpToEnd() } label: {
-                Image(systemName: "forward.end.fill")
-            }
-            .disabled(viewModel.displayedMoveIndex >= totalMoves)
-
             Button { viewModel.toggleAutoPlay() } label: {
                 Image(systemName: viewModel.isAutoPlaying ? "pause.fill" : "play.fill")
             }
