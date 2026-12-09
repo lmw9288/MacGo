@@ -18,6 +18,7 @@
 		480DD026A3EB1D0A0FC2E12B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7CDDB4CCE8348323D30F7026 /* Assets.xcassets */; };
 		4890683FC4DE9E66E2E0F407 /* BoardPhotoRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEF19D43A8633DA3EC12C347 /* BoardPhotoRecognizer.swift */; };
 		4BEB03FE2BA9917660E85B18 /* LiveBroadcastService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BB186B448539B234DAE9949 /* LiveBroadcastService.swift */; };
+		6272BBA61F26C3F04E8A1CE1 /* LANSyncManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A147422AF55D7297B4E3567 /* LANSyncManager.swift */; };
 		74B2B4E62E63FE3653352576 /* MacGoiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 015D41370E994FD1B6B2CA05 /* MacGoiOSApp.swift */; };
 		796C64F9631B39122AE427C9 /* ClassicGamesLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8C78DFBFB685989EE21E32A /* ClassicGamesLibrary.swift */; };
 		7D84AD4579DC697F2EF7B953 /* HomeHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC026035C31A4CE4C248C50 /* HomeHubView.swift */; };
@@ -70,6 +71,7 @@
 /* Begin PBXFileReference section */
 		015D41370E994FD1B6B2CA05 /* MacGoiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacGoiOSApp.swift; sourceTree = "<group>"; };
 		03C48A9C17AA0291ABA2DDB4 /* GoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoEngine.swift; sourceTree = "<group>"; };
+		0A147422AF55D7297B4E3567 /* LANSyncManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANSyncManager.swift; sourceTree = "<group>"; };
 		1148A4D1855845B699A25465 /* BoardTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTypes.swift; sourceTree = "<group>"; };
 		1B007B23619DB753C4CE536B /* TsumegoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TsumegoLibrary.swift; sourceTree = "<group>"; };
 		1DFFFE436617953BC37FE736 /* PositionEvaluation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositionEvaluation.swift; sourceTree = "<group>"; };
@@ -168,6 +170,7 @@
 				437C12BECFCF13322AE10F80 /* GTPEngine.swift */,
 				66C1C11F35AFB5B70BE10FA7 /* LANMatchManager.swift */,
 				9AE1CD6D0C6F4E6EAF4BBCBD /* LANProtocol.swift */,
+				0A147422AF55D7297B4E3567 /* LANSyncManager.swift */,
 				2BB186B448539B234DAE9949 /* LiveBroadcastService.swift */,
 				D08F3BF40440B9AE7ABA62CB /* MCTSGoEngine.swift */,
 				66469A237A4EDB126A04BBCF /* OpeningBook.swift */,
@@ -324,6 +327,7 @@
 				C5B62C7A200769FDEEC40ED3 /* GoGame.swift in Sources */,
 				32DDF33DCB42850B5120D932 /* LANMatchManager.swift in Sources */,
 				0DF5707E222998DD31EA9B57 /* LANProtocol.swift in Sources */,
+				6272BBA61F26C3F04E8A1CE1 /* LANSyncManager.swift in Sources */,
 				4BEB03FE2BA9917660E85B18 /* LiveBroadcastService.swift in Sources */,
 				00BE068CF2A8536B08E14DD2 /* MCTSGoEngine.swift in Sources */,
 				7E3D26096097D295A77FB267 /* OpeningBook.swift in Sources */,

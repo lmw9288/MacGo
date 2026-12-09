@@ -1001,4 +1001,104 @@ final class GoCoreTests: XCTestCase {
         XCTAssertTrue(clock.tick())
         XCTAssertEqual(clock.displayText, "已超时")
     }
+
+    func testLANSyncCodecAndMergeBehavior() throws {
+        let sharedID = UUID()
+        let localOnlyID = UUID()
+        let remoteOnlyID = UUID()
+        let olderDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let newerDate = Date(timeIntervalSince1970: 1_700_001_000)
+
+        let local = SyncSnapshot(
+            deviceID: "mac-1",
+            deviceName: "Mac",
+            generatedAt: olderDate,
+            progress: SyncProgress(
+                completedLessonIDs: ["l1"],
+                solvedPuzzleIDs: ["p1"],
+                mistakePuzzleIDs: ["p2", "p3"],
+                studiedClassicGameIDs: ["c1"],
+                puzzleStreak: 2
+            ),
+            records: [
+                SyncGameRecord(
+                    id: sharedID,
+                    updatedAt: olderDate,
+                    boardSize: .standard,
+                    humanColor: .black,
+                    opponentName: "AI",
+                    moveCount: 10,
+                    resultText: "进行中",
+                    sgf: "(;SZ[19];B[pd])",
+                    photoJPEGData: Data([0xFF, 0xD8, 0xFF])
+                ),
+                SyncGameRecord(
+                    id: localOnlyID,
+                    updatedAt: olderDate,
+                    boardSize: .small,
+                    humanColor: .white,
+                    opponentName: "Local",
+                    moveCount: 4,
+                    resultText: "B+R",
+                    sgf: "(;SZ[9];B[ee])"
+                )
+            ]
+        )
+
+        let remote = SyncSnapshot(
+            deviceID: "ios-1",
+            deviceName: "iPhone",
+            generatedAt: newerDate,
+            progress: SyncProgress(
+                completedLessonIDs: ["l2"],
+                solvedPuzzleIDs: ["p2"],
+                mistakePuzzleIDs: ["p4"],
+                studiedClassicGameIDs: ["c2"],
+                puzzleStreak: 5
+            ),
+            records: [
+                SyncGameRecord(
+                    id: sharedID,
+                    updatedAt: newerDate,
+                    boardSize: .standard,
+                    humanColor: .black,
+                    opponentName: "AI",
+                    moveCount: 25,
+                    resultText: "W+3.5",
+                    sgf: "(;SZ[19];B[pd];W[dp])"
+                ),
+                SyncGameRecord(
+                    id: remoteOnlyID,
+                    updatedAt: newerDate,
+                    boardSize: .standard,
+                    humanColor: .black,
+                    opponentName: "Remote",
+                    moveCount: 1,
+                    resultText: "进行中",
+                    sgf: "(;SZ[19];B[dd])"
+                )
+            ]
+        )
+
+        let frame = try LANSyncCodec.encodeFrame(remote)
+        var buf = Data(frame)
+        let decoded = LANSyncCodec.decodeFrames(from: &buf)
+        XCTAssertEqual(decoded.count, 1)
+        XCTAssertTrue(buf.isEmpty)
+        XCTAssertEqual(decoded.first?.deviceID, "ios-1")
+
+        let merged = LANSyncMerge.merge(local: local, remote: remote)
+        XCTAssertEqual(merged.progress.completedLessonIDs, ["l1", "l2"])
+        XCTAssertEqual(merged.progress.solvedPuzzleIDs, ["p1", "p2"])
+        XCTAssertEqual(merged.progress.mistakePuzzleIDs, ["p3", "p4"])
+        XCTAssertEqual(merged.progress.studiedClassicGameIDs, ["c1", "c2"])
+        XCTAssertEqual(merged.progress.puzzleStreak, 5)
+        XCTAssertEqual(merged.addedRecords, 1)
+        XCTAssertEqual(merged.updatedRecords, 1)
+        XCTAssertEqual(merged.records.count, 3)
+
+        let mergedShared = merged.records.first { $0.id == sharedID }
+        XCTAssertEqual(mergedShared?.moveCount, 25)
+        XCTAssertEqual(mergedShared?.photoJPEGData, Data([0xFF, 0xD8, 0xFF]))
+    }
 }

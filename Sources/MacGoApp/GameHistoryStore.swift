@@ -272,6 +272,74 @@ final class GameHistoryStore {
         }
     }
 
+    func exportSyncRecords(includePhotos: Bool = true) -> [SyncGameRecord] {
+        records.map { rec in
+            var jpegData: Data?
+            if includePhotos, let url = photoURL(for: rec) {
+                jpegData = try? Data(contentsOf: url)
+            }
+            return SyncGameRecord(
+                id: rec.id,
+                updatedAt: rec.updatedAt,
+                boardSize: rec.boardSize,
+                humanColor: rec.humanColor,
+                opponentName: rec.opponentName,
+                moveCount: rec.moveCount,
+                resultText: rec.resultText,
+                sgf: rec.sgf,
+                isPhotoRecord: rec.isPhotoRecord,
+                isScoring: rec.isScoring,
+                photoFilename: rec.photoFilename,
+                photoQuad: rec.photoQuad,
+                blackName: rec.blackName,
+                whiteName: rec.whiteName,
+                scoreDetail: rec.scoreDetail,
+                deadStones: rec.deadStones,
+                gameModeRaw: rec.gameModeRaw,
+                photoJPEGData: jpegData
+            )
+        }
+    }
+
+    func applyMergedSyncRecords(_ merged: [SyncGameRecord]) {
+        var converted: [SavedGameRecord] = []
+        converted.reserveCapacity(merged.count)
+        for item in merged {
+            var resolvedFilename = item.photoFilename
+            if let jpegData = item.photoJPEGData {
+                let targetFilename = resolvedFilename ?? "\(item.id.uuidString).jpg"
+                let targetURL = photosDirectoryURL.appendingPathComponent(targetFilename)
+                if !FileManager.default.fileExists(atPath: targetURL.path) {
+                    try? jpegData.write(to: targetURL, options: .atomic)
+                }
+                resolvedFilename = targetFilename
+            }
+            converted.append(
+                SavedGameRecord(
+                    id: item.id,
+                    updatedAt: item.updatedAt,
+                    boardSize: item.boardSize,
+                    humanColor: item.humanColor,
+                    opponentName: item.opponentName,
+                    moveCount: item.moveCount,
+                    resultText: item.resultText,
+                    sgf: item.sgf,
+                    isPhotoRecord: item.isPhotoRecord,
+                    isScoring: item.isScoring,
+                    photoFilename: resolvedFilename,
+                    photoQuad: item.photoQuad,
+                    blackName: item.blackName,
+                    whiteName: item.whiteName,
+                    scoreDetail: item.scoreDetail,
+                    deadStones: item.deadStones,
+                    gameModeRaw: item.gameModeRaw
+                )
+            )
+        }
+        records = converted.sorted { $0.updatedAt > $1.updatedAt }
+        persist()
+    }
+
     nonisolated private static func writeSnapshot(_ snapshot: [SavedGameRecord], to targetURL: URL) {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

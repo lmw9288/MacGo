@@ -214,6 +214,7 @@ final class GameViewModel {
     var currentPhotoQuad: BoardQuad?
 
     let historyStore = GameHistoryStore()
+    let syncManager = LANSyncManager()
     private var currentGameID: UUID = UUID()
 
     var currentPhotoURL: URL? {
@@ -364,7 +365,57 @@ final class GameViewModel {
     init() {
         self.game = GoGame(boardSize: .standard, komi: 7.5)
         configureLANCallbacks()
+        configureSyncCallbacks()
+        syncManager.start()
         startClockLoop()
+    }
+
+    private func buildLocalSyncSnapshot() -> SyncSnapshot {
+        let progress = SyncProgress(
+            completedLessonIDs: Array(completedLessonIDs).sorted(),
+            solvedPuzzleIDs: Array(solvedPuzzleIDs).sorted(),
+            mistakePuzzleIDs: Array(mistakePuzzleIDs).sorted(),
+            studiedClassicGameIDs: Array(studiedClassicGameIDs).sorted(),
+            puzzleStreak: puzzleStreak
+        )
+        return SyncSnapshot(
+            deviceID: syncManager.localDeviceID,
+            deviceName: syncManager.localDeviceName,
+            progress: progress,
+            records: historyStore.exportSyncRecords(includePhotos: true)
+        )
+    }
+
+    private func configureSyncCallbacks() {
+        syncManager.snapshotProvider = { [weak self] in
+            self?.buildLocalSyncSnapshot() ?? SyncSnapshot(
+                deviceID: "",
+                deviceName: "",
+                progress: SyncProgress(),
+                records: []
+            )
+        }
+
+        syncManager.onApplyRemoteSnapshot = { [weak self] remote in
+            guard let self else { return nil }
+            let local = self.buildLocalSyncSnapshot()
+            let merged = LANSyncMerge.merge(local: local, remote: remote)
+
+            self.completedLessonIDs = Set(merged.progress.completedLessonIDs)
+            self.solvedPuzzleIDs = Set(merged.progress.solvedPuzzleIDs)
+            self.mistakePuzzleIDs = Set(merged.progress.mistakePuzzleIDs)
+            self.studiedClassicGameIDs = Set(merged.progress.studiedClassicGameIDs)
+            self.puzzleStreak = merged.progress.puzzleStreak
+
+            UserDefaults.standard.set(Array(self.completedLessonIDs), forKey: "MacGo.CompletedLessons")
+            UserDefaults.standard.set(Array(self.solvedPuzzleIDs), forKey: "MacGo.SolvedPuzzles")
+            UserDefaults.standard.set(Array(self.mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
+            UserDefaults.standard.set(Array(self.studiedClassicGameIDs), forKey: "MacGo.StudiedClassics")
+            UserDefaults.standard.set(self.puzzleStreak, forKey: "MacGo.PuzzleStreak")
+
+            self.historyStore.applyMergedSyncRecords(merged.records)
+            return merged
+        }
     }
 
     func startNewGame(
@@ -620,11 +671,13 @@ final class GameViewModel {
     func markClassicGameStudied(_ id: String) {
         studiedClassicGameIDs.insert(id)
         UserDefaults.standard.set(Array(studiedClassicGameIDs), forKey: "MacGo.StudiedClassics")
+        syncManager.notifyLocalDataChanged()
     }
 
     func markLessonCompleted(_ id: String) {
         completedLessonIDs.insert(id)
         UserDefaults.standard.set(Array(completedLessonIDs), forKey: "MacGo.CompletedLessons")
+        syncManager.notifyLocalDataChanged()
     }
 
     func stepBackward(by steps: Int = 1) {
@@ -1915,6 +1968,7 @@ final class GameViewModel {
                 UserDefaults.standard.set(Array(mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
             }
         }
+        syncManager.notifyLocalDataChanged()
     }
 
     private func markPuzzleMistake(_ id: String) {
@@ -1925,6 +1979,7 @@ final class GameViewModel {
         if mistakePuzzleIDs.insert(id).inserted {
             UserDefaults.standard.set(Array(mistakePuzzleIDs), forKey: "MacGo.MistakePuzzles")
         }
+        syncManager.notifyLocalDataChanged()
     }
 
     func flushHistoryToDisk() {

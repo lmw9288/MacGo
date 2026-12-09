@@ -7,6 +7,7 @@ struct HomeHubView: View {
     let onImportSGF: () -> Void
     @State private var historyTab: HistoryRecordFilter = .all
     @State private var previewPhotoItem: PhotoPreviewItem?
+    @State private var showSyncPopover = false
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -631,6 +632,28 @@ struct HomeHubView: View {
                     }
                 }
 
+                Button {
+                    showSyncPopover.toggle()
+                } label: {
+                    let peersCount = viewModel.syncManager.discoveredPeers.count
+                    let labelText: String = {
+                        if viewModel.syncManager.isSyncing {
+                            return "正在同步..."
+                        } else if peersCount > 0 {
+                            return "局域网同步（\(peersCount)台）"
+                        } else if !viewModel.syncManager.autoSyncEnabled {
+                            return "局域网同步（已关）"
+                        } else {
+                            return "局域网同步"
+                        }
+                    }()
+                    Label(labelText, systemImage: peersCount > 0 ? "arrow.triangle.2.circlepath.circle.fill" : "arrow.triangle.2.circlepath")
+                }
+                .tint(viewModel.syncManager.discoveredPeers.isEmpty ? .primary : .teal)
+                .popover(isPresented: $showSyncPopover) {
+                    lanSyncPopover
+                }
+
                 #if os(macOS)
                 Button {
                     viewModel.showSettingsSheet = true
@@ -642,6 +665,67 @@ struct HomeHubView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
         }
+    }
+
+    private var lanSyncPopover: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("同网络数据同步", systemImage: "arrow.triangle.2.circlepath.circle.fill")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.teal)
+                Spacer()
+                Toggle("自动", isOn: Binding(
+                    get: { viewModel.syncManager.autoSyncEnabled },
+                    set: { viewModel.syncManager.autoSyncEnabled = $0 }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+            }
+
+            Text("同一 Wi-Fi 下自动合并 iOS 与 Mac 的对局棋谱、拍照原图、死活题、名局与围棋学院进度（只增不删、保留最新）。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if viewModel.syncManager.discoveredPeers.isEmpty {
+                Text("暂未发现同网段其他 MacGo 设备，请确保另一台设备也已打开 MacGo。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("已发现设备：")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.secondary)
+                    ForEach(viewModel.syncManager.discoveredPeers) { peer in
+                        Label(peer.name, systemImage: "laptopcomputer.and.iphone")
+                            .font(.caption)
+                    }
+                }
+            }
+
+            if let summary = viewModel.syncManager.lastSyncSummary {
+                Text(summary)
+                    .font(.caption2)
+                    .foregroundStyle(.teal)
+            }
+
+            HStack {
+                Button {
+                    viewModel.syncManager.syncNow()
+                } label: {
+                    Label(viewModel.syncManager.isSyncing ? "同步中..." : "立即同步", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
+                .controlSize(.small)
+                .disabled(viewModel.syncManager.discoveredPeers.isEmpty || viewModel.syncManager.isSyncing)
+
+                Spacer()
+            }
+        }
+        .padding(14)
+        .frame(width: 280)
     }
 
     private var historyCard: some View {

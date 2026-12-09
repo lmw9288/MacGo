@@ -26,5 +26,12 @@
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>用于同一局域网内 Mac、iPad 与 iPhone 之间自动同步棋谱与学习进度，以及双人联机对弈。</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_macgo._tcp</string>
+        <string>_macgosync._tcp</string>
+    </array>
 </dict>
 </plist>
