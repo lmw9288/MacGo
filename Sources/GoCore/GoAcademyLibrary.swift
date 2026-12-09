@@ -1272,6 +1272,103 @@ public enum GoAcademyLibrary {
             )
         ),
         AcademyLesson(
+            id: "joseki-avalanche-small",
+            category: .joseki,
+            stepNumber: 22,
+            levelBadge: "进阶",
+            title: "小目一间高挂 · 小雪崩定式",
+            subtitle: "攻守激变最多的经典大型定式之一",
+            content: "黑占小目、白一间高挂后，黑上托、白扳、黑退，随后白在三路小飞压迫，即进入著名的「小雪崩定式」：\n1. 双方在角部与边路形成错综复杂的扳粘与对杀，每一步气数都十分紧迫。\n2. 传统定型大致两分；现代 AI 还发掘出在关键处靠压借用的新变化，是高段棋友必学的经典雪崩骨架。",
+            keyTakeaways: [
+                "小雪崩由「小目 + 一间高挂 + 托扳退 + 三路飞压」引发",
+                "角部扳粘时务必算清外围征子与扑劫条件",
+                "定型后白取角地、黑得外势，需结合全盘厚薄选择分支"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小雪崩定式示范：右下角黑占小目 Q3，白一间高挂 Q5 后展开经典小雪崩攻防。];B[pq];W[po];B[qo];W[pp];B[qp];W[oq];B[pn];W[qq];B[pr];W[rq];B[or];W[np])",
+            demoStartMove: 0,
+            quickQuiz: AcademyQuiz(
+                question: "著名的「雪崩定式」通常是由对手占角后采取哪类挂角方式引发的？",
+                options: ["小目一间高挂", "星位直接点三三", "小目低飞守角"],
+                correctIndex: 0,
+                explanation: "雪崩定式通常由小目一间高挂后，守方上托、挂角方反扳展开激烈对攻引发。"
+            )
+        ),
+        AcademyLesson(
+            id: "joseki-avalanche-large",
+            category: .joseki,
+            stepNumber: 23,
+            levelBadge: "进阶",
+            title: "小目一间高挂 · 大雪崩与内拐",
+            subtitle: "吴清源开创的大雪崩内拐革命",
+            content: "在雪崩基本型中，若白棋不在三路飞压，而是直接在四路外扳压迫，便进入变化多达数百种的「大雪崩定式」：\n1. 传统外拐变化极易受周围征子影响。\n2. 吴清源大师开创「大雪崩内拐」，先在三路果断拐下保住根基与角部实利，简化复杂战斗，在 AI 时代依然评价极高。",
+            keyTakeaways: [
+                "四路直接扳压进入大雪崩，战斗规模远大于小雪崩",
+                "「内拐」先稳固角空与气数，能有效化解对手外围征子陷阱"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[大雪崩内拐示范：白 6 四路压迫，黑 7 在 P3 果断内拐稳固角部。];B[pq];W[po];B[qo];W[pp];B[qp];W[op];B[oq];W[oo];B[qq];W[no])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "joseki-taisha",
+            category: .joseki,
+            stepNumber: 24,
+            levelBadge: "进阶",
+            title: "大斜千古定式（大斜挂）",
+            subtitle: "围棋史上变化最繁复的古老定式",
+            content: "「大斜定式」常由目外或小目大斜挂引发，因双方彼此穿插、切断与征子牵连极多，素有「大斜千变」之称：\n1. 核心特征是双方在三线与四线互相靠扭，谁也无法轻易脱先。\n2. 实战选择大斜前，必须先看清周围是否有我方接应子（征子有利与否）。",
+            keyTakeaways: [
+                "大斜战斗极度依赖周边引征与征子关系",
+                "局势领先或子力不足时，可选择简明定型避开大斜混战"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[大斜定式基础骨架：白大斜挂后黑托扳，双方展开边角扭断转换。];B[qc];W[pe];B[qe];W[pf];B[qd];W[oe];B[nc])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "joseki-mi-flying-dagger",
+            category: .joseki,
+            stepNumber: 25,
+            levelBadge: "进阶",
+            title: "星位点三三 · 芈氏飞刀",
+            subtitle: "AI 时代最具代表性的大型复杂定式",
+            content: "「芈氏飞刀」由国手芈昱廷九段在职业大赛中频繁使用并与 AI 共同完善：\n1. 黑占星位、白点三三后，双方连续互扳、断吃与紧气，战线一路延伸到中腹。\n2. 关键的「飞刀」一尖兼顾封锁与气数，使局部变成决定全局胜负的巨大转换。",
+            keyTakeaways: [
+                "芈氏飞刀由星位点三三连扳后反断引发",
+                "定式常常持续 20 余手以上，需要精确计算边路对杀气数"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[芈氏飞刀核心骨架：左下角星位点三三后连环反断紧气。];B[dp];W[cq];B[cp];W[dq];B[fq];W[fr];B[gr];W[eq];B[fp];W[ep];B[eo];W[do];B[cn])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "joseki-muramasa-yoto",
+            category: .joseki,
+            stepNumber: 26,
+            levelBadge: "进阶",
+            title: "小目一间高挂 · 村正妖刀",
+            subtitle: "小目高挂二间高夹的经典激战型",
+            content: "小目被一间高挂后采用二间高夹，因后续变化极其复杂且极易一方崩溃，被称为「村正妖刀」：\n1. 挂角方常见应对包括大飞、一间跳或直接托退反击。\n2. 夹击方则瞄准外侧断点，一旦形成扭断便进入全盘大转换。",
+            keyTakeaways: [
+                "村正妖刀是小目高挂 + 二间高夹的代表性激战定式",
+                "大飞应法兼顾角部做活与外围腾挪"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[村正妖刀基础引子：黑小目 Q16，白一间高挂，黑二间高夹后白大飞腾挪。];B[qd];W[pf];B[nd];W[nc];B[mc];W[oc];B[ne];W[qc])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
+            id: "joseki-takamoku-tsuke",
+            category: .joseki,
+            stepNumber: 27,
+            levelBadge: "入门",
+            title: "高目外靠与内靠定式",
+            subtitle: "4-5 高目取势后的常见边角定型",
+            content: "高目（4-5）重视外势与边腹配合，当对方小飞挂或三三入侵时：\n1. 「外靠」或「内靠」能迅速定型，把高目一子转化为外围厚壁或边路实地。\n2. 高目守角常配合小飞或单关，保留随时向中腹扩张的弹性。",
+            keyTakeaways: [
+                "高目重外势，定型时忌在角部被动受攻",
+                "借靠压连成外势墙壁后，可顺势向宽阔边路拆边"
+            ],
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高目基础定型示范：黑高目 4-5，白小飞挂后黑外靠连压取势。];B[pe];W[oc];B[od];W[nc];B[nd];W[mc];B[qf])",
+            demoStartMove: 0
+        ),
+        AcademyLesson(
             id: "guide-ogs-live-import",
             category: .appGuide,
             title: "联动 OGS 公开棋库与赛事直播",
@@ -1370,6 +1467,12 @@ public enum GoAcademyLibrary {
                 "joseki-two-star-direction",
                 "joseki-misaligned-komoku",
                 "joseki-chinese-fuseki",
+                "joseki-avalanche-small",
+                "joseki-avalanche-large",
+                "joseki-taisha",
+                "joseki-mi-flying-dagger",
+                "joseki-muramasa-yoto",
+                "joseki-takamoku-tsuke",
                 "joseki-aftermath-aji"
             ]
         ),
