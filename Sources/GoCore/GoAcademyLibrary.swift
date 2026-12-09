@@ -148,8 +148,8 @@ public enum GoAcademyLibrary {
                 "落子后自己没气且吃不到对手 = 禁入点（禁止自杀）",
                 "落子后能立刻提掉对手棋子腾出气 = 合法（提子优先）"
             ],
-            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[ba];W[ee];B[ab])",
-            demoStartMove: 3,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[禁入点与提子优先演示：左上角 A9 被黑两子围死，白不可落子自杀；右上角 J9 虽看似无气，但黑落子能提掉白两子，属于合法「提子优先」。]PB[黑方教学]PW[白方教学]AB[ba][ab][ga][hb][ic]AW[ha][ib];B[ia]C[黑 1 落子 J9！虽然自身看似没气，但恰好把白 H9、J8 两子气数归零，规则「提子优先」允许合法提掉白棋。];W[ee]C[反观左上角 A9 已被黑 B9、A8 围死，白方若落子 A9 既无气又提不到黑棋，属于禁止落子的「禁入点」。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "某个空点落子后己方没有气，但如果能立刻提掉对方棋子，这手棋合法吗？",
                 options: ["合法（提子优先）", "不合法（算禁入点）"],
@@ -169,8 +169,8 @@ public enum GoAcademyLibrary {
                 "提劫后，对手不能「立即回提」同一个点",
                 "想回提必须先走一手「劫材」逼对手应一手，再回来提劫"
             ],
-            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[eb];W[fb];B[dc];W[gc];B[ed];W[fd];B[ec];W[fc])",
-            demoStartMove: 7,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[打劫规则演示：黑 1 提劫后，白不能立刻回提，必须先在别处寻劫材。]PB[黑方教学]PW[白方教学]AB[db][dd][ec]AW[cb][cd][bc][dc];B[cc]C[黑 1 在 C7 提劫吃掉白一子！此时白方禁止立即原位回提 D7。];W[gg]C[白 2 只能先在别处 G3 落子「寻劫材」，等待黑方应对。];B[gf]C[黑 3 应劫补棋后，打劫的禁手限制随之解除。];W[dc]C[白 4 终于可以合法在 D7 回提！这就是围棋的「打劫」循环规则。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "打劫时，黑棋刚刚提掉白一子，白棋下一手可以立刻原位回提吗？",
                 options: ["不可以，必须先在别处走一手寻劫材", "可以，随时直接回提"],
@@ -345,8 +345,8 @@ public enum GoAcademyLibrary {
                 "双打吃：一手棋同时叫吃两块对手棋，必得其一",
                 "倒扑：主动送吃 1 子逼对手自紧气，再反提整块"
             ],
-            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[cc];W[dc];B[cd];W[dd];B[be];W[ed];B[de];W[ce];B[df])",
-            demoStartMove: 8,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[「倒扑」手筋演示：黑主动扑入白棋虎口送吃一子，诱使白提子后只剩 1 口气，再立刻反提整块白棋。]PB[黑方教学]PW[白方教学]AB[da][db][dc][cc][bc][ad][bd]AW[aa][ab][bb][cb][ac];B[ba]C[黑 1 主动扑入 B9 送吃！表面看是送死，实则逼迫白棋自紧气。];W[ca]C[白 2 提掉黑 1（C9），但提子后整块白棋 6 子却只剩 B9 最后一口气！];B[ba]C[黑 3 再次落子 B9，一举反提白方整块 6 子！这就是「倒扑」。])",
+            demoStartMove: 0,
             practicePuzzleID: "tsumego-2-double-atari"
         ),
         AcademyLesson(
@@ -377,8 +377,8 @@ public enum GoAcademyLibrary {
                 "征子前先沿 45° 斜线看清前方有没有对方的「引征」",
                 "征子不利时，考虑退一步用「枷吃」封锁去路"
             ],
-            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[dd];W[de];B[ee];W[df];B[ef];W[dg];B[eg])",
-            demoStartMove: 7,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[征子（扭羊头）完整演示：黑棋连续斜线叫吃白棋，一路追赶至边角全歼。]PB[黑方教学]PW[白方教学]AB[cd][dc][ce]AW[dd];B[ed]C[黑 1 在 E6 叫吃白 D6，迫使白棋只能往 E5 方向逃跑。];W[de];B[df];W[ee];B[fe];W[ef];B[eg];W[ff];B[gf];W[fg];B[fh];W[gg];B[hg];W[gh];B[gi];W[hh];B[ih];W[hi]C[白 18 逃到边线已无路可走，整条大龙只剩 J1 一口气。];B[ii]C[黑 19 在 J1 落子，一举全歼 10 颗白棋！])",
+            demoStartMove: 0,
             practicePuzzleID: "tsumego-4-net"
         ),
         AcademyLesson(
@@ -525,7 +525,7 @@ public enum GoAcademyLibrary {
                 "外围包围圈牢固时，即使内里数子被提也不必放弃",
                 "提掉后留下的空腔往往正适合我方回扑缩气"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[倒脱靴演示：先弃子紧气，被提后再利用空腔反扑。]AB[ba][bb][cc][dc][ec][eb][ea]AW[aa][ab][bc][bd][cd][dd][ed][fd][fc][fb][fa];B[ca];W[cb];B[da])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[倒脱靴经典演示：角上黑三子看似被提，但黑利用被提后的空腔回扑，反杀整块白棋。]AB[ba][ca][da][eb][ec][dc][cc][bc][ac][fc][gb][ga]AW[aa][ab][bb][cb][db][fb][fa];W[ea]C[白 1 提掉黑方角上 3 子，但白右侧三子本身也只剩 D9 一口气。];B[da]C[黑 2 立刻在刚被提空的 D9 回扑提掉白 3 子！];W[ca]C[白 3 试图在 C9 阻渡紧气，反而陷入只剩 1 气的绝境。];B[ba]C[黑 4 在 B9 落子，把角部白 6 子全部反提吃光！这就是「倒脱靴」。])",
             demoStartMove: 0
         ),
         AcademyLesson(
@@ -715,8 +715,8 @@ public enum GoAcademyLibrary {
                 "竹节形兼顾了连接可靠性与向边/中腹的弹性",
                 "进攻时不要贸然冲入完整竹节中间送吃"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[竹节连接示范：黑四子构成双竹节形，联络固若金汤。]AB[dd][fd][de][fe]AW[dc][fc][df][ff];B[ed];W[cg];B[ee])",
-            demoStartMove: 1,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[竹节连接示范：黑四子组成「竹节形」，白棋即使强行冲入也无法分断。]AB[dd][fd][de][fe]AW[dc][fc][df][ff];W[ed]C[白 1 强行冲入黑棋竹节中间的 E6 试图分断。];B[ee]C[黑 2 只需冷静补在另一侧 E5，竹节立刻连成铁板一块！])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "以下哪种棋形在没有外气极紧的情况下，几乎永远不会被对手分断？",
                 options: ["竹节形（双连接）", "空三角", "孤单二间跳"],
