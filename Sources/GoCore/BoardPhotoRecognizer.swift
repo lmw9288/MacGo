@@ -164,40 +164,50 @@ public enum BoardPhotoRecognizer {
         }
 
         let (bx0, bx1, by0, by1) = detectCoarseBBox(cb: cb, grayCB: grayCB, ridgeH: ridgeH, ridgeV: ridgeV)
+        let woodCore = detectWoodCoreBBox(cb: cb, grayCB: grayCB)
+        let effX0 = woodCore.map { max(bx0, $0.x0) } ?? bx0
+        let effX1 = woodCore.map { min(bx1, $0.x1) } ?? bx1
+        let effY0 = woodCore.map { max(by0, $0.y0) } ?? by0
+        let effY1 = woodCore.map { min(by1, $0.y1) } ?? by1
+        let useEff = (effX1 - effX0) > cb.width / 4 && (effY1 - effY0) > cb.height / 4
+        let fitX0 = useEff ? effX0 : bx0
+        let fitX1 = useEff ? effX1 : bx1
+        let fitY0 = useEff ? effY0 : by0
+        let fitY1 = useEff ? effY1 : by1
 
         func makeColProfile(yStart: Int, yEnd: Int) -> [Double] {
-            var prof = [Double](repeating: 0, count: bx1 - bx0 + 1)
+            var prof = [Double](repeating: 0, count: fitX1 - fitX0 + 1)
             guard yEnd >= yStart else { return prof }
             for y in yStart...yEnd {
                 let rowOff = y * cb.width
-                for x in bx0...bx1 {
-                    prof[x - bx0] += ridgeH[rowOff + x]
+                for x in fitX0...fitX1 {
+                    prof[x - fitX0] += ridgeH[rowOff + x]
                 }
             }
             return prof
         }
 
         func makeRowProfile(xStart: Int, xEnd: Int) -> [Double] {
-            var prof = [Double](repeating: 0, count: by1 - by0 + 1)
+            var prof = [Double](repeating: 0, count: fitY1 - fitY0 + 1)
             guard xEnd >= xStart else { return prof }
-            for y in by0...by1 {
+            for y in fitY0...fitY1 {
                 let rowOff = y * cb.width
                 for x in xStart...xEnd {
-                    prof[y - by0] += ridgeV[rowOff + x]
+                    prof[y - fitY0] += ridgeV[rowOff + x]
                 }
             }
             return prof
         }
 
-        let bw = max(1, bx1 - bx0)
-        let bh = max(1, by1 - by0)
-        let colProfFull = makeColProfile(yStart: by0 + Int(Double(bh) * 0.10), yEnd: by0 + Int(Double(bh) * 0.90))
-        let colProfTop = makeColProfile(yStart: by0 + Int(Double(bh) * 0.14), yEnd: by0 + Int(Double(bh) * 0.46))
-        let colProfBot = makeColProfile(yStart: by0 + Int(Double(bh) * 0.54), yEnd: by0 + Int(Double(bh) * 0.86))
+        let bw = max(1, fitX1 - fitX0)
+        let bh = max(1, fitY1 - fitY0)
+        let colProfFull = makeColProfile(yStart: fitY0 + Int(Double(bh) * 0.10), yEnd: fitY0 + Int(Double(bh) * 0.90))
+        let colProfTop = makeColProfile(yStart: fitY0 + Int(Double(bh) * 0.14), yEnd: fitY0 + Int(Double(bh) * 0.46))
+        let colProfBot = makeColProfile(yStart: fitY0 + Int(Double(bh) * 0.54), yEnd: fitY0 + Int(Double(bh) * 0.86))
 
-        let rowProfFull = makeRowProfile(xStart: bx0 + Int(Double(bw) * 0.10), xEnd: bx0 + Int(Double(bw) * 0.90))
-        let rowProfLeft = makeRowProfile(xStart: bx0 + Int(Double(bw) * 0.14), xEnd: bx0 + Int(Double(bw) * 0.46))
-        let rowProfRight = makeRowProfile(xStart: bx0 + Int(Double(bw) * 0.54), xEnd: bx0 + Int(Double(bw) * 0.86))
+        let rowProfFull = makeRowProfile(xStart: fitX0 + Int(Double(bw) * 0.10), xEnd: fitX0 + Int(Double(bw) * 0.90))
+        let rowProfLeft = makeRowProfile(xStart: fitX0 + Int(Double(bw) * 0.14), xEnd: fitX0 + Int(Double(bw) * 0.46))
+        let rowProfRight = makeRowProfile(xStart: fitX0 + Int(Double(bw) * 0.54), xEnd: fitX0 + Int(Double(bw) * 0.86))
 
         let sizesToTest = preferredBoardSize.map { [$0] } ?? BoardSize.allCases
         var bestSize: BoardSize = preferredBoardSize ?? .standard
@@ -216,17 +226,17 @@ public enum BoardPhotoRecognizer {
 
             let useStripX = abs((topX.end - topX.start) - (botX.end - botX.start)) < max(12, bw / 5)
                 && abs(((topX.start + topX.end) / 2) - ((botX.start + botX.end) / 2)) < max(12, bw / 7)
-            let xTL0 = Double(bx0 + (useStripX ? topX.start : fullX.start))
-            let xTR0 = Double(bx0 + (useStripX ? topX.end : fullX.end))
-            let xBL0 = Double(bx0 + (useStripX ? botX.start : fullX.start))
-            let xBR0 = Double(bx0 + (useStripX ? botX.end : fullX.end))
+            let xTL0 = Double(fitX0 + (useStripX ? topX.start : fullX.start))
+            let xTR0 = Double(fitX0 + (useStripX ? topX.end : fullX.end))
+            let xBL0 = Double(fitX0 + (useStripX ? botX.start : fullX.start))
+            let xBR0 = Double(fitX0 + (useStripX ? botX.end : fullX.end))
 
             let useStripY = abs((leftY.end - leftY.start) - (rightY.end - rightY.start)) < max(12, bh / 5)
                 && abs(((leftY.start + leftY.end) / 2) - ((rightY.start + rightY.end) / 2)) < max(12, bh / 7)
-            let yTL0 = Double(by0 + (useStripY ? leftY.start : fullY.start))
-            let yBL0 = Double(by0 + (useStripY ? leftY.end : fullY.end))
-            let yTR0 = Double(by0 + (useStripY ? rightY.start : fullY.start))
-            let yBR0 = Double(by0 + (useStripY ? rightY.end : fullY.end))
+            let yTL0 = Double(fitY0 + (useStripY ? leftY.start : fullY.start))
+            let yBL0 = Double(fitY0 + (useStripY ? leftY.end : fullY.end))
+            let yTR0 = Double(fitY0 + (useStripY ? rightY.start : fullY.start))
+            let yBR0 = Double(fitY0 + (useStripY ? rightY.end : fullY.end))
 
             let initialPixelQuad = BoardQuad(
                 topLeft: CGPoint(x: xTL0, y: yTL0),
@@ -251,10 +261,10 @@ public enum BoardPhotoRecognizer {
             let insetY = Double(bh) * 0.07
             let insetX = Double(bw) * 0.07
             let altSeed = BoardQuad(
-                topLeft: CGPoint(x: Double(bx0) + insetX, y: Double(by0) + insetY),
-                topRight: CGPoint(x: Double(bx1) - insetX, y: Double(by0) + insetY),
-                bottomRight: CGPoint(x: Double(bx1) - insetX, y: Double(by1) - insetY),
-                bottomLeft: CGPoint(x: Double(bx0) + insetX, y: Double(by1) - insetY)
+                topLeft: CGPoint(x: Double(fitX0) + insetX, y: Double(fitY0) + insetY),
+                topRight: CGPoint(x: Double(fitX1) - insetX, y: Double(fitY0) + insetY),
+                bottomRight: CGPoint(x: Double(fitX1) - insetX, y: Double(fitY1) - insetY),
+                bottomLeft: CGPoint(x: Double(fitX0) + insetX, y: Double(fitY1) - insetY)
             )
             let (altRefined, altScore) = refineQuadJointly(
                 initial: altSeed,
@@ -269,6 +279,31 @@ public enum BoardPhotoRecognizer {
             if altScore > score {
                 score = altScore
                 refinedPixelQuad = altRefined
+            }
+
+            if let wc = woodCore {
+                let wcW = Double(max(1, wc.x1 - wc.x0))
+                let wcH = Double(max(1, wc.y1 - wc.y0))
+                let wcSeed = BoardQuad(
+                    topLeft: CGPoint(x: Double(wc.x0) + wcW * 0.06, y: Double(wc.y0) + wcH * 0.06),
+                    topRight: CGPoint(x: Double(wc.x1) - wcW * 0.06, y: Double(wc.y0) + wcH * 0.06),
+                    bottomRight: CGPoint(x: Double(wc.x1) - wcW * 0.06, y: Double(wc.y1) - wcH * 0.06),
+                    bottomLeft: CGPoint(x: Double(wc.x0) + wcW * 0.06, y: Double(wc.y1) - wcH * 0.06)
+                )
+                let (wcRefined, wcScore) = refineQuadJointly(
+                    initial: wcSeed,
+                    boardSize: n,
+                    width: cb.width,
+                    height: cb.height,
+                    boardWidth: wcW,
+                    boardHeight: wcH,
+                    ridgeH: ridgeH,
+                    ridgeV: ridgeV
+                )
+                if wcScore > score {
+                    score = wcScore
+                    refinedPixelQuad = wcRefined
+                }
             }
 
             let spanW = max(refinedPixelQuad.topRight.x - refinedPixelQuad.topLeft.x, refinedPixelQuad.bottomRight.x - refinedPixelQuad.bottomLeft.x)
@@ -422,6 +457,84 @@ public enum BoardPhotoRecognizer {
         return (bx0, bx1, by0, by1)
     }
 
+    private static func detectWoodCoreBBox(
+        cb: PixelBuffer,
+        grayCB: [Double]
+    ) -> (x0: Int, x1: Int, y0: Int, y1: Int)? {
+        let cell = 10
+        let gw = cb.width / cell
+        let gh = cb.height / cell
+        guard gw > 4, gh > 4 else { return nil }
+
+        var mask = [Bool](repeating: false, count: gw * gh)
+        for gy in 0..<gh {
+            for gx in 0..<gw {
+                var warmOrStone = 0
+                let x0 = gx * cell
+                let y0 = gy * cell
+                for y in (y0 + 1)..<min(cb.height - 2, y0 + cell - 1) {
+                    for x in (x0 + 1)..<min(cb.width - 2, x0 + cell - 1) {
+                        let (r, g, b) = cb.rgb(x: x, y: y)
+                        let l = grayCB[y * cb.width + x]
+                        let ch = max(r, max(g, b)) - min(r, min(g, b))
+                        // Yellow/tan Go board wood (excludes grey/white sheets and red/blue covers)
+                        let isWood = (r - b) > 0.14 && (g - b) > 0.08 && r > g && (r - g) < 0.22 && l > 0.32 && l < 0.88
+                        let isDarkStone = l < 0.16 && ch < 0.12
+                        if isWood || isDarkStone {
+                            warmOrStone += 1
+                        }
+                    }
+                }
+                let area = Double((cell - 2) * (cell - 2))
+                mask[gy * gw + gx] = Double(warmOrStone) > area * 0.45
+            }
+        }
+
+        // Erode slightly so thin background edges don't bridge into the board, then keep largest component
+        var eroded = [Bool](repeating: false, count: gw * gh)
+        for gy in 1..<(gh - 1) {
+            for gx in 1..<(gw - 1) where mask[gy * gw + gx] {
+                var n = 0
+                for dy in -1...1 {
+                    for dx in -1...1 where mask[(gy + dy) * gw + (gx + dx)] { n += 1 }
+                }
+                if n >= 6 { eroded[gy * gw + gx] = true }
+            }
+        }
+
+        var visited = [Bool](repeating: false, count: gw * gh)
+        var bestComp: [(Int, Int)] = []
+        for y in 0..<gh {
+            for x in 0..<gw where eroded[y * gw + x] && !visited[y * gw + x] {
+                var comp: [(Int, Int)] = []
+                var queue = [(x, y)]
+                visited[y * gw + x] = true
+                while !queue.isEmpty {
+                    let (cx, cy) = queue.removeLast()
+                    comp.append((cx, cy))
+                    for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                        let nx = cx + dx, ny = cy + dy
+                        if nx >= 0 && nx < gw && ny >= 0 && ny < gh
+                            && eroded[ny * gw + nx] && !visited[ny * gw + nx] {
+                            visited[ny * gw + nx] = true
+                            queue.append((nx, ny))
+                        }
+                    }
+                }
+                if comp.count > bestComp.count {
+                    bestComp = comp
+                }
+            }
+        }
+
+        guard bestComp.count >= 25 else { return nil }
+        let minBX = max(0, (bestComp.map(\.0).min() ?? 0) - 1)
+        let maxBX = min(gw - 1, (bestComp.map(\.0).max() ?? gw - 1) + 1)
+        let minBY = max(0, (bestComp.map(\.1).min() ?? 0) - 1)
+        let maxBY = min(gh - 1, (bestComp.map(\.1).max() ?? gh - 1) + 1)
+        return (minBX * cell, min(cb.width - 1, (maxBX + 1) * cell), minBY * cell, min(cb.height - 1, (maxBY + 1) * cell))
+    }
+
     // MARK: - Stage 2 & 3: Grid Fitting & Joint Perspective Refinement
 
     private static func fit1DGrid(_ prof: [Double], lineCount: Int) -> (start: Int, end: Int, score: Double) {
@@ -551,8 +664,25 @@ public enum BoardPhotoRecognizer {
             let covX = min(1.0, Double(spanW) / max(1.0, boardWidth * 0.78))
             let covY = min(1.0, Double(spanH) / max(1.0, boardHeight * 0.78))
             let covFactor = 0.84 + 0.16 * covX * covY
+
+            // Geometric regularizer: real Go boards are near-square and opposite edges stay parallel
+            // under normal handheld perspective.
+            let topLen = max(1.0, Double(hypot(q.topRight.x - q.topLeft.x, q.topRight.y - q.topLeft.y)))
+            let botLen = max(1.0, Double(hypot(q.bottomRight.x - q.bottomLeft.x, q.bottomRight.y - q.bottomLeft.y)))
+            let leftLen = max(1.0, Double(hypot(q.bottomLeft.x - q.topLeft.x, q.bottomLeft.y - q.topLeft.y)))
+            let rightLen = max(1.0, Double(hypot(q.bottomRight.x - q.topRight.x, q.bottomRight.y - q.topRight.y)))
+            let avgW = 0.5 * (topLen + botLen)
+            let avgH = 0.5 * (leftLen + rightLen)
+            let aspect = max(avgW / avgH, avgH / avgW)
+            let aspectPenalty = aspect > 1.24 ? 1.0 / (1.0 + 3.0 * (aspect - 1.24)) : 1.0
+
+            let horizSkew = abs(Double(q.topRight.y - q.topLeft.y) - Double(q.bottomRight.y - q.bottomLeft.y)) / avgW
+            let vertSkew = abs(Double(q.bottomLeft.x - q.topLeft.x) - Double(q.bottomRight.x - q.topRight.x)) / avgH
+            let skewExcess = max(0.0, horizSkew - 0.08) + max(0.0, vertSkew - 0.08)
+            let skewPenalty = 1.0 / (1.0 + 4.0 * skewExcess)
+
             let rawScore = contrast + 0.025 * hitRatio + 0.08 * (edgeMinH + edgeMinV) - outsideLinePenalty
-            return max(0.0, rawScore) * covFactor
+            return max(0.0, rawScore) * covFactor * aspectPenalty * skewPenalty
         }
 
         var current = initial
