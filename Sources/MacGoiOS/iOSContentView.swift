@@ -262,7 +262,7 @@ struct iOSContentView: View {
 
                 if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
                     iOSHintsStrip(viewModel: viewModel)
-                } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil {
+                } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil, viewModel.activeAcademyLesson == nil {
                     iOSJosekiStrip(joseki: joseki)
                 }
 
@@ -312,12 +312,12 @@ struct iOSContentView: View {
                         if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
                             iOSHintsStrip(viewModel: viewModel)
                                 .padding(.horizontal, 12)
-                        } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil {
+                        } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil, viewModel.activeAcademyLesson == nil {
                             iOSJosekiStrip(joseki: joseki)
                                 .padding(.horizontal, 12)
                         }
 
-                        if viewModel.showWinRateCurve && !viewModel.winRateHistory.isEmpty {
+                        if viewModel.showWinRateCurve && !viewModel.winRateHistory.isEmpty && viewModel.activeAcademyLesson == nil {
                             iOSWinRateStrip(viewModel: viewModel)
                                 .padding(.horizontal, 12)
                         }

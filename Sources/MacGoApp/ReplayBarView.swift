@@ -59,8 +59,6 @@ struct ReplayBarView: View {
             }
 
             if isCompactWidth {
-                compactControls
-
                 if let sticky = activeStickyComment {
                     let badge = sticky.moveIndex == 0 ? "导读" : "第\(sticky.moveIndex)手"
                     HStack(alignment: .top, spacing: 6) {
@@ -72,18 +70,25 @@ struct ReplayBarView: View {
                             Text(badge)
                                 .font(.caption2.bold())
                                 .foregroundStyle(Color.accentColor)
-                            Text(sticky.text)
-                                .font(.caption)
-                                .foregroundStyle(.primary.opacity(0.92))
-                                .fixedSize(horizontal: false, vertical: true)
+                            ScrollView(.vertical, showsIndicators: true) {
+                                Text(sticky.text)
+                                    .font(.caption)
+                                    .foregroundStyle(.primary.opacity(0.92))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                         Spacer(minLength: 0)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 76, alignment: .topLeading)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .transaction { $0.animation = nil }
                 }
+
+                compactControls
             } else {
                 ViewThatFits(in: .horizontal) {
                     wideSingleRowControls
