@@ -3,6 +3,7 @@ import SwiftUI
 
 private enum AcademyMainTab: String, CaseIterable, Identifiable {
     case curriculum = "系统课程"
+    case joseki = "定式专题"
     case catalog = "分类浏览"
     case puzzles = "死活题库"
 
@@ -105,21 +106,26 @@ struct GoAcademySheet: View {
             }
             .pickerStyle(.segmented)
 
-            if mainTab != .curriculum {
-                TextField(
-                    mainTab == .puzzles
-                        ? "搜索死活题（如 倒扑 / 打劫 / 曲四 / 征子）..."
-                        : "全库搜索课程关键字（跨分类检索）...",
-                    text: $searchText
-                )
-                .textFieldStyle(.roundedBorder)
-            }
+            TextField(
+                mainTab == .puzzles
+                    ? "搜索死活题（如 倒扑 / 打劫 / 曲四 / 征子）..."
+                    : (mainTab == .joseki
+                        ? "搜索定式或布局（如 雪崩 / 大斜 / 飞刀 / 点三三）..."
+                        : "全库搜索课程关键字（跨分类检索）..."),
+                text: $searchText
+            )
+            .textFieldStyle(.roundedBorder)
+            .opacity(mainTab == .curriculum ? 0 : 1)
+            .frame(height: mainTab == .curriculum ? 0 : nil)
+            .clipped()
 
             ScrollView {
                 VStack(spacing: 10) {
                     switch mainTab {
                     case .curriculum:
                         curriculumContent
+                    case .joseki:
+                        josekiLibraryContent
                     case .catalog:
                         catalogContent
                     case .puzzles:
@@ -296,6 +302,112 @@ struct GoAcademySheet: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
         )
+    }
+
+    // MARK: - 定式专题库
+
+    private struct JosekiGroup: Identifiable {
+        let id: String
+        let title: String
+        let subtitle: String
+        let ids: [String]
+    }
+
+    private static let josekiGroups: [JosekiGroup] = [
+        JosekiGroup(
+            id: "grp-star",
+            title: "星位高频定式",
+            subtitle: "点三三、小飞挂、各类夹击与双飞燕",
+            ids: [
+                "joseki-33", "joseki-33-timing", "joseki-knight-approach",
+                "joseki-star-low-pincer", "joseki-two-space-low-pincer",
+                "joseki-star-high-pincer", "joseki-star-one-space-high",
+                "joseki-star-large-knight", "joseki-double-wing"
+            ]
+        ),
+        JosekiGroup(
+            id: "grp-komoku",
+            title: "小目与高目定式",
+            subtitle: "无忧角、托退、高挂低挂与高目外靠",
+            ids: [
+                "joseki-komoku-shimari", "joseki-komoku-totui", "joseki-komoku-low-approach",
+                "joseki-high-approach-tsuke", "joseki-tsuke-nobashi", "joseki-komoku-large-knight",
+                "joseki-takamoku-tsuke", "joseki-corner-enclosures", "joseki-invasion-two-space",
+                "joseki-aftermath-aji"
+            ]
+        ),
+        JosekiGroup(
+            id: "grp-complex",
+            title: "三大难解定式与 AI 飞刀",
+            subtitle: "雪崩（传统/AI）、大雪崩内拐、大斜、妖刀与芈氏飞刀",
+            ids: [
+                "joseki-avalanche-small", "joseki-avalanche-ai", "joseki-avalanche-large",
+                "joseki-taisha", "joseki-mi-flying-dagger", "joseki-muramasa-yoto",
+                "joseki-magic-sword-intro"
+            ]
+        ),
+        JosekiGroup(
+            id: "grp-fuseki",
+            title: "经典布局阵型",
+            subtitle: "三连星、中国流、小林流、二连星与错小目",
+            ids: [
+                "joseki-modern-balance", "joseki-9x9-opening", "joseki-sanrensei",
+                "joseki-chinese-fuseki", "joseki-kobayashi-mini", "joseki-two-star-direction",
+                "joseki-misaligned-komoku", "joseki-takamoku-mokuhazushi"
+            ]
+        )
+    ]
+
+    private var josekiLibraryContent: some View {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let allJoseki = GoAcademyLibrary.lessons.filter { $0.category == .joseki }
+        let doneCount = allJoseki.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+
+        return VStack(spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("定式与布局专题库：已掌握 \(doneCount) / \(allJoseki.count) 个")
+                        .font(.caption.bold())
+                    Text("独立于系统课程主线，随时按角型或流派查阅完整手顺、避坑禁手与 AI 评估")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding(10)
+            .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+
+            ForEach(Self.josekiGroups) { group in
+                let items = group.ids.compactMap { Self.lessonsByID[$0] }.filter { lesson in
+                    guard !q.isEmpty else { return true }
+                    return lesson.title.lowercased().contains(q)
+                        || lesson.subtitle.lowercased().contains(q)
+                        || lesson.content.lowercased().contains(q)
+                }
+                if !items.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(group.title)
+                                    .font(.subheadline.bold())
+                                Text(group.subtitle)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("\(items.count) 节")
+                                .font(.caption2.bold())
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(Array(items.enumerated()), id: \.element.id) { idx, lesson in
+                            lessonCard(lesson, sequenceNumber: idx + 1, showCategoryBadge: false)
+                        }
+                    }
+                    .padding(12)
+                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+            }
+        }
     }
 
     // MARK: - 分类浏览

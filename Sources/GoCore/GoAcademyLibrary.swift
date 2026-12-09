@@ -87,8 +87,8 @@ public enum GoAcademyLibrary {
                 "中腹一子 4 气、边上一子 3 气、角上一子 2 气",
                 "同色棋子直线相连后共用所有气，气越长越安全"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[第 1 课：中腹 E5 有 4 气、边线 E9 有 3 气、角部 A9 只有 2 气。]PB[黑方教学]PW[白方教学];B[ee];W[ea];B[aa];W[fe])",
-            demoStartMove: 3,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[第 1 课：中腹、边线与角部的「气」对比。]PB[黑方教学]PW[白方教学];B[ee]C[黑 1 落在天元 E5：四周有 4 个紧邻交叉点，因此拥有 4 口气。];W[ea]C[白 2 落在边线 E9：紧贴棋盘边缘，只剩左、右、下 3 口气。];B[aa]C[黑 3 落在角部 A9：受两条边线限制，只剩右、下 2 口气。];W[fe]C[白 4 贴在黑 1 右侧 F5：黑白相邻各少 1 气（黑 1 剩 3 气，白 4 也有 3 气）。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "一颗单独落在棋盘最角落（A1）的棋子，一共有几口气？",
                 options: ["2 口气", "3 口气", "4 口气"],
@@ -109,8 +109,8 @@ public enum GoAcademyLibrary {
                 "相连的整块棋只要没气了就会被一起提走",
                 "自己被叫吃时，可以往空位长气或反提对方来救活"
             ],
-            demoSGF: "(;GM[1]FF[4]SZ[9]KM[7.5]PB[黑方教学]PW[白方教学];B[ba];W[aa];B[ab])",
-            demoStartMove: 3,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[叫吃与提子演示：堵住对方最后 1 口气即可提走。]PB[黑方教学]PW[白方教学];B[ba]C[黑 1 占 B9，控制角部入口。];W[aa]C[白 2 落子角部 A9，此时白棋只剩 A8 最后 1 口气（已被「叫吃」）。];B[ab]C[黑 3 堵住 A8 最后一口气，白棋气数为 0，立刻被从棋盘提走！])",
+            demoStartMove: 0,
             practicePuzzleID: "tsumego-1-capture-corner",
             quickQuiz: AcademyQuiz(
                 question: "对方一块棋还剩最后 1 口气时称为什么？",
@@ -132,8 +132,8 @@ public enum GoAcademyLibrary {
                 "被叫吃时优先考虑「长出」或「粘接」来增加气数",
                 "看到对手棋形有斜角断点时，可观察能否直接冲断"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连接与切断演示：黑 7 在 E6 虎口稳稳连成一片，防止白棋分断。]PB[黑方教学]PW[白方教学];B[dd];W[de];B[ee];W[ef];B[fd];W[ce];B[ed])",
-            demoStartMove: 7,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连接与切断演示：用「虎口」稳稳连成一片。]PB[黑方教学]PW[白方教学];B[dd]C[黑 1 占 D6。];W[de];B[ee]C[黑 3 在 E5 托，形成斜角联络。];W[ef];B[fd]C[黑 5 占 F6，形成隔一路的虎口雏形。];W[ce];B[ed]C[黑 7 落子 E6「虎口」连接！三颗黑子稳稳连成一块，白棋无法分断。])",
+            demoStartMove: 0,
             practicePuzzleID: "tsumego-18-cut-and-capture"
         ),
         AcademyLesson(
@@ -190,8 +190,8 @@ public enum GoAcademyLibrary {
                 "只有 1 只眼最终会被对手填满外气后扑杀",
                 "拥有 2 只独立真眼，对手永远无法同时填满，彻底做活"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[两眼活棋演示：黑 1 补强后，角上形成 (0,0) 与 (2,0) 两只真眼，彻底活棋。]AB[ab][ba][bb][cb][da]AW[ac][bc][cc][dc][ec][eb][ea];B[db])",
-            demoStartMove: 1,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[两眼活棋演示：角上已有 1 只真眼，再补一手做出第 2 只真眼。]AB[ab][ba][bb][cb][da]AW[ac][bc][cc][dc][ec][eb][ea];B[db]C[黑 1 在 D8 补强防断，角上立刻形成 A9 与 C9 两只独立真眼，白棋永远无法同时堵死！])",
+            demoStartMove: 0,
             practicePuzzleID: "tsumego-5-make-two-eyes",
             quickQuiz: AcademyQuiz(
                 question: "一块棋最少需要几只独立的「真眼」才能成为杀不死的活棋？",
@@ -249,8 +249,8 @@ public enum GoAcademyLibrary {
                 "「长 / 尖」重在稳固联络与长气",
                 "「跳 / 小飞」重在兼顾扩张速度与防断"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[基本步法演示：黑 1 占角、黑 3 小飞、黑 5 单关跳、黑 7 小尖。];B[cc];W[gg];B[ec];W[ge];B[ce];W[eg];B[dd])",
-            demoStartMove: 7,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[基本步法演示：认识占角、小飞、单关跳与小尖。];B[cc]C[黑 1 占 C7（三三位置）。];W[gg];B[ec]C[黑 3 落在 E7，与 C7 直线隔一格，称为「单关跳」。];W[ge];B[ce]C[黑 5 落在 C5，也是「单关跳」。];W[eg];B[dd]C[黑 7 落在 D6，紧贴斜角称为「小尖」，把两边稳稳连起。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "类似中国象棋里「马走日」的斜线步法，在围棋中称为什么？",
                 options: ["小飞", "小尖", "单关跳"],
@@ -285,8 +285,8 @@ public enum GoAcademyLibrary {
                 "没有被对手逼迫时，尽量不走「空三角」",
                 "保护自己棋块的外气，不要轻易自己撞气"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[愚形三角警示：黑强行撞出空三角效率较低，白外侧轻松筑壁。];B[dd];W[ed];B[de];W[ee];B[ec];W[dc];B[cc];W[db])",
-            demoStartMove: 4,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[愚形三角警示：避免无谓撞出低效的「空三角」。];B[dd];W[ed];B[de]C[黑 3 粘住后，与 D6、E5 的白子对峙。];W[ee];B[ec]C[黑 5 试图从上方扳压。];W[dc];B[cc]C[黑 7 在此形成了效率较低的 L 形「空三角」，未增加眼位且气数有限。];W[db])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "三颗己方棋子连成 L 形且内角没有对方棋子逼迫，这种低效棋形通常称为什么？",
                 options: ["空三角（愚形）", "虎口", "双活"],
@@ -423,8 +423,8 @@ public enum GoAcademyLibrary {
                 "打吃前先想一步：对方长出后有几口气？",
                 "永远把对手往己方棋子多、或往棋盘边线方向赶"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[门吃方向演示：黑棋借上方厚势把白棋赶向边路并封锁门户。];B[dd];W[ed];B[ec];W[fd];B[fc];W[fe];B[ge];W[ff];B[gf])",
-            demoStartMove: 7,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[门吃方向演示：把白两子往己方厚壁方向赶，一举关门吃光。]AB[cd][dc][ce][cf][df][fe][fd]AW[dd][de];B[ed]C[黑 1 在 E6 叫吃！故意把白棋赶向己方 C5-C4-D4 的厚壁方向。];W[ee]C[白 2 被迫往 E5 逃跑，但前方已被黑 F5、F6 彻底堵住门户，只剩 1 口气！];B[ef]C[黑 3 在 E4 落子「关门」，一举提走 3 颗白子！])",
+            demoStartMove: 0,
             practicePuzzleID: "tsumego-12-tiger-mouth-kill"
         ),
         AcademyLesson(
@@ -1009,8 +1009,8 @@ public enum GoAcademyLibrary {
             title: "对杀与紧气：外气、公气与有眼杀无眼",
             subtitle: "中盘攻防胜负的关键计算",
             content: "两块无眼棋子对杀时：\n1. 先紧对方的「外气」（只有对方有而自己没有的气），切忌过早填自己的气或公气。\n2. 若一方做出一只真眼而另一方无眼（「有眼杀无眼」），有眼方所有公气都归有眼方所有，气数往往压倒性胜出。\n3. 遇到「大眼」对「小眼」（如曲四、刀把五），内气分别为 5 气与 8 气，大眼能反杀小眼。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[对杀紧气演示：先封锁并收紧对手外气，保持己方外气充裕。];B[dc];W[dd];B[ec];W[ed];B[fc];W[fd];B[db];W[de];B[cc];W[ce];B[eb];W[fe];B[gb])",
-            demoStartMove: 10
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[对杀紧气与「有眼杀无眼」演示：黑左下角有 1 只真眼 A9，白棋无眼；黑先紧白外气即可全吃。]AB[ba][ab][ca][da][db][dc][cc][bc][ac][ec][ed][dd][cd][bd][ad][hb][gb][gc][gd][ge][gf][ff][ef][df][cf][bf][af]AW[fa][fb][fc][fd][fe][ee][de][ce][be][ae][ga];B[ha]C[黑 1 先紧白棋外气 H9！切忌过早填公气。];W[eb]C[白 2 填公气 E8 试图叫吃黑棋，但黑棋角上仍有 A9 一只真眼，白自己反而只剩最后 1 气！];B[ea]C[黑 3 在 E9 落子，一举提走 12 颗白子！「有眼杀无眼」公气全归有眼方。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-star-low-pincer",
@@ -1534,29 +1534,20 @@ public enum GoAcademyLibrary {
         CurriculumStage(
             id: "stage-4-fuseki-joseki",
             stageNumber: 4,
-            title: "第四阶段 · 布局框架与定式体系",
+            title: "第四阶段 · 布局框架与基础常型",
             levelRange: "10K – 2K",
-            summary: "理解金角银边草肚皮、常见挂角守角、定式选择及大局拆边方向。",
+            summary: "掌握金角银边草肚皮、基本挂角守角、点三三基础及大局拆边方向（大型定式见「定式专题」）。",
             lessonIDs: [
                 "tactic-corner-side-center",
-                "joseki-modern-balance",
                 "joseki-9x9-opening",
                 "joseki-knight-approach",
                 "joseki-corner-enclosures",
                 "joseki-33",
                 "joseki-33-timing",
-                "joseki-star-low-pincer",
-                "joseki-star-high-pincer",
+                "joseki-komoku-totui",
                 "joseki-two-star-direction",
                 "joseki-misaligned-komoku",
                 "joseki-chinese-fuseki",
-                "joseki-avalanche-small",
-                "joseki-avalanche-ai",
-                "joseki-avalanche-large",
-                "joseki-taisha",
-                "joseki-mi-flying-dagger",
-                "joseki-muramasa-yoto",
-                "joseki-takamoku-tsuke",
                 "joseki-aftermath-aji"
             ]
         ),
