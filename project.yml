@@ -47,9 +47,10 @@ targets:
         UIFileSharingEnabled: true
         NSCameraUsageDescription: "用于拍摄围棋棋盘照片进行识别与数子"
         NSPhotoLibraryUsageDescription: "用于从相册选取围棋棋盘照片进行识别与数子"
-        NSLocalNetworkUsageDescription: "用于同一局域网内 Mac、iPad 与 iPhone 之间自动发现并建立围棋双人联机对局。"
+        NSLocalNetworkUsageDescription: "用于同一局域网内 Mac、iPad 与 iPhone 之间自动同步棋谱与学习进度，以及双人联机对局。"
         NSBonjourServices:
           - _macgo._tcp
+          - _macgosync._tcp
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
