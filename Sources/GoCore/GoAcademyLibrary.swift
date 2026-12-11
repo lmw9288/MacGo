@@ -1538,6 +1538,16 @@ public enum GoAcademyLibrary {
         public let lessonIDs: [String]
     }
 
+    public static let lessonsByID: [String: AcademyLesson] = Dictionary(
+        uniqueKeysWithValues: lessons.map { ($0.id, $0) }
+    )
+
+    public static var curriculumLessons: [AcademyLesson] {
+        curriculumStages.flatMap { stage in
+            stage.lessonIDs.compactMap { lessonsByID[$0] }
+        }
+    }
+
     public static let curriculumStages: [CurriculumStage] = [
         CurriculumStage(
             id: "stage-1-basics",

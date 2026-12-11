@@ -44,8 +44,10 @@ struct HomeHubView: View {
     }
 
     private var spotlightLesson: AcademyLesson {
-        nonPuzzleLessons.first { !viewModel.completedLessonIDs.contains($0.id) && $0.demoSGF != nil }
-            ?? nonPuzzleLessons.first { !viewModel.completedLessonIDs.contains($0.id) }
+        let curriculum = GoAcademyLibrary.curriculumLessons
+        return curriculum.first { !viewModel.completedLessonIDs.contains($0.id) && $0.demoSGF != nil }
+            ?? curriculum.first { $0.demoSGF != nil }
+            ?? nonPuzzleLessons.first { !viewModel.completedLessonIDs.contains($0.id) && $0.demoSGF != nil }
             ?? nonPuzzleLessons[0]
     }
 

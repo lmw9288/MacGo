@@ -1435,6 +1435,12 @@ final class GameViewModel {
 
     func adjacentAcademyDemoLesson(offset: Int) -> AcademyLesson? {
         guard let current = activeAcademyLesson else { return nil }
+        let curriculumDemos = GoAcademyLibrary.curriculumLessons.filter { $0.demoSGF != nil }
+        if let idx = curriculumDemos.firstIndex(where: { $0.id == current.id }) {
+            let targetIdx = idx + offset
+            guard curriculumDemos.indices.contains(targetIdx) else { return nil }
+            return curriculumDemos[targetIdx]
+        }
         let demos = GoAcademyLibrary.lessons.filter { $0.category == current.category && $0.demoSGF != nil }
         guard let idx = demos.firstIndex(where: { $0.id == current.id }) else { return nil }
         let targetIdx = idx + offset
