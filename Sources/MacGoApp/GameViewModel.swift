@@ -434,6 +434,7 @@ final class GameViewModel {
         curveTask?.cancel()
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
+        self.activeAcademyLessonID = nil
         clearVariationState()
         self.customBlackName = nil
         self.customWhiteName = nil
@@ -973,6 +974,7 @@ final class GameViewModel {
         cancelAI()
         stopAutoPlay()
         reviewMoveIndex = nil
+        activeAcademyLessonID = nil
         if stepsToUndo > 0 {
             _ = game.undo(steps: stepsToUndo)
         } else {
@@ -992,6 +994,7 @@ final class GameViewModel {
         cancelAI()
         stopAutoPlay()
         reviewMoveIndex = nil
+        activeAcademyLessonID = nil
         game.enterScoring()
         game.autoMarkDeadStones()
         if isLANMatchActive {
@@ -1105,6 +1108,7 @@ final class GameViewModel {
         stopAutoPlay()
         puzzleDemoTask?.cancel()
         clearVariationState()
+        activeAcademyLessonID = nil
         activePuzzle = nil
         puzzleStatus = .none
         puzzleHintPoint = nil
@@ -1275,8 +1279,10 @@ final class GameViewModel {
         do {
             let parsed = try SGFParser.parseWithMetadata(content)
             cancelAI()
+            stopAutoPlay()
             self.currentGameID = UUID()
             self.reviewMoveIndex = nil
+            self.activeAcademyLessonID = nil
             clearVariationState()
             self.customBlackName = parsed.formattedBlackName
             self.customWhiteName = parsed.formattedWhiteName
@@ -1321,6 +1327,7 @@ final class GameViewModel {
             let parsed = try SGFParser.parseWithMetadata(record.sgf)
             cancelAI()
             stopAutoPlay()
+            self.activeAcademyLessonID = nil
             self.activePuzzle = nil
             self.puzzleStatus = .none
             self.puzzleHintPoint = nil
@@ -1538,6 +1545,7 @@ final class GameViewModel {
         cancelAI()
         stopAutoPlay()
         clearVariationState()
+        activeAcademyLessonID = nil
         activePuzzle = nil
         puzzleStepIndex = 0
         puzzleStatus = .none
