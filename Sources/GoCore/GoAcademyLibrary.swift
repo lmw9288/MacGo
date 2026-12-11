@@ -408,8 +408,8 @@ public enum GoAcademyLibrary {
                 "让子局由黑方先在星位摆子，白棋走第 1 手",
                 "让子局一般黑贴 0.5 目，分先对局黑贴 7.5 目"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]HA[4]C[让四子局演示：黑棋先在四个星位摆好让子，由白棋先走第 1 手。]AB[cc][gc][cg][gg];W[ee];B[ce];W[ge])",
-            demoStartMove: 3
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]HA[4]C[让四子局演示：黑棋先在四个星位摆好让子，由白棋先走第 1 手。]AB[cc][gc][cg][gg];W[ee]C[让子局由白 1 先下！白占天元 E5 试图挑起全局战斗。];B[ce]C[黑 2 稳稳在 C5 巩固左侧两颗让子联络。];W[ge]C[白 3 向右侧 G5 扩张，试探黑棋方向。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "tactic-atari-capture-patterns",
@@ -613,7 +613,7 @@ public enum GoAcademyLibrary {
                 "外气未紧光的曲四还能通过外气延缓，未必立即净死",
                 "收官阶段要格外留意角部是否藏着「盘角曲四」"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[盘角曲四点杀意识：黑 1 占据角部要点，测试白棋眼位与劫争。]AB[da][db][dc][cd][bd][ad]AW[aa][ab][ac][bc][cc][ca];B[ba];W[bb];B[cb])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[盘角曲四点杀意识：黑 1 占据角部要点，测试白棋眼位与劫争。]AB[da][db][dc][cd][bd][ad]AW[aa][ab][ac][bc][cc][ca];B[ba]C[黑 1 点在 B9（2-1 要点）破坏白棋两眼形状！];W[bb]C[白 2 在 B8 挡住抵抗，局部进入劫争结构。];B[cb]C[黑 3 在 C8 紧气，若全局黑棋无外气隐患且劫材足够，终局即判白棋净死！])",
             demoStartMove: 0
         ),
         AcademyLesson(
@@ -766,7 +766,7 @@ public enum GoAcademyLibrary {
                 "面对对手肩冲限制时，可利用无忧角厚味顺势反击"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[小目无忧角示范：黑占小目后小飞守角，角地固若金汤。];B[qd]C[黑 1 占右上小目（R16）。];W[dd]C[白 2 占左上星位。];B[od]C[黑 3 在 O16 小飞守角，形成著名的「无忧角」，对手难以直接入侵角部。])",
-            demoStartMove: 1
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-sanrensei",
@@ -779,8 +779,8 @@ public enum GoAcademyLibrary {
                 "面对 AI 式早点三三，需果断利用外势向中腹扩张或镇头",
                 "适合喜欢大局观、对攻与中腹战斗的棋手"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[三连星布局示范：黑连占右翼两角星位与边星，张开中腹大模样。];B[pd]C[黑 1 占右上星位。];W[dd];B[pp]C[黑 3 占右下星位，与右上形成二连星。];W[dp];B[pj]C[黑 5 占据右侧边星（Q10），三连星阵型正式成型，面向中腹张开大模样。])",
-            demoStartMove: 1
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[三连星布局示范：黑连占右翼两角星位与边星，张开中腹大模样。];B[pd]C[黑 1 占右上星位 Q16。];W[dd]C[白 2 占左上星位 D16。];B[pp]C[黑 3 占右下星位 Q4，与右上形成二连星。];W[dp]C[白 4 占左下星位 D4。];B[pj]C[黑 5 占据右侧边星（Q10），三连星阵型正式成型，面向中腹张开大模样。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-double-wing",
@@ -793,8 +793,8 @@ public enum GoAcademyLibrary {
                 "最简明实用的反击是直接点三三（R17）稳拿角空",
                 "若周围黑棋厚实，也可选择靠出分断白棋两翼"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[星位双飞燕应对示范：白两翼小飞挂夹逼，黑点三三简明破局。];B[pd]C[黑 1 占星位 Q16。];W[nc]C[白 2 左侧小飞挂。];B[dd];W[qf]C[白 4 右侧再小飞挂，形成「双飞燕」夹逼黑角。];B[qc]C[黑 5 果断在三三（R17）点入抢角，化解两面受攻的困境。];W[qd]C[白 6 外挡取势。];B[pc]C[黑 7 爬过做活角部。];W[rc]C[白 8 扳阻渡，随后双方在角部活棋与外势间完成转换。])",
-            demoStartMove: 3
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[星位双飞燕应对示范：白两翼小飞挂夹逼，黑点三三简明破局。];B[pd]C[黑 1 占星位 Q16。];W[nc]C[白 2 左侧小飞挂。];B[dd]C[黑 3 占左上星位 D16。];W[qf]C[白 4 右侧再小飞挂，形成「双飞燕」夹逼黑角。];B[qc]C[黑 5 果断在三三（R17）点入抢角，化解两面受攻的困境。];W[qd]C[白 6 外挡取势。];B[pc]C[黑 7 爬过做活角部。];W[rc]C[白 8 扳阻渡，随后双方在角部活棋与外势间完成转换。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-komoku-totui",
@@ -994,7 +994,8 @@ public enum GoAcademyLibrary {
             title: "小林流与迷你中国流",
             subtitle: "高效率现代布局骨架",
             content: "1.「小林流」：黑棋以星位+对角小目（或同向小目）配合边路三路拆二，兼顾实地与中腹厚势，常见于高段对抗。\n2.「迷你中国流」：将中国流的边星缩近一格，守空更紧密且便于攻击挂角白棋，可点下方演示直达小林流范型。",
-            classicGameID: "study-19x19-kobayashi"
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小林流布局示范：星位、小目配合边路三路拆二，兼顾实地与厚势。];B[pd]C[黑 1 占右上星位 Q16。];W[dd]C[白 2 占左上星位 D16。];B[pq]C[黑 3 占右下小目 Q3（与右上星位配合）。];W[dp]C[白 4 占左下星位 D4。];B[oq]C[黑 5 守角或拆边，构建「小林流」下边基础。];W[nc]C[白 6 小飞挂右上角。];B[pj]C[黑 7 占右侧边星 Q10 呼应，小林流阵势成型！];W[qc]C[白 8 点三三抢角。];B[qd]C[黑 9 挡在右侧，与 Q10 配合筑势。];W[pc]C[白 10 爬进角部活角。];B[od]C[黑 11 长出保持外侧完整厚势。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "guide-photo-touch",
@@ -1023,8 +1024,8 @@ public enum GoAcademyLibrary {
                 "外侧被夹一子并非白送，中盘常留有靠压或引征余味",
                 "想积极作战时可改走 O15 斜飞，进入复杂的「妖刀」系列"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位一间低夹点三三简明定型：白取角地，黑筑外势后拆边。];B[pd];W[nc]C[白 2 小飞挂角。];B[mc]C[黑 3 一间低夹，严厉压缩白棋边路空间。];W[qc]C[白 4 果断反点三三（R17），舍外取角。];B[qd];W[pc];B[od]C[黑 7 顺势连回外侧一子，厚势极佳。];W[pb];B[pe];W[qb]C[白 10 虎/爬活角。];B[oe]C[黑 11 补强外侧断点，不给白棋反断借用。];W[kc]C[白 12 抢先在上边拆边扩展（也可由黑先手拆边或他投）。];B[qf])",
-            demoStartMove: 2
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位一间低夹点三三简明定型：白取角地，黑筑外势后拆边。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角。];B[mc]C[黑 3 一间低夹，严厉压缩白棋边路空间。];W[qc]C[白 4 果断反点三三（R17），舍外取角。];B[qd]C[黑 5 外挡，顺势与上边构筑厚壁。];W[pc]C[白 6 爬过扩大角部眼位。];B[od]C[黑 7 顺势连回外侧一子，厚势极佳。];W[pb]C[白 8 扳/爬扩大角空。];B[pe]C[黑 9 稳健长出保持厚实。];W[qb]C[白 10 虎/爬活角。];B[oe]C[黑 11 补强外侧断点，不给白棋反断借用。];W[kc]C[白 12 抢先在上边拆边扩展（也可由黑先手拆边或他投）。];B[qf]C[黑 13 转身巩固右侧阵地，全局步调流畅。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-handicap-komi",
@@ -1032,7 +1033,8 @@ public enum GoAcademyLibrary {
             title: "让子棋策略与贴目规则",
             subtitle: "不同棋力对抗的平衡法则",
             content: "1.「分先贴目」：棋力相当时黑先走，因先手优势需贴给白方 7.5 目（中国数子法黑需 185 子才胜）。\n2.「让子棋」：棋力相差时黑方在星位预先摆 2–9 子、白方先行且仅贴 0.5 目（和棋白胜）。黑棋应以补强断点、大场拆边为主，不与白棋在局部无理纠缠。",
-            classicGameID: "study-19x19-handicap4-defense"
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[0.5]HA[4]C[19 路让四子局防守策略：黑棋稳守角地、补强断点，切忌无理纠缠。]AB[pd][dp][pp][dd];W[qf]C[白 1 小飞挂右上角，试探黑棋应法。];B[nc]C[黑 2 简明一间跳/单关守角，稳固角空并辐射上边。];W[rd]C[白 3 尝试从三三方向试探。];B[qc]C[黑 4 冷静护角，不给白棋轻易在角内折腾的机会。];W[qi]C[白 5 向右侧拆边安定，黑棋全盘依然保持厚实领先。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-tsuke-nobashi",
@@ -1040,8 +1042,8 @@ public enum GoAcademyLibrary {
             title: "小目挂角外靠长出定型",
             subtitle: "借外靠筑势与定型取舍",
             content: "面对对手在星位/小目旁的高挂或大飞挂时，贴身「外靠」后随相手扳而「长出」是常见的力战定型：\n1. 外靠方重点在于压缩对手根基并向中腹或边路构筑外势。\n2. 挂角方则利用扳与打吃借势先手安顿边角，可按右侧按钮直达新布局或定式演示。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高挂外靠定型示范];B[qd];W[oc];B[pf];W[pe];B[qe];W[of];B[qf];W[kc])",
-            demoStartMove: 4
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高挂外靠定型示范：黑外靠施压，双方长出定型。];B[qd]C[黑 1 占右上小目 R16。];W[oc]C[白 2 小飞挂角 P17。];B[pf]C[黑 3 小飞/跳夹或补强右侧，白伺机靠压。];W[pe]C[白 4 靠在 Q15 试探黑棋。];B[qe]C[黑 5 扳住反击护角。];W[of]C[白 6 外侧长出保持出头。];B[qf]C[黑 7 顺势长出筑厚，稳稳保住右侧与角空。];W[kc]C[白 8 拆边安定，完成定型。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-sabaki-eyes",
@@ -1088,8 +1090,8 @@ public enum GoAcademyLibrary {
             title: "小目高挂与低挂基础选择",
             subtitle: "重视角地实利还是边路外势？",
             content: "针对对手占小目后的挂角选择：\n1.「小飞挂」：步调稳健，逼迫对手在尖顶、一间高跳或小飞守角中作取舍。\n2.「一间高挂」：偏重外势与向中腹/边路发展，常与上托或下托定型配合使用，下方演示棋谱展示了经典对角高挂变化。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目挂角与简明守角/托退定型];B[qd];W[oc];B[pe];W[od];B[qe];W[kc];B[cd];W[ed];B[dc];W[dd];B[ec];W[fc])",
-            demoStartMove: 6
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目挂角与简明托退定型：兼顾角地实利与边路发展。];B[qd]C[黑 1 占右上小目 R16。];W[oc]C[白 2 小飞挂角 P17。];B[pe]C[黑 3 上托反击（Q15）。];W[od]C[白 4 上扳（P16）。];B[qe]C[黑 5 简明退回守角（R15）。];W[kc]C[白 6 拆三安定（L17），右上定型完毕。];B[cd]C[黑 7 占左上小目 C16。];W[ed]C[白 8 对左上小目一间高挂（E16）。];B[dc]C[黑 9 上托/尖顶护角（D17）。];W[dd]C[白 10 扳住争夺外势。];B[ec]C[黑 11 退回连稳角地。];W[fc]C[白 12 外侧长出/爬过定型，双方各得其所。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-thickness-strategy",
@@ -1106,8 +1108,8 @@ public enum GoAcademyLibrary {
             title: "小目一间高挂上托退定式",
             subtitle: "外势筑壁与角地取舍平衡",
             content: "白方一间高挂小目时，黑方常见的积极应法是「上托」（贴靠挂角子外侧）随后根据对手扳而「退」回守角：\n1. 黑方保住扎实角空并留有边路发展空间。\n2. 白方外侧连成完整墙壁辐射中腹，双方各得其所，是最常用的平衡定式之一。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目高挂上托退基础定型];B[qd];W[oc];B[pe];W[od];B[oe];W[nd];B[qe];W[kc])",
-            demoStartMove: 6
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目高挂上托退基础定型：稳守角地并保留边路空间。];B[qd]C[黑 1 占右上小目 R16。];W[oc]C[白 2 挂角 P17。];B[pe]C[黑 3 上托（Q15）贴靠白子。];W[od]C[白 4 上扳（P16）。];B[oe]C[黑 5 强硬反扳/断，试探白棋应法。];W[nd]C[白 6 贴住长出，外侧成壁。];B[qe]C[黑 7 退回补角，角地极其扎实。];W[kc]C[白 8 拆边安定，双方平稳过渡。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-eye-kill-shapes",
@@ -1124,8 +1126,8 @@ public enum GoAcademyLibrary {
             title: "布局大局观：金角银边草肚皮",
             subtitle: "先捞角地与经营外势的速度节奏",
             content: "围棋布局前 20 手最重要的是「效率」与「方向」：\n1.「金角银边草肚皮」：在角上只用 1~2 颗子借助两条边墙就能围出扎实目数，边上需要 3~4 颗子，中腹四面漏风往往只宜利用厚势牵制。\n2. 拆边常说「立二拆三、立三拆四」：两子立墙向外拆三路空间既安稳又有张力，避免重复落子导致效率低下。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[19路现代布局均衡示范：先占角部大场，再根据厚薄方向拆边扩张。];B[pd];W[dd];B[pq];W[dp];B[qo];W[oc];B[pf];W[kc];B[cf];W[fc])",
-            demoStartMove: 6
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[19路现代布局均衡示范：先占角部大场，再根据厚薄方向拆边扩张。];B[pd]C[黑 1 占右上星位。];W[dd]C[白 2 占左上星位。];B[pq]C[黑 3 占右下小目。];W[dp]C[白 4 占左下星位。];B[qo]C[黑 5 小飞守住右下角（无忧角/高守）。];W[oc]C[白 6 小飞挂入右上角。];B[pf]C[黑 7 单关守角兼顾右侧扩张。];W[kc]C[白 8 立二拆三，在上边安定。];B[cf]C[黑 9 挂入左下/左边大场。];W[fc]C[白 10 守住左上角并兼顾上边呼应。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-tesuji-clamp-wedge",
@@ -1133,7 +1135,7 @@ public enum GoAcademyLibrary {
             title: "实战手筋：二路夹与贴断紧气",
             subtitle: "敌之要点即我之要点，分断联络一举吃通",
             content: "边线攻防中最常出现的分断与联络手段就是「二路夹」与「贴断」：\n1. 当对手在二路企图一路渡过时，简单挡在一路往往会被对手从二路反接回家；\n2. 抢占二路要点夹入（如第 39、40 题），往往能先手把弱子压成单官气，随后再在边线截杀，事半功倍。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[二路夹断演示：黑 1 抢占二路 (3,1) 夹击，白被逼入一路 (2,0) 后黑 3 阻断全吃。]AB[ba][ab][bc][cc][dc][ec]AW[bb][cb][eb][fb][fc][fa];B[db];W[ca];B[da])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[二路夹断演示：黑 1 抢占二路 D8 夹击，白被逼入一路 C9 后黑 3 阻断全吃。]AB[ba][ab][bc][cc][dc][ec]AW[bb][cb][eb][fb][fc][fa];B[db]C[黑 1 抢占二路 D8 夹入！同时切断白棋联络通道。];W[ca]C[白 2 被迫在一路 C9 试图强行渡过连接。];B[da]C[黑 3 在一路 D9 果断立下阻断！白棋两子瞬间只剩 1 口气无路可逃。])",
             demoStartMove: 0
         ),
         AcademyLesson(
@@ -1164,8 +1166,8 @@ public enum GoAcademyLibrary {
                 "白棋最简明的是点三三活角，黑得外侧厚势",
                 "高夹后黑三路底线略空，需留意后续边路打入余味"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂二间高夹示范：黑 3 高夹取势，白 4 点三三活角。];B[pd];W[qf];B[nd]C[黑 3 二间高夹（O16），比低夹更偏重中腹厚势。];W[qc]C[白 4 点三三（R17），直接抢占角地。];B[qd];W[pc];B[od]C[黑 7 顺势连成外侧厚壁。];W[rc];B[rd];W[rb]C[白 10 做活角部，黑棋获得面向中腹与上边的雄厚外势。])",
-            demoStartMove: 2
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂二间高夹示范：白 O17 小飞挂，黑 L16 二间高夹，白点三三活角。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角（O17）。];B[kd]C[黑 3 二间高夹（L16），兼顾中腹外势与压迫白棋。];W[qc]C[白 4 点三三（R17），直接抢占角地。];B[qd]C[黑 5 外挡（R16），顺势朝右侧构筑厚势。];W[pc]C[白 6 爬过扩大角部空间。];B[od]C[黑 7 粘住保持外侧完整厚壁。];W[rc]C[白 8 扳阻渡（S17）扩大眼位。];B[rd]C[黑 9 挡住（S16）保持先手权。];W[rb]C[白 10 粘住做活角部，黑棋获得面向中腹与上边的雄厚外势。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-star-one-space-high",
@@ -1179,8 +1181,8 @@ public enum GoAcademyLibrary {
                 "一间高夹压迫更紧，迫使挂角方必须在点三三与出头间表态",
                 "夹击前需确认周边子力配合，避免自己变成被分断的孤棋"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂一间高夹：压迫紧凑，双方围绕角空与出头展开攻防。];B[pd];W[qf];B[nd]C[黑 3 紧凑高夹施压。];W[rd]C[白 4 试探角部或点三三方向。];B[qc]C[黑 5 抢先护角，限制白棋眼位。];W[qi]C[白 6 顺势向右边拆边安定，双方各得其所。])",
-            demoStartMove: 2
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂一间高夹：压迫紧凑，双方围绕角空与出头展开攻防。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角（O17）。];B[ld]C[黑 3 一间高夹（M16）紧凑施压。];W[qc]C[白 4 果断反点三三（R17）舍子取角。];B[qd]C[黑 5 外挡护边。];W[pc]C[白 6 爬进角部准备做活。];B[od]C[黑 7 粘住外侧断点，筑成铁壁。];W[rc]C[白 8 扳住活角，双方完成角空与厚势转换。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-takamoku-mokuhazushi",
@@ -1190,8 +1192,8 @@ public enum GoAcademyLibrary {
             title: "高目与目外开局构思",
             subtitle: "星位与小目之外的立体取势下法",
             content: "「高目」（4-5）侧重于迅速张开中腹外势，适合与同侧星位配合；「目外」（3-5）则兼顾边路拆边与向中央发展，历史上许多大斜千变定式都源自目外。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高目与目外开局示范：右上高目取势，左下目外兼顾边空。];B[oe];W[dd];B[pp];W[co];B[qf];W[ec])",
-            demoStartMove: 4
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高目与目外开局示范：右上高目取势，左下目外兼顾边空。];B[oe]C[黑 1 占右上高目（4-5，P15），偏重中腹与上边外势。];W[dd]C[白 2 占左上星位 D16。];B[pp]C[黑 3 占右下星位 Q4。];W[co]C[白 4 占左下目外（3-5，C5），兼顾左边拆边与角部变化。];B[qf]C[黑 5 小飞守住右上大模样。];W[ec]C[白 6 守住左上角，双方布局步调各异。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-corner-enclosures",
@@ -1223,8 +1225,8 @@ public enum GoAcademyLibrary {
             title: "星位小飞挂 · 大飞应与一间跳",
             subtitle: "稳健取势、不给对手简单借用的现代定式",
             content: "被对方星位小飞挂时，除了尖顶与夹击外，用「一间跳」或「大飞守角」是 AI 时代的常见选择，步调舒展且不易被对手在局部占到便宜。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂一间跳应：白棋稳健向边路扩张。];B[pd];W[qf];B[nd];W[pj];B[jd])",
-            demoStartMove: 4
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂大飞应示范：白 O17 小飞挂，黑 R14 大飞应，轻快守角。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角（O17）。];B[qf]C[黑 3 大飞应（R14）稳健护角并扩张右翼，不给白棋简单借用。];W[kc]C[白 4 上边立二拆三（L17）安定，双方和平两分。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-komoku-large-knight",
@@ -1234,8 +1236,8 @@ public enum GoAcademyLibrary {
             title: "小目大飞挂 · 尖顶与托退",
             subtitle: "比小飞挂更轻快的外围试探",
             content: "白棋用大飞挂小目，旨在保持轻灵姿态随时向边路或中央转身。黑棋最简明的是尖顶后守角，或贴身靠压展开反攻。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目大飞挂角演示：黑棋稳健应对兼顾边角平衡。];B[qd];W[mc];B[oc];W[qe];B[pe];W[qf])",
-            demoStartMove: 4
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小目大飞挂角演示：白 M17 大飞挂，黑 P16 尖顶稳健应对。];B[qd]C[黑 1 占右上小目 R16。];W[lc]C[白 2 大飞挂角（M17），姿态轻灵。];B[od]C[黑 3 在 P16 尖顶反击，稳固角地并压迫白子。];W[pe]C[白 4 借势向中腹/右侧试探靠压。];B[qe]C[黑 5 冷静扳住护角。];W[pf]C[白 6 长出向中腹取势，双方各自满意。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-33-timing",
@@ -1270,8 +1272,8 @@ public enum GoAcademyLibrary {
                 "星位一间低夹后白 O15 斜飞，即开启「妖刀定式」战役",
                 "核心思路是借局部纠缠完成实地与外势的动态转换"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[妖刀定式起手骨架：白 O15 斜飞反击，展开经典局部战役。];B[pd];W[nc];B[mc];W[ne]C[白 4 不点三三而选择 O15 斜飞，正式进入「妖刀定式」框架。];B[qf]C[黑 5 占据右侧要津并防备白棋夹攻。];W[qc]C[白 6 趁机反点三三抢角，与黑外势转换。];B[qd];W[pc])",
-            demoStartMove: 3
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[妖刀定式起手骨架：白 O15 斜飞反击，展开经典局部战役。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角（O17）。];B[mc]C[黑 3 一间低夹（N17）施压。];W[ne]C[白 4 不点三三而选择 O15 斜飞，正式进入「妖刀定式」框架。];B[qf]C[黑 5 占据右侧要津并防备白棋夹攻。];W[qc]C[白 6 趁机反点三三抢角，与黑外势转换。];B[qd]C[黑 7 外挡护边。];W[pc]C[白 8 爬过做活角部，保留外侧余味。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-two-star-direction",
@@ -1309,8 +1311,8 @@ public enum GoAcademyLibrary {
             title: "星位小飞挂 · 二间低夹",
             subtitle: "既压迫挂角白子又兼顾边路实地的夹击",
             content: "相比一间低夹，二间低夹位置更宽，既能限制白棋向边路拆边，自身也留有充足眼位空间；白棋常以点三三或跳出中腹应对。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位二间低夹示范：白点三三取角，黑筑成外势。];B[pd];W[qf];B[lc];W[qc];B[qd];W[pc];B[od];W[nb])",
-            demoStartMove: 5
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位二间低夹示范：白 O17 小飞挂，黑 L17 二间低夹后白点三三活角。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角（O17）。];B[kc]C[黑 3 二间低夹（L17），既限制白棋拆边又自身留足眼位空间。];W[qc]C[白 4 点三三（R17）稳健抢角。];B[qd]C[黑 5 外挡（R16）取势。];W[pc]C[白 6 爬过扩大角部眼位。];B[od]C[黑 7 粘住连成厚壁。];W[nb]C[白 8 爬/立在角边活棋，黑外势厚实。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-aftermath-aji",
@@ -1342,7 +1344,7 @@ public enum GoAcademyLibrary {
                 "关键分歧第 13 手：传统 O3 打吃两分，切忌在 S4 贪吃中白征子陷阱",
                 "传统 20 手定型后，黑向左扩张、白向上发展，需结合全盘配置判断"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小雪崩定式（传统 20 手完整手顺）：右下角黑占小目 Q3，白一间高挂 Q5 展开。];B[pq]C[黑 1 占小目 Q3。];W[po]C[白 2 一间高挂 Q5，向黑棋小目施压。];B[qo];W[pp];B[qp];W[oq]C[白 6 在 P3 三路飞压；若改在 P4 四路压则进入「大雪崩」。];B[pn]C[黑 7 在 Q6 上扳，正式进入「小雪崩定式」。];W[qq]C[白 8 在三三 R3 断、叫吃，是唯一必然的强硬应手。];B[pr];W[rq];B[or];W[np]C[白 12 在 O4 粘补强。接下来黑 13 是小雪崩的核心分歧点：传统走 O3 打吃，AI 新解走 P6 靠，切不可贪吃走 S4（白征子有利）。];B[nq]C[黑 13 走传统下法：在 O3 左边打吃白 6 一子。];W[qn]C[白 14 反断 R6，若怯懦退让会遭黑棋滚打包收。];B[op]C[黑 15 在 P4 提子消解断点。];W[oo];B[no];W[on];B[mp]C[黑 19 在 N4 守住下边通道。];W[pm]C[白 20 在 Q7 提掉黑 7 一子，传统小雪崩至此定型：黑白势均力敌，黑棋优势向左发展，白棋优势向上发展。])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小雪崩定式（传统 20 手完整手顺）：右下角黑占小目 Q3，白一间高挂 Q5 展开。];B[pq]C[黑 1 占小目 Q3。];W[po]C[白 2 一间高挂 Q5，向黑棋小目施压。];B[qo]C[黑 3 在 R5 上托反击。];W[pp]C[白 4 在 Q4 上扳争夺外势。];B[qp]C[黑 5 在 R4 简明退，构成基础结构。];W[oq]C[白 6 在 P3 三路飞压；若改在 P4 四路压则进入「大雪崩」。];B[pn]C[黑 7 在 Q6 上扳，正式进入「小雪崩定式」。];W[qq]C[白 8 在三三 R3 断、叫吃，是唯一必然的强硬应手。];B[pr]C[黑 9 在 Q2 提/打吃，保住下边联络。];W[rq]C[白 10 在 S3 粘住或打吃，维持角部棋筋。];B[or]C[黑 11 在 P2 长出稳固下边气数。];W[np]C[白 12 在 O4 粘补强。接下来黑 13 是核心分歧点：传统走 O3 打吃，AI 新解走 P6 靠。];B[nq]C[黑 13 走传统下法：在 O3 左边打吃白 6 一子。];W[qn]C[白 14 反断 R6，若怯懦退让会遭黑棋滚打包收。];B[op]C[黑 15 在 P4 提子消解断点。];W[oo]C[白 16 在 P5 长出保持外围联系。];B[no]C[黑 17 在 O5 扳头压迫白棋。];W[on]C[白 18 在 P6 长出反击。];B[mp]C[黑 19 在 N4 守住下边通道。];W[pm]C[白 20 在 Q7 提掉黑 7 一子，传统小雪崩至此定型：黑白势均力敌。])",
             demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "在传统小雪崩定式中，白 12（O4）粘之后，黑 13 为何不宜直接下在 S4 试图吃掉角部白棋？",
@@ -1364,7 +1366,7 @@ public enum GoAcademyLibrary {
                 "白 14 忌下 O2，否则遭黑棋滚打包收全灭",
                 "第 37 手 L6 必须补强防止白尖，定型后黑棋胜率约 55%"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小雪崩 AI 新解（38 手完整定型）：黑 13 改在 P6 靠，突破传统 20 手框架。];B[pq];W[po];B[qo];W[pp];B[qp];W[oq];B[pn];W[qq];B[pr];W[rq];B[or];W[np];B[on]C[AI 推荐新手！黑 13 放弃传统 O3 打吃，改在上方 P6 靠压借用。];W[no]C[白 14 在 O5「双」是仅有的一手。绝不可下在 O2，否则黑棋滚打可将白棋一网打尽。];B[rp];W[qn];B[rn];W[qm];B[rm];W[ql];B[rr]C[黑 21 在 S2 紧气收角，先捞实地。];W[nm]C[白 22 在 O7 跳夹，攻击黑 7 与黑 13 两子。];B[pl]C[AI 推荐：黑 23 在 Q8 反靠借力腾挪。];W[pm];B[om];W[ol];B[nl];W[pk]C[白 28 在 Q9 提子。];B[nn];W[nk];B[mm];W[lo];B[mk];W[nj];B[mj];W[ni];B[kn]C[关键一手！黑 37（L6）绝对不能省。若此时脱先，白棋在此尖顶，黑方胜率会瞬间降到 40%。];W[jp]C[白 38 在 K4 飞出，AI 推荐的小雪崩新定式至此完成：黑取角地兼得外势，白下方偏薄，黑方胜率约 55%。])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小雪崩 AI 新解（38 手完整定型）：黑 13 改在 P6 靠，突破传统 20 手框架。];B[pq]C[黑 1 占小目 Q3。];W[po]C[白 2 一间高挂 Q5。];B[qo]C[黑 3 上托。];W[pp]C[白 4 上扳。];B[qp]C[黑 5 退。];W[oq]C[白 6 三路飞压，准备进入小雪崩。];B[pn]C[黑 7 上扳，进入小雪崩定式。];W[qq]C[白 8 断并叫吃。];B[pr]C[黑 9 应。];W[rq]C[白 10 粘。];B[or]C[黑 11 长出增气。];W[np]C[白 12 粘补强。];B[on]C[AI 推荐新手！黑 13 放弃传统 O3 打吃，改在上方 P6 靠压借用。];W[no]C[白 14 在 O5「双」是仅有的一手。绝不可下在 O2，否则黑棋滚打可将白棋一网打尽。];B[rp]C[黑 15 在 S4 挡住角部并叫吃白棋。];W[qn]C[白 16 反断 R6 争气。];B[rn]C[黑 17 长出紧气。];W[qm]C[白 18 继续长出对攻。];B[rm]C[黑 19 扳住压迫。];W[ql]C[白 20 长出。];B[rr]C[黑 21 在 S2 紧气收角，先捞实地。];W[nm]C[白 22 在 O7 跳夹，攻击黑 7 与黑 13 两子。];B[pl]C[AI 推荐：黑 23 在 Q8 反靠借力腾挪。];W[pm]C[白 24 扳住。];B[om]C[黑 25 断吃/反击。];W[ol]C[白 26 打吃。];B[nl]C[黑 27 逃出并反制。];W[pk]C[白 28 在 Q9 提子。];B[nn]C[黑 29 粘住联络。];W[nk]C[白 30 跳出限制黑棋。];B[mm]C[黑 31 巩固中腹棋形。];W[lo]C[白 32 跳出争气。];B[mk]C[黑 33 飞压。];W[nj]C[白 34 长出。];B[mj]C[黑 35 扳。];W[ni]C[白 36 长出。];B[kn]C[关键一手！黑 37（L6）绝对不能省。若此时脱先，白棋在此尖顶，黑方胜率会瞬间降到 40%。];W[jp]C[白 38 在 K4 飞出，AI 推荐的小雪崩新定式至此完成：黑取角地兼得外势，黑方胜率约 55%。])",
             demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "在小雪崩 AI 新解中，黑 13 在 P6 靠之后，白 14 若误下在 O2 会导致什么后果？",
@@ -1386,7 +1388,7 @@ public enum GoAcademyLibrary {
                 "AlphaGo 认为传统大雪崩黑棋吃亏，一般局面内拐优于外拐",
                 "吴清源「内拐」先护角与保气，有效化解外围征子牵制"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[大雪崩与内拐示范：白 6 四路压进入大雪崩，黑 7 果断内拐稳固角部。];B[pq];W[po];B[qo];W[pp];B[qp];W[op]C[白 6 直接在四路 P4 压，正式进入「大雪崩定式」。];B[oq]C[吴清源开创的「大雪崩内拐」（P3）！相比容易受征子牵制的传统外拐，内拐先稳固角空与气数，在 AI 时代仍评价很高。];W[oo]C[白 8 在 P5 长出保持联络与厚味。];B[qq]C[黑 9 在 R3 拐下护住角部实地，先立于不败之地。];W[no]C[白 10 在 O5 跳/虎出头，双方各自成势并保留中盘攻防余地。])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[大雪崩与内拐示范：白 6 四路压进入大雪崩，黑 7 果断内拐稳固角部。];B[pq]C[黑 1 占小目 Q3。];W[po]C[白 2 一间高挂 Q5。];B[qo]C[黑 3 上托。];W[pp]C[白 4 上扳。];B[qp]C[黑 5 退。];W[op]C[白 6 直接在四路 P4 压，正式进入「大雪崩定式」。];B[oq]C[吴清源开创的「大雪崩内拐」（P3）！相比容易受征子牵制的传统外拐，内拐先稳固角空与气数，在 AI 时代仍评价很高。];W[oo]C[白 8 在 P5 长出保持联络与厚味。];B[qq]C[黑 9 在 R3 拐下护住角部实地，先立于不败之地。];W[no]C[白 10 在 O5 跳/虎出头，双方各自成势并保留中盘攻防余地。])",
             demoStartMove: 0
         ),
         AcademyLesson(
@@ -1449,7 +1451,7 @@ public enum GoAcademyLibrary {
                 "高目重外势，定型时忌在角部被动受攻",
                 "借靠压连成外势墙壁后，可顺势向宽阔边路拆边"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高目基础定型示范：黑高目 4-5，白小飞挂后黑外靠连压取势。];B[pe];W[oc];B[od];W[nc];B[nd];W[mc];B[qf])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[高目基础定型示范：黑高目 4-5，白小飞挂后黑外靠连压取势。];B[pe]C[黑 1 占高目 Q15（4-5）。];W[oc]C[白 2 小飞挂角 P17。];B[od]C[黑 3 贴身内靠/托（P16）反击！];W[nc]C[白 4 上扳争先。];B[nd]C[黑 5 跟着长出压迫白棋。];W[mc]C[白 6 退缩安定，保住上边根基。];B[qf]C[黑 7 巩固右侧角空，外势与实地兼得。])",
             demoStartMove: 0
         ),
         AcademyLesson(
