@@ -439,7 +439,7 @@ public enum GoAcademyLibrary {
                 "边线二路缺口多留意一路能否「渡过」",
                 "阻渡时常用尖或夹直接占据联络要点"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[边路阻渡演示：黑 1 抢占二路要点，黑 3 阻断一路，把白两块棋彻底分断。]AB[cb][eb][fc][bc]AW[cc][dc][fb][gb];B[db];W[bb];B[da])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[边路阻渡演示：白试图从二路渡过联络，黑精确卡点切断。]AB[cc][dc][ec][fc][bb][gb]AW[cb][fb];W[db]C[白 1 二路尖渡，企图从边路地下通道连回左侧白子。];B[eb]C[黑 2 直接在二路阻渡！顶住白棋联系的咽喉。];W[da]C[白 3 被迫继续往一路潜行渡过。];B[ea]C[黑 4 一路立下彻底断死通道，白两块棋被一分为二！])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-7-connect-under"
         ),
@@ -455,7 +455,7 @@ public enum GoAcademyLibrary {
                 "利用先手打吃连续紧气，逼对方撞成愚形",
                 "哪怕外侧先弃 1～2 子，只要能整块围杀或大获外势都极划算"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[滚打包收手筋演示：黑 1 扑入边角缩小空间，再连环紧气收网。]AB[ab][bb][cb][dc][ec][ed][ee][ce]AW[ac][bc][cc][dd][cd][bd];B[ba];W[ca];B[da])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[滚打包收手筋演示：黑利用先手切入迫使白棋撞气，随后一举全吃。]AB[be][cf][ef][fe][cd][dd][fd][fc][eb][db][cc]AW[ce][de][ed][ec];B[ee]C[黑 1 在 E5 挖断并同时叫吃！白棋两侧棋块同时只剩 1 口气。];W[df]C[白 2 被迫在 D6 长出接应上方两子，却自己撞成只有 1 口气的愚形！];B[dg]C[黑 3 在 D7 紧气收网，一举提走 3 颗白子！])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-14-squeeze-atari"
         ),
@@ -471,7 +471,7 @@ public enum GoAcademyLibrary {
                 "见到对方「小尖」或「虎口」外气极紧时，优先算一算「挖」",
                 "「挖」后往往伴随着打吃与倒扑的组合"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[「挖」的手筋演示：黑 1 挖入白棋断点之间，白棋两端难以兼顾。]AB[bd][cd][de][ef]AW[cc][dc][ee][df];B[ce];W[dd];B[cf])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[「挖」的手筋演示：黑 1 挖入白棋一间与小尖的薄弱间隙，令白首尾难顾。]AB[cd][gd][dc][fc]AW[dd][fd][ec];B[ed]C[黑 1 在 E5 狠狠「挖」入！白三块子全部被割裂且各自只剩 1 口气。];W[df]C[白 2 只能救回左侧 D5 一子。];B[eb]C[黑 3 果断提吃下方 E3 白子，成功分断并获利！])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-10-wedge"
         ),
@@ -487,7 +487,7 @@ public enum GoAcademyLibrary {
                 "二路强子向一路跳出，是官子阶段常见的大目先手",
                 "使用前需确认己方二路援兵够厚，不会被直接切断"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[大猿伸腿收官演示：黑 1 深入一路搜刮白边空，并顺势与右侧援军联络。]AB[fb][fc][fd][gc]AW[cb][cc][cd][dc][dd][db];B[da];W[ca];B[ea])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[13]KM[7.5]C[大猿伸腿收官演示：白借助左侧厚势，在官子阶段从二三路直接大飞跳入一路搜刮黑空。]AB[hc][gc][hb][ha]AW[dc][dd];W[fa]C[白 1 「大猿伸腿」直接跳入一路 F13！深度掏空黑棋角地。];B[fb]C[黑 2 在二路 F12 扳住，试图阻断白子退路。];W[eb]C[白 3 反手一扳借势联络！同时瞄准角上断开。];B[ga]C[黑 4 被迫一路退回护角。];W[ea]C[白 5 冷静一路黏住连回，先手搜刮了黑棋数目实地！])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-60-monkey-jump-capture"
         ),
@@ -503,7 +503,7 @@ public enum GoAcademyLibrary {
                 "左右两侧均不入气，常见于角部对杀与做眼",
                 "算气时多留意一路「立」能否制造双禁入点"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[金鸡独立演示：黑 1 一路立下，左右两边形成不入气杀棋之形。]AB[ab][bb][cb][db][eb][fb][fc][fd][bc]AW[ac][cc][dc][ec][ad][bd];B[ba];W[ca];B[da])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[金鸡独立演示：黑 1 在一路冷静立下，使左边成为白棋禁入点（不入气）。]AB[ac][bc][bb][cd][dc][db]AW[ab][cc][cb][da];B[ba]C[黑 1 在 B9 一路立下「金鸡独立」！白若从 A9 打吃即成自杀禁入点。];W[ca]C[白 2 无法从左边紧气，只能无奈在 C9 试图连回。];B[aa]C[黑 3 顺势在 A9 提吃白 A8 一子，彻底做活并反杀！])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-47-golden-chicken",
             quickQuiz: AcademyQuiz(
@@ -540,8 +540,8 @@ public enum GoAcademyLibrary {
                 "对孤棋要守住「出头急所」，不让其轻松跳向中央",
                 "压迫过程中注意己方外侧断点"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[乌龟不出头演示：黑棋连续压住白棋出头并筑成厚壁。];B[dd];W[ed];B[de];W[ee];B[df];W[ef];B[fe];W[fd];B[ge];W[gd];B[ff])",
-            demoStartMove: 7
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[乌龟不出头演示：黑棋连续压住白棋出头方向，将对手闷在低位并筑起外势。];B[dd]C[黑 1 占 D6。];W[ed]C[白 2 贴靠。];B[de]C[黑 3 长出。];W[ee]C[白 4 跟着长出争夺中央。];B[df]C[黑 5 稳健长厚。];W[ef]C[白 6 试图继续出头。];B[fe]C[黑 7 扳头反击！开始压制白棋。];W[fd]C[白 8 扭断抵抗。];B[ge]C[黑 9 压住白棋头部！不让白棋向右上扩张。];W[gd]C[白 10 被迫二路退缩。];B[ff]C[黑 11 抱吃封锁，把白棋彻底按成「乌龟不出头」！])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "tactic-big-head-ghost",
@@ -555,7 +555,7 @@ public enum GoAcademyLibrary {
                 "角部看似能做两眼时，先试算「扑入破眼」",
                 "逼对手在局部形成撞气愚形即可破除第二只眼"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[大头鬼演示：黑 1 扑入压缩空间后顺势封口，白难成两眼。]AB[da][db][dc][dd][cd][bd][ad]AW[aa][ab][ac][bc][cc][ca];B[ba];W[bb];B[cb])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[大头鬼演示：黑在角部连续紧缩眼位，把白棋逼成只有一口气的「大头鬼」愚形。]AB[ab][ac][bc][cc][dc][eb][fb][fa]AW[bb][cb][db][ea];B[ca]C[黑 1 先在 C9 扑入破眼要点！直接割裂白棋空间。];W[ba]C[白 2 被迫在 B9 连回防止被分断。];B[da]C[黑 3 在 D9 紧气叫吃！白棋 5 颗子挤成一团大头愚形，只剩最后 1 口气。];W[gg]C[白 4 无气可延，只能无奈脱先。];B[aa]C[黑 5 在 A9 落子，一举提走 5 颗白子！])",
             demoStartMove: 0
         ),
         AcademyLesson(
@@ -570,7 +570,7 @@ public enum GoAcademyLibrary {
                 "对杀数气落后 1 气时，先找己方能否在边角「延气」",
                 "先手扑或扳常能无中生有延出关键 1 气"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[对杀延气演示：黑 1 往角部延气，有效增加己方气数。]AB[bb][bc][bd][cc][dc][eb]AW[ab][ac][ad][ae][be][ce][de][ec][ed];B[ba];W[ca];B[aa])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[对杀延气演示：黑角两子原本只有 2 气，通过一路立下延气并反吃白棋。]AB[ab][bb][ae][bd][cd][dc][db][ea]AW[ac][bc][cc][cb][da];B[ba]C[黑 1 在 B9 一路立下延气！同时暗中紧住白棋气数。];W[ca]C[白 2 试图从 C9 紧黑气，但白大块自身外气已被黑封死，只剩 1 口气！];B[ad]C[黑 3 在 A6 紧气收网，一举提走 6 颗白子，反快一气获胜！])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-50-liberty-race-stand",
             quickQuiz: AcademyQuiz(
@@ -592,7 +592,7 @@ public enum GoAcademyLibrary {
                 "无外气角部板六，先点入二路中心点是核心急所",
                 "角上多一口外气，往往直接决定板六是死是活"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[角部「板六」攻防：黑 1 点入二路关键急所，压缩白棋眼位。]AB[ea][eb][ec][ed][dd][cd][bd][ad]AW[da][db][dc][cc][bc][ac];B[ba];W[bb];B[ca])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[角部「板六」攻防：黑先在二路中心点下即可分隔两眼，稳健活棋。]AW[ac][bc][cb][db][ea];B[ba]C[黑 1 抢占一路 2-1 要点，把左半边与右半边彻底隔出两份空间！];W[ca]C[白 2 从右边 C9 扑入试图破眼。];B[bb]C[黑 3 在 B8 挡住做活左边眼位！];W[da]C[白 4 再点 D9 也无济于事。];B[aa]C[黑 5 补在 A9，清晰做出 A8 与 D9 两只真眼，稳稳净活！])",
             demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "攻打角部「板六」时，第一手最常瞄准哪里？",
@@ -628,8 +628,8 @@ public enum GoAcademyLibrary {
                 "自己周围强、对方模样有薄味时可果断「打入」",
                 "对方外势铁厚时，优先在五线「浅削」避免送死"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[浅削示范：面对黑棋右侧大模样，白在五线肩冲浅削，安全破空。];B[pd];W[dd];B[pp];W[dp];B[pj];W[nj])",
-            demoStartMove: 4,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[浅削示范：面对黑棋右侧大模样，白在五线肩冲浅削，安全破空。];B[pd]C[黑 1 占右上星位。];W[dd]C[白 2 占左上星位。];B[pp]C[黑 3 占右下星位，酝酿右侧大模样。];W[dp]C[白 4 占左下星位。];B[pj]C[黑 5 在右星阵中拆边，张开大片潜在模样。];W[nj]C[白 6 不直接深入三路硬杀，而是在五线 O10 「肩冲浅削」，安全压缩黑空！])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "对方大模样外围厚实、我方没有援兵时，破空更稳妥的手段通常是？",
                 options: ["五线附近「浅削」", "直接点入三路最深处硬杀"],
@@ -649,8 +649,8 @@ public enum GoAcademyLibrary {
                 "残子被围且逃出价值小于大场时，果断弃子",
                 "弃子的核心是换取「先手」与外围「厚势」"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[弃子转换示范：白舍弃局部残子换取外围厚实，并抢先占领左侧大场。];B[pd];W[qf];B[nd];W[qc];B[qd];W[pc];B[od];W[pb];B[nc];W[dj])",
-            demoStartMove: 6
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[弃子转换示范：白舍弃角部两子残子换取外围厚实，并抢先占领左侧大场。];B[pd]C[黑 1 占右上星位。];W[qf]C[白 2 小飞挂角。];B[nd]C[黑 3 一间高夹施压。];W[qc]C[白 4 点三三取角试探。];B[qd]C[黑 5 外侧挡住。];W[pc]C[白 6 长出试图分断。];B[od]C[黑 7 粘住保持厚实。];W[pb]C[白 8 爬过连回。];B[nc]C[黑 9 稳稳连成外围铁壁。];W[dj]C[白 10 果断脱先占领左侧大场！舍小就大完成先手转换。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "tactic-double-hane",
@@ -664,8 +664,8 @@ public enum GoAcademyLibrary {
                 "连扳前先确认己方背后断点被断后能否弃子或征吃",
                 "被对手连扳时，优先观察能否直接扭断反击"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连扳手筋演示：黑连续扳住白棋头部，步调紧凑。];B[dd];W[de];B[ee];W[ed];B[fe];W[fd];B[ec])",
-            demoStartMove: 5
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连扳手筋演示：黑连续扳住白棋头部，步调紧凑有力。];B[dd]C[黑 1 占 D6。];W[de]C[白 2 贴靠。];B[ee]C[黑 3 第一扳！];W[ed]C[白 4 长出反击。];B[fe]C[黑 5 第二扳！形成紧凑连扳，压制白棋出头。];W[fd]C[白 6 试图反抗。];B[ec]C[黑 7 顺势断吃或补强断点，掌握主动！])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "tactic-cross-cut-rule",
@@ -679,8 +679,8 @@ public enum GoAcademyLibrary {
                 "遇到扭十字，先数清楚双方四块棋各自有几口气",
                 "优先往重要方向或己方援兵侧冷静「长出」"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[扭十字长一方演示：形成十字交叉后，黑冷静往左侧长出一子增气。];B[dd];W[ed];B[ee];W[de];B[ce])",
-            demoStartMove: 4,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[扭十字长一方演示：形成十字交叉后，黑冷静往左侧长出一子增气。];B[dd]C[黑 1 占 D6。];W[ed]C[白 2 靠在 E6。];B[ee]C[黑 3 扳在 E5。];W[de]C[白 4 扭断在 D5，局部形成「扭十字」！];B[ce]C[黑 5 遵循棋谚「扭十字长一方」，冷静在 C5 长出增气并施压！])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "局部形成「扭十字」互相分断时，棋谚推荐的第一反应是？",
                 options: ["长一方（冷静长出增气）", "两头都去打吃"],
@@ -700,8 +700,8 @@ public enum GoAcademyLibrary {
                 "看到对手两子并排直冲时，优先考虑「扳头」",
                 "三子头一般不轻易扳，以免被反断；二子头必扳"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[二子头必扳演示：白两子并排伸出，黑果断扳在二子头上压制。];B[dc];W[dd];B[cc];W[ed];B[fd])",
-            demoStartMove: 4
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[二子头必扳演示：白两子并排伸出，黑果断扳在二子头上压制。];B[dc]C[黑 1 占 D7。];W[dd]C[白 2 靠在 D6。];B[cc]C[黑 3 守角立住。];W[ed]C[白 4 长出，与 D6 形成并排二子！];B[fd]C[黑 5 遵循「二子头必扳」，果断扳在 F6 二子头上压制对手！])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "tactic-bamboo-joint",
@@ -967,8 +967,8 @@ public enum GoAcademyLibrary {
             title: "连接与分断：虎口、尖顶、扳断",
             subtitle: "棋形的筋与形",
             content: "1.「虎口」：三子围出一口空点，对手跳入即被吃（禁入前要看清气数），连接最稳固。\n2.「尖」与「飞」：斜线小步连接叫小尖，速度较快的是小飞，但要注意可能被对手「跨断」或「挖断」。\n3.「断吃」：对方两个断点未补时，果断扭断往往能分而食之。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5];B[dd];W[ed];B[dc];W[ee];B[cd];W[df];B[cf];W[de];B[ce];W[ec];B[eb];W[fc];B[fb];W[fd])",
-            demoStartMove: 6
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连接与分断演示：示范如何利用小尖、粘与扭断建立稳固棋形。];B[dd]C[黑 1 占 D6。];W[ed]C[白 2 贴靠。];B[dc]C[黑 3 冷静退守连接。];W[ee]C[白 4 长出。];B[cd]C[黑 5 构成坚固厚壁。];W[df]C[白 6 飞压试探断点。];B[cf]C[黑 7 扳住反击。];W[de]C[白 8 冲断黑棋！];B[ce]C[黑 9 反打稳稳接住。];W[ec]C[白 10 跳入试探。];B[eb]C[黑 11 挡住。];W[fc]C[白 12 长出。];B[fb]C[黑 13 扳紧。];W[fd]C[白 14 补强自身断点完成定型。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-endgame-yose",
@@ -976,8 +976,8 @@ public enum GoAcademyLibrary {
             title: "官子技巧与先手后手",
             subtitle: "收官阶段挽回或锁定胜局",
             content: "进入收官阶段（大场与死活已定），要优先抢占「双先官子」（谁先走到都是先手得目），再走「单先手官子」（己方先走后手方必须应，否则损失巨大），最后依次走最大目数的后手官子（常见如边路二路扳粘、一路立、小飞拐）。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5];B[ee];W[ge];B[cc];W[gg];B[cf];W[cg];B[df];W[dg];B[ef];W[fg];B[bg];W[bh];B[ch];W[dh];B[bf];W[bi])",
-            demoStartMove: 11
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[官子先手后手演示：示范双先、单先手二路扳粘在收官阶段的目数价值。]AB[ee][cc][cf][df][ef]AW[ge][gg][cg][dg][fg];B[bg]C[黑 1 抢先在 B3 二路扳！若白不应，黑将直接破光左下白空。];W[bh]C[白 2 被迫在 B2 挡住，落为后手应招。];B[ch]C[黑 3 继续先手打吃/立下搜刮边空！];W[dh]C[白 4 不得不在 D2 挡住补棋。];B[bf]C[黑 5 稳稳在 B4 粘住，先手便宜了多目实地！];W[bi]C[白 6 补在 B1 彻底收净边空。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-ko-fighting",
@@ -985,8 +985,8 @@ public enum GoAcademyLibrary {
             title: "劫争艺术与找劫材",
             subtitle: "打赢关键劫争的核心技巧",
             content: "发生打劫时，被提一方不能立刻回提，必须先在别处制造威胁（即「找劫材」）。\n好劫材往往藏在对方大龙的急所、角部二路潜伏的扳/打吃或高目拆边的分断点；当对方不得不应劫时，自己便可回提劫争，通过转换或赢劫取胜。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5];B[cc];W[eb];B[db];W[ed];B[dd];W[fc];B[ec];W[dc];B[gg];W[hg];B[ec];W[cg];B[df];W[dc])",
-            demoStartMove: 8
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[劫争与找劫材演示：黑提劫后白不能立刻回提，必须先在别处制造威胁（找劫材）。]AB[cd][de][dc][gc][hc][hb][bc][bd]AW[dd][ee][ec][fd][gb][hd][ic][ib][ia][fc][ab][ac];B[ed]C[黑 1 在 E6 提吃白 D6 一子，形成「打劫」！];W[gd]C[白 2 按规则不能立刻回提 D6，于是先在右下 G6 叫吃黑三子「找劫材」！];B[ha]C[黑 3 无法承受三子被吃，只得在 H9 应劫做活。];W[dd]C[白 4 借此机会在 D6 成功回提，把劫争主动权夺回手中！];B[bb]C[黑 5 立刻在左上 B8 叫吃白两子，寻找下一手反击劫材！])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-kobayashi-mini",
@@ -1049,8 +1049,8 @@ public enum GoAcademyLibrary {
             title: "大龙治孤与腾挪整形",
             subtitle: "孤棋先做眼，再谈脱身反击",
             content: "己方大龙深入敌阵陷入包围（孤棋）时：\n1. 「先谋眼形，后图出头」：靠、尖、虎口等先手整形手筋，往往能在几手之内定出两只眼位，或者逼迫对手补棋而借势逃出。\n2. 「弃子整形」：外侧一两子被吃并不可怕，只要换得中央厚实、顺利连回或先手做活即是成功的「腾挪」。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[治孤做眼示范：通过靠压与虎口先手整形，迅速做出两只真眼];B[cc];W[dd];B[dc];W[ed];B[ec];W[fc];B[fd];W[gd];B[fe];W[ge];B[ee];W[fb];B[eb];W[gc];B[db])",
-            demoStartMove: 10
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[治孤做眼示范：通过靠压与虎口先手整形，迅速做出两只真眼。];B[cc]C[黑 1 占左上。];W[dd]C[白 2 贴靠。];B[dc]C[黑 3 扳住。];W[ed]C[白 4 长出。];B[ec]C[黑 5 连扳。];W[fc]C[白 6 夹击分断。];B[fd]C[黑 7 断吃反击。];W[gd]C[白 8 长出施压。];B[fe]C[黑 9 压迫整形。];W[ge]C[白 10 挡住。];B[ee]C[黑 11 粘住构成厚壁。];W[fb]C[白 12 抢占二路试图破眼。];B[eb]C[黑 13 冷静挡住做眼！];W[gc]C[白 14 补棋连回。];B[db]C[黑 15 虎口做活！先谋眼形再图外围。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-eye-shapes",
@@ -1058,7 +1058,8 @@ public enum GoAcademyLibrary {
             title: "常见死活基本眼形速查",
             subtitle: "直三、曲三、丁四、刀把五口诀",
             content: "死活计算的高效秘诀就是熟记基本死活形（敌之要点即我之要点）：\n1.「直三」「曲三」：只有3目眼位，先下在正中者赢（「中间一点即死/活」）。\n2.「方四」：2×2四目空腔（除角部特殊曲四外）通常为净死。\n3.「丁四（笠帽四）」「刀把五」「梅花五」：均存在唯一一点真眼分离要点，先抢占交界中心点即可杀棋或做活。",
-            classicGameID: "study-9x9-opening-capture"
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[「直三」死活要点演示：3 目直空眼位，攻方只要抢先点在正中即死。]AB[ac][bc][cc][dc][eb][ea]AW[ab][bb][cb][db][da];B[ba]C[黑 1 直接点在直三正中 B9（「敌之要点即我之要点」）！白棋被分割，无法同时做出两只眼。];W[aa]C[白 2 试图在 A9 叫吃黑棋，但整个白块只剩 C9 最后一口气！];B[ca]C[黑 3 在 C9 落子，一举提走 6 颗白子！直三被点中正中即为净死。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "guide-diagnosis-variation",
@@ -1096,8 +1097,8 @@ public enum GoAcademyLibrary {
             title: "厚势不围空与急所防守",
             subtitle: "攻防兼备的中盘核心思想",
             content: "围棋格言「厚势不围空，莫压厚势」：\n1. 当己方在中腹或边上筑起无断点厚壁时，不要急着缩回墙脚围小空，而是利用厚势去逼攻对手孤棋或向远方大场拆边扩张。\n2. 相反，若己方有未安定薄棋（「孤棋」），必须先补强「形之急所」，切勿贪吃边角小利导致大龙被分断。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[厚壁形成后应主动压迫或占取大场扩张];B[dc];W[fc];B[dd];W[fd];B[de];W[gc];B[fe])",
-            demoStartMove: 7
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[厚势不围空示范：黑筑起铁壁后，主动向中央与右侧宽阔地带推进辐射。];B[dc]C[黑 1 占 D7。];W[fc]C[白 2 占 F7。];B[dd]C[黑 3 长出。];W[fd]C[白 4 跟着长出。];B[de]C[黑 5 连成无断点厚壁！];W[gc]C[白 6 退守边角实地。];B[fe]C[黑 7 不缩回墙脚围小空，而是向中腹 F5 跳出，发挥厚势辐射全局的威力！])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-high-approach-tsuke",
@@ -1149,8 +1150,8 @@ public enum GoAcademyLibrary {
             title: "9 路小棋盘开局与攻防",
             subtitle: "参考 OGS 9×9 Opening Explorer 实战要点",
             content: "在 9 路快棋中，全局空间只有 81 个交叉点，几乎没有纯粹的「大场」，每一步都直接关系接触战与边角平衡：\n1. 第 1 手最常见于天元（E5）或三四/四四（D5、E4、D4），天元兼顾四方战斗与征子引征，最为积极。\n2. 后手方（白棋）通常在肩冲或小飞应手后迅速占领边角实地，避免被黑棋在中央形成厚势一举压缩。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[9 路标准现代开局示范：黑占天元 E5 控制全局，白 D5 贴身针锋相对。];B[ee];W[de];B[df];W[ce];B[dg];W[cf];B[fd];W[ge])",
-            demoStartMove: 4
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[9 路标准现代开局示范：黑占天元 E5 控制全局，白 D5 贴身针锋相对。];B[ee]C[黑 1 抢占天元 E5！在 9 路小棋盘上，天元可同时兼顾四面八方与引征。];W[de]C[白 2 立刻在 D5 贴靠，避免黑棋在中央轻易成势。];B[df]C[黑 3 扳在 D4 展开接触战。];W[ce]C[白 4 退守 C5 守住左侧边空。];B[dg]C[黑 5 冷静长出保持气数。];W[cf]C[白 6 稳稳守住左侧实地。];B[fd]C[黑 7 转身向右上 F6 大场扩张！];W[ge]C[白 8 靠压限制黑棋右侧发展。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-star-high-pincer",
@@ -1200,8 +1201,8 @@ public enum GoAcademyLibrary {
             title: "守角比较：无忧角 vs 星位单关守角",
             subtitle: "占角之后怎么巩固才最有效率？",
             content: "「小飞守角（无忧角）」把小目角空守得滴水不漏；而星位「单关守角」或「大飞守角」虽然三三位置仍留有余地，但能更远地辐射边路与中腹。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[守角比较：右上星位单关守角，左下小目小飞守角。];B[pd];W[dd];B[nc];W[fc];B[qp];W[dp];B[qo];W[fq])",
-            demoStartMove: 6
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[守角比较：右上星位单关守角，左下小目小飞守角。];B[pd]C[黑 1 占右上星位。];W[dd]C[白 2 占左上星位。];B[nc]C[黑 3 单关守角（O17）！虽然三三仍有余味，但对上边辐射极广。];W[fc]C[白 4 对上边拆边限制。];B[qp]C[黑 5 占右下星位。];W[dp]C[白 6 占左下星位。];B[qo]C[黑 7 右下星位单关守角，贯彻取势步调。];W[fq]C[白 8 左下星位小飞守角（F3），角空最扎实。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-invasion-two-space",
@@ -1280,8 +1281,8 @@ public enum GoAcademyLibrary {
             title: "二连星布局与夹击方向",
             subtitle: "两角同占星位时，如何利用宽阔的一侧？",
             content: "黑棋在同一边连占两个星位形成「二连星」时，白棋若小飞挂角，黑棋通常选择从己方另一颗星位配合的一侧「夹击」或「飞压」，把对手逼向窄小方向或借势扩张右翼模样。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[二连星方向选择：黑 5 边星配合，白挂角后黑从宽阔方向夹击。];B[pd];W[dd];B[pp];W[dp];B[pj];W[qf];B[nd])",
-            demoStartMove: 5,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[二连星方向选择：黑 5 边星配合，白挂角后黑从宽阔方向夹击。];B[pd]C[黑 1 占右上星位。];W[dd]C[白 2 占左上星位。];B[pp]C[黑 3 占右下星位，构成「二连星」。];W[dp]C[白 4 占左下星位。];B[pj]C[黑 5 在右星阵拆边，把右侧张成大模样。];W[qf]C[白 6 小飞挂入右上角，试图破坏黑二连星阵势。];B[nd]C[黑 7 从上边宽阔侧夹击！逼白棋往窄处走或与己方右阵抗衡。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "己方同一条边上有两个星位配合时，对手挂角我方通常优先从哪一侧阻挡或夹击？",
                 options: ["有己方援兵配合、空间更宽阔的一侧", "完全相反的空角侧"],
@@ -1297,8 +1298,8 @@ public enum GoAcademyLibrary {
             title: "错小目经典平衡布局",
             subtitle: "攻守兼备、最耐玩的传统布局结构",
             content: "两角小目朝不同方向摆放称为「错小目」（如右上面向右侧、左下指向上方）。它不像二连星那样偏重模样，而是能灵活地向四个方向守角、挂角或拆边，适合稳健平衡型棋手。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[错小目布局示范：黑右上与左下小目方向错开，随后稳健守角。];B[qd];W[dd];B[cp];W[pp];B[oc];W[dp];B[eq])",
-            demoStartMove: 5
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[错小目布局示范：黑右上与左下小目方向错开，随后稳健守角。];B[qd]C[黑 1 占右上小目（面向上边）。];W[dd]C[白 2 占左上星位。];B[cp]C[黑 3 占左下小目（面向左边），形成攻守兼备的「错小目」。];W[pp]C[白 4 占右下星位。];B[oc]C[黑 5 右上小飞守角（无忧角），角空滴水不漏。];W[dp]C[白 6 立刻挂入左下角。];B[eq]C[黑 7 一间低夹/小飞应手，灵活展开下边战役。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-two-space-low-pincer",
@@ -1319,8 +1320,8 @@ public enum GoAcademyLibrary {
             title: "定式之后的「余味」与补棋时机",
             subtitle: "定式走完并不代表局部彻底结束",
             content: "很多初学者背完定式后就以为局部万事大吉，其实不少定式还留有隐蔽的断点、打吃或征子「余味」。中盘时要学会观察这些余味，既可当成极佳的「劫材」，也要防备对手利用余味反击。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[定式余味示范：白补角后黑外侧厚实，仍保留对边路薄味的利用。];B[pd];W[qc];B[qd];W[pc];B[oc];W[ob];B[nc];W[nb];B[mc];W[pb];B[nd])",
-            demoStartMove: 8,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[定式余味示范：白补角后黑外侧厚实，仍保留对边路薄味的利用。];B[pd]C[黑 1 占右上星位。];W[qc]C[白 2 直接点三三。];B[qd]C[黑 3 挡住。];W[pc]C[白 4 长出。];B[oc]C[黑 5 扳住！];W[ob]C[白 6 扳角争先。];B[nc]C[黑 7 长出保持压迫。];W[nb]C[白 8 跟着扳。];B[mc]C[黑 9 稳健长出筑壁。];W[pb]C[白 10 退回补角活棋。];B[nd]C[黑 11 粘住补强！此时外侧铁厚，且将来在 P18/M18 一带仍留有搜刮或劫材「余味」。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "围棋术语中，局部定式结束后依然潜藏的断点、打吃等可利用手段称为什么？",
                 options: ["余味（Aji）", "双活", "禁入点"],
@@ -1565,9 +1566,7 @@ public enum GoAcademyLibrary {
                 "tactic-sacrifice-tenuki",
                 "rule-ko-fighting",
                 "rule-endgame-yose",
-                "tactic-monkey-jump-yose",
-                "classic-ear-reddening-note",
-                "classic-alphago-g4-note"
+                "tactic-monkey-jump-yose"
             ]
         )
     ]
