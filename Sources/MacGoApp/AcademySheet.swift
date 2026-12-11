@@ -474,8 +474,8 @@ struct GoAcademySheet: View {
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 20)
             } else {
-                ForEach(filteredLessons) { lesson in
-                    lessonCard(lesson, sequenceNumber: lesson.stepNumber, showCategoryBadge: isSearching)
+                ForEach(Array(filteredLessons.enumerated()), id: \.element.id) { idx, lesson in
+                    lessonCard(lesson, sequenceNumber: isSearching ? lesson.stepNumber : (idx + 1), showCategoryBadge: isSearching)
                 }
             }
         }

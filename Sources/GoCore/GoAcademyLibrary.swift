@@ -249,7 +249,7 @@ public enum GoAcademyLibrary {
                 "「长 / 尖」重在稳固联络与长气",
                 "「跳 / 小飞」重在兼顾扩张速度与防断"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[基本步法演示：认识占角、小飞、单关跳与小尖。];B[cc]C[黑 1 占 C7（三三位置）。];W[gg]C[白 2 占右下角 G3。];B[ec]C[黑 3 落在 E7，与 C7 直线隔一格，称为「单关跳」。];W[ge]C[白 4 从 G3 跳到 G5，同样是单关跳扩张。];B[ce]C[黑 5 落在 C5，向下再走一记「单关跳」。];W[eg]C[白 6 在 E3 小飞/跳入，向下方发展。];B[dd]C[黑 7 落在 D6，紧贴斜角称为「小尖」，把两边稳稳连起。])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[基本步法演示：依次认识单关跳、小飞、扳与小尖。];B[cc]C[黑 1 占 C7（三三位置）。];W[gg]C[白 2 占右下角 G3。];B[ec]C[黑 3 落在 E7，与 C7 直线隔一格，称为「单关跳」。];W[ge]C[白 4 从 G3 跳到 G5，同样是单关跳扩张。];B[gd]C[黑 5 落在 G6，与 E7 呈日字对角，称为「小飞」。];W[fd]C[白 6 在 F6 贴靠黑子试探。];B[fe]C[黑 7 紧贴白子斜角挡住，称为「扳」，压制白棋出头！];W[ce]C[白 8 在左侧 C5 占边。];B[dd]C[黑 9 落在 D6，紧贴 C7 斜角称为「小尖」，稳固连接。])",
             demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "类似中国象棋里「马走日」的斜线步法，在围棋中称为什么？",
@@ -383,7 +383,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "tactic-corner-side-center",
-            category: .tactics,
+            category: .joseki,
             stepNumber: 5,
             levelBadge: "入门",
             title: "金角银边草肚皮（开局效率）",
@@ -398,7 +398,7 @@ public enum GoAcademyLibrary {
         ),
         AcademyLesson(
             id: "rule-handicap",
-            category: .tactics,
+            category: .beginner,
             stepNumber: 6,
             levelBadge: "入门",
             title: "让子棋与贴目规则",
@@ -1025,15 +1025,6 @@ public enum GoAcademyLibrary {
                 "想积极作战时可改走 O15 斜飞，进入复杂的「妖刀」系列"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位一间低夹点三三简明定型：白取角地，黑筑外势后拆边。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角。];B[mc]C[黑 3 一间低夹，严厉压缩白棋边路空间。];W[qc]C[白 4 果断反点三三（R17），舍外取角。];B[qd]C[黑 5 外挡，顺势与上边构筑厚壁。];W[pc]C[白 6 爬过扩大角部眼位。];B[od]C[黑 7 顺势连回外侧一子，厚势极佳。];W[pb]C[白 8 扳/爬扩大角空。];B[pe]C[黑 9 稳健长出保持厚实。];W[qb]C[白 10 虎/爬活角。];B[oe]C[黑 11 补强外侧断点，不给白棋反断借用。];W[kc]C[白 12 抢先在上边拆边扩展（也可由黑先手拆边或他投）。];B[qf]C[黑 13 转身巩固右侧阵地，全局步调流畅。])",
-            demoStartMove: 0
-        ),
-        AcademyLesson(
-            id: "rule-handicap-komi",
-            category: .tactics,
-            title: "让子棋策略与贴目规则",
-            subtitle: "不同棋力对抗的平衡法则",
-            content: "1.「分先贴目」：棋力相当时黑先走，因先手优势需贴给白方 7.5 目（中国数子法黑需 185 子才胜）。\n2.「让子棋」：棋力相差时黑方在星位预先摆 2–9 子、白方先行且仅贴 0.5 目（和棋白胜）。黑棋应以补强断点、大场拆边为主，不与白棋在局部无理纠缠。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[0.5]HA[4]C[19 路让四子局防守策略：黑棋稳守角地、补强断点，切忌无理纠缠。]AB[pd][dp][pp][dd];W[qf]C[白 1 小飞挂右上角，试探黑棋应法。];B[nc]C[黑 2 简明一间跳/单关守角，稳固角空并辐射上边。];W[rd]C[白 3 尝试从三三方向试探。];B[qc]C[黑 4 冷静护角，不给白棋轻易在角内折腾的机会。];W[qi]C[白 5 向右侧拆边安定，黑棋全盘依然保持厚实领先。])",
             demoStartMove: 0
         ),
         AcademyLesson(
