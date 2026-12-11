@@ -132,7 +132,7 @@ public enum GoAcademyLibrary {
                 "被叫吃时优先考虑「长出」或「粘接」来增加气数",
                 "看到对手棋形有斜角断点时，可观察能否直接冲断"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连接与切断演示：用「虎口」稳稳连成一片。]PB[黑方教学]PW[白方教学];B[dd]C[黑 1 占 D6。];W[de];B[ee]C[黑 3 在 E5 托，形成斜角联络。];W[ef];B[fd]C[黑 5 占 F6，形成隔一路的虎口雏形。];W[ce];B[ed]C[黑 7 落子 E6「虎口」连接！三颗黑子稳稳连成一块，白棋无法分断。])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[连接与切断演示：用「虎口」稳稳连成一片。]PB[黑方教学]PW[白方教学];B[dd]C[黑 1 占 D6。];W[de]C[白 2 在 D5 贴靠施压。];B[ee]C[黑 3 在 E5 托，形成斜角联络。];W[ef]C[白 4 在 E4 扳，试图阻断黑棋向右发展。];B[fd]C[黑 5 占 F6，形成隔一路的虎口雏形。];W[ce]C[白 6 在 C5 虎视眈眈，瞄准黑棋 E6 断点。];B[ed]C[黑 7 落子 E6「虎口」连接！三颗黑子稳稳连成一块，白棋无法分断。])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-18-cut-and-capture"
         ),
@@ -212,7 +212,7 @@ public enum GoAcademyLibrary {
                 "双方共用最后几口公气，谁先紧气谁被反杀",
                 "终局点目时双活双方都是活棋，切忌画蛇添足去紧气"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[双活（Seki）经典棋形：黑 1 封住外气后，角上黑三子与白棋块共用 (1,1) 与 (2,0) 两口公气，谁先紧气谁就被反吃，因此双方均活。]AB[aa][ab][ba][bd][cd][dd][ed][ec][eb][ea]AW[ac][bc][cc][cb][dc][db][da];B[ad])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[双活（Seki）经典棋形：黑 1 封住外气后，角上黑三子与白棋块共用 B8 与 C9 两口公气，谁先紧气谁就被反吃，因此双方均活。]AB[aa][ab][ba][bd][cd][dd][ed][ec][eb][ea]AW[ac][bc][cc][cb][dc][db][da];B[ad]C[黑 1 在 A6 封住白棋最后一口外气！现在双方共用 B8 与 C9 两口公气，谁先紧气都会自撞剩 1 气而被对方反提，形成「双活」。])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-58-corner-seki-avoid-ko"
         ),
@@ -228,8 +228,8 @@ public enum GoAcademyLibrary {
                 "双方连续两手「虚着」即进入终局点目",
                 "中国规则：子空皆地，分先黑贴 7.5 目（让子局贴 0.5 目）"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[终局数子示意：黑棋稳围左侧、白棋稳围右侧，双方确认无争点后即可虚着结算。]AB[ca][cb][cc][cd][ce][cf][cg][ch][ci]AW[fa][fb][fc][fd][fe][ff][fg][fh][fi];B[da];W[ea])",
-            demoStartMove: 2,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[终局数子示意：黑稳围左侧、白稳围右侧，收完最后边界后即可连续虚着进入数子。]AB[da][db][dc][dd][de][df][dg][dh][di]AW[fa][fb][fc][fd][fe][ff][fg][fh][fi];B[ee]C[黑 1 占中路边界要点 E5。];W[ef]C[白 2 在 E4 挡住完成双方边界划分！此时棋盘已无争点，双方连续「虚着」即可点目算胜负。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "棋局进行中，双方连续几手选择「虚着」（停一手）会正式进入终局点目？",
                 options: ["连续 1 手", "连续 2 手", "连续 3 手"],
@@ -249,7 +249,7 @@ public enum GoAcademyLibrary {
                 "「长 / 尖」重在稳固联络与长气",
                 "「跳 / 小飞」重在兼顾扩张速度与防断"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[基本步法演示：认识占角、小飞、单关跳与小尖。];B[cc]C[黑 1 占 C7（三三位置）。];W[gg];B[ec]C[黑 3 落在 E7，与 C7 直线隔一格，称为「单关跳」。];W[ge];B[ce]C[黑 5 落在 C5，也是「单关跳」。];W[eg];B[dd]C[黑 7 落在 D6，紧贴斜角称为「小尖」，把两边稳稳连起。])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[基本步法演示：认识占角、小飞、单关跳与小尖。];B[cc]C[黑 1 占 C7（三三位置）。];W[gg]C[白 2 占右下角 G3。];B[ec]C[黑 3 落在 E7，与 C7 直线隔一格，称为「单关跳」。];W[ge]C[白 4 从 G3 跳到 G5，同样是单关跳扩张。];B[ce]C[黑 5 落在 C5，向下再走一记「单关跳」。];W[eg]C[白 6 在 E3 小飞/跳入，向下方发展。];B[dd]C[黑 7 落在 D6，紧贴斜角称为「小尖」，把两边稳稳连起。])",
             demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "类似中国象棋里「马走日」的斜线步法，在围棋中称为什么？",
@@ -270,8 +270,8 @@ public enum GoAcademyLibrary {
                 "先角后边再中腹，保持棋块连成一片",
                 "少下无意义的「自己撞气」，随时留意叫吃"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[9路完整实战示范：占角 -> 接触战 -> 定型边界。];B[ee];W[cc];B[ge];W[cg];B[ce];W[de];B[dd];W[cd];B[df];W[cf];B[dg];W[ec])",
-            demoStartMove: 8
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[9路完整实战示范：占角 -> 接触战 -> 定型边界。];B[ee]C[黑 1 先占天元 E5，辐射全局。];W[cc]C[白 2 占左上角 C7，抢占实地。];B[ge]C[黑 3 在右侧 G5 占领大场。];W[cg]C[白 4 守住左下角 C3。];B[ce]C[黑 5 靠入 C5，展开左侧接触战。];W[de]C[白 6 扳住抵抗。];B[dd]C[黑 7 反扳争夺主动权。];W[cd]C[白 8 粘住护角。];B[df]C[黑 9 顺势下长，稳定中间阵地。];W[cf]C[白 10 挡住左下边空。];B[dg]C[黑 11 继续压迫延伸边界。];W[ec]C[白 12 抢占上边 E7，完成初期定型。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-bad-shapes-intro",
@@ -285,7 +285,7 @@ public enum GoAcademyLibrary {
                 "没有被对手逼迫时，尽量不走「空三角」",
                 "保护自己棋块的外气，不要轻易自己撞气"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[愚形三角警示：避免无谓撞出低效的「空三角」。];B[dd];W[ed];B[de]C[黑 3 粘住后，与 D6、E5 的白子对峙。];W[ee];B[ec]C[黑 5 试图从上方扳压。];W[dc];B[cc]C[黑 7 在此形成了效率较低的 L 形「空三角」，未增加眼位且气数有限。];W[db])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[愚形三角警示：避免无谓撞出低效的「空三角」。];B[dd]C[黑 1 占 D6。];W[ed]C[白 2 贴靠。];B[de]C[黑 3 粘住后，与 D6、E5 的白子对峙。];W[ee]C[白 4 长出，继续施压。];B[ec]C[黑 5 试图从上方扳压。];W[dc]C[白 6 反扳挡住。];B[cc]C[黑 7 在此形成了效率较低的 L 形「空三角」，未增加眼位且气数有限。];W[db]C[白 8 顺势抢占二路要点，黑棋外势尽失。])",
             demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "三颗己方棋子连成 L 形且内角没有对方棋子逼迫，这种低效棋形通常称为什么？",
@@ -306,8 +306,8 @@ public enum GoAcademyLibrary {
                 "前 10 手围绕四个角和边路大场展开",
                 "学会「脱先」换取全局更大价值"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[19 路标准开局节奏：先占四角，再挂角与拆边扩张。];B[pd];W[dp];B[pp];W[dd];B[fq];W[cn];B[qf];W[nc];B[jd])",
-            demoStartMove: 6,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[19 路标准开局节奏：先占四角，再挂角与拆边扩张。];B[pd]C[黑 1 先占右上星位 Q16。];W[dp]C[白 2 占左下星位 D4。];B[pp]C[黑 3 占右下星位 Q4。];W[dd]C[白 4 占左上星位 D16，四角各有所属。];B[fq]C[黑 5 小飞挂左下角，展开角部攻防。];W[cn]C[白 6 顺势向左边一间高跳守角兼拆边。];B[qf]C[黑 7 转身守住右上角并扩张右侧。];W[nc]C[白 8 小飞挂入右上，试探黑棋方向。];B[jd]C[黑 9 上边拆边呼应，抢占大场。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "19 路棋盘开局阶段，最优先抢占的位置通常是哪里？",
                 options: ["四个角部（星位或小目）", "天元正中心", "一路边角"],
@@ -329,7 +329,7 @@ public enum GoAcademyLibrary {
                 "中腹真眼至少占 3 个斜角，边上至少 2 个，角上必须占 1 个",
                 "斜角失守的眼位通常是假眼，气紧时可直接扑入破眼"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[假眼破眼演示：白虽在角上看似有眼，但斜角 (1,1) 与 (2,1) 均被黑占，黑 1 扑入 (0,0) 直接破眼提子。]AB[bb][cb][da][db][dc][dd][de][df][cf][bf][af]AW[ba][ca][ab][ac][bc][cc][cd][ce][be][ae][ad];B[aa];W[ba];B[ca])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[假眼破眼演示：斜角被占时眼位随时可能变成「假眼」，被对手扑入提子。]AB[bb][cb][cc][bc][ca][ad]AW[ab][ba];B[ac]C[黑 1 在 A7 堵住！现在 A9 看似被白两子围住，但斜角 B8 已被黑占，A8 与 B9 互不相连！];W[gg]C[白 2 若脱先下别处，角上两子已成各自仅剩 1 气的「假眼」。];B[aa]C[黑 3 直接落子 A9，同时提走 A8、B9 两颗白子！])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-8-throw-in-false-eye"
         ),
@@ -361,7 +361,7 @@ public enum GoAcademyLibrary {
                 "判断口诀：对手粘接后如果整体依然只剩 1 口气，就是接不归",
                 "防守时先数清粘上后有几口气，避免盲目粘接整块送死"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[接不归演示：黑 1 在 (3,0) 打吃，白 2 若在 (2,1) 粘接则会连同五子只剩一口气，被黑 3 一举提光。]AB[aa][ab][ac][bc][cc][dd][ed][ec][eb][ea]AW[ba][bb][ca][db];B[da];W[cb];B[dc])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[接不归演示：黑 1 打吃后，白若粘接则整块只剩一口气，被黑一举提光。]AB[aa][ab][ac][bc][cc][dd][ed][ec][eb][ea]AW[ba][bb][ca][db];B[da]C[黑 1 在 D9 打吃白棋 C9 与 B9 两子！];W[cb]C[白 2 若贪图在 C8 粘接连回 D8，整块 4 颗白子反而只剩 D7 最后 1 口气！];B[dc]C[黑 3 在 D7 落子，一举提走 4 颗白子！这就是「接不归」。])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-9-connect-and-die"
         ),
@@ -377,7 +377,7 @@ public enum GoAcademyLibrary {
                 "征子前先沿 45° 斜线看清前方有没有对方的「引征」",
                 "征子不利时，考虑退一步用「枷吃」封锁去路"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[征子（扭羊头）完整演示：黑棋连续斜线叫吃白棋，一路追赶至边角全歼。]PB[黑方教学]PW[白方教学]AB[cd][dc][ce]AW[dd];B[ed]C[黑 1 在 E6 叫吃白 D6，迫使白棋只能往 E5 方向逃跑。];W[de];B[df];W[ee];B[fe];W[ef];B[eg];W[ff];B[gf];W[fg];B[fh];W[gg];B[hg];W[gh];B[gi];W[hh];B[ih];W[hi]C[白 18 逃到边线已无路可走，整条大龙只剩 J1 一口气。];B[ii]C[黑 19 在 J1 落子，一举全歼 10 颗白棋！])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[征子（扭羊头）完整演示：黑棋连续斜线叫吃白棋，一路追赶至边角全歼。]PB[黑方教学]PW[白方教学]AB[cd][dc][ce]AW[dd];B[ed]C[黑 1 在 E6 叫吃白 D6，迫使白棋只能往 E5 方向逃跑。];W[de]C[白 2 被迫长出。];B[df]C[黑 3 紧接着从上方叫吃！];W[ee]C[白 4 再次被迫逃跑，气数始终只有 2 气。];B[fe]C[黑 5 继续扭羊头叫吃！];W[ef]C[白 6 往右下逃窜。];B[eg]C[黑 7 追击叫吃！];W[ff]C[白 8 长出，但前方就是边线。];B[gf]C[黑 9 紧逼叫吃！];W[fg]C[白 10 逃出。];B[fh]C[黑 11 叫吃。];W[gg]C[白 12 长出。];B[hg]C[黑 13 叫吃。];W[gh]C[白 14 逃跑。];B[gi]C[黑 15 叫吃。];W[hh]C[白 16 逃跑。];B[ih]C[黑 17 叫吃！];W[hi]C[白 18 逃到边线已无路可走，整条大龙只剩 J1 一口气。];B[ii]C[黑 19 在 J1 落子，一举全歼 10 颗白棋！])",
             demoStartMove: 0,
             practicePuzzleID: "tsumego-4-net"
         ),
@@ -393,8 +393,8 @@ public enum GoAcademyLibrary {
                 "开局前 4 手优先占四个空角（星位 4-4 或小目 3-4）",
                 "角占完后再往边路拆边或挂角，最后才经营中腹"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[金角银边草肚皮：角部只需少量棋子即可借两条边线围空，中腹则四面漏风。];B[cc];W[gc];B[gg];W[cg];B[ee])",
-            demoStartMove: 4
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[7.5]C[金角银边草肚皮：对比角部、边路与中腹围空效率的差异。];B[cc]C[黑 1 占左上角 C7（三三）：角上借两条边线，只需少量棋子就能稳围一角（「金角」）。];W[gc]C[白 2 占右上角 G7：同样抢占效率最高的角部。];B[ce]C[黑 3 占左边三路 C5：边路只能借一条边线围空，效率次之（「银边」）。];W[ge]C[白 4 占右边三路 G5：同样在边路扩张。];B[ee]C[黑 5 落子天元 E5：中腹四面漏风最难围空，通常只用于配合周边作战（「草肚皮」）。])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "rule-handicap",
@@ -738,7 +738,7 @@ public enum GoAcademyLibrary {
                 "白取约 10 余目角空，黑得外势与先手，全盘大体两分"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[星位点三三标准定型：黑占星位 Q16，白直接点三三 R17 抢占角地。];B[pd]C[黑 1 占右上星位 Q16。];W[qc]C[白 2 直接点三三（R17），试探黑棋挡的方向。];B[qd]C[黑 3 阻挡方向决定外势朝向（此处挡向右边，顺势往上边发展外势）。];W[pc]C[白 4 爬进角部准备做活。];B[oc]C[黑 5 连扳扩张外势。];W[ob]C[白 6 必须先扳一手扩大眼位，若直接退缩则角空太小。];B[nc]C[黑 7 简明退，外侧不留断点；若改在 Q18 二段扳则更激烈但会留劫味。];W[nb]C[白 8 爬过先手活角（或直接在 P18 粘/立）。];B[mc]C[黑 9 长出筑壁，至此定型：白得角空，黑得厚势与上边发展权。])",
-            demoStartMove: 1
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-knight-approach",
@@ -752,7 +752,7 @@ public enum GoAcademyLibrary {
                 "夹击前先看边上是否有己方接应子，无援兵宜稳守"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[星位小飞挂基础定型：白小飞挂后，黑一间跳守角兼顾边路发展。];B[pd]C[黑 1 占星位 Q16。];W[nc]C[白 2 小飞挂角（O17），试探黑棋应法。];B[pf]C[黑 3 单关跳/小飞守角方向（Q14），保住角空并准备向右边扩张；白常见在 K17 拆三安定。];W[kc]C[白 4 拆边安定（立二拆三标准距离），双方和平两分。])",
-            demoStartMove: 1
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-komoku-shimari",
@@ -808,7 +808,7 @@ public enum GoAcademyLibrary {
                 "定型后白外势有 K17 拆边配合，黑角部扎实但注意二路余味"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[小目托退定式示范：和平稳健、攻守分寸极佳的基础定式。];B[qd]C[黑 1 占小目 R16。];W[oc]C[白 2 小飞挂角（P17）。];B[pe]C[黑 3 在 Q15 上托反击，准备先手护角。];W[od]C[白 4 贴住上扳（P16），强硬扩张外侧。];B[qe]C[黑 5 在 R15 简明退，稳稳守住角空且外侧无断点。];W[kc]C[白 6 遵循「立二拆三」拆到 L17 安定，双方各自满意。])",
-            demoStartMove: 1
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-chinese-fuseki",
@@ -821,8 +821,8 @@ public enum GoAcademyLibrary {
                 "高中国流重中腹大模样，低中国流重边路实地",
                 "对手一旦挂角或浅削，立刻借边星援兵展开夹击"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[中国流布局示范：星位、小目与边星三点呼应，围空与攻击兼备。];B[pd]C[黑 1 占右上星位。];W[dd];B[qp]C[黑 3 占右下小目（R4），朝向右侧边路呼应。];W[dp];B[qj]C[黑 5 落子 R10（若落在 Q9 则为「低中国流」），中国流阵型完成。])",
-            demoStartMove: 1
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[中国流布局示范：星位、小目与边星三点呼应，围空与攻击兼备。];B[pd]C[黑 1 占右上星位 Q16。];W[dd]C[白 2 占左上星位 D16。];B[qp]C[黑 3 占右下小目（R4），朝向右侧边路呼应。];W[dp]C[白 4 占左下星位 D4。];B[qj]C[黑 5 落子 R10（若落在 Q9 则为「低中国流」），中国流阵型完成。])",
+            demoStartMove: 0
         ),
 
         // MARK: - 3. 名局精解
@@ -1115,7 +1115,7 @@ public enum GoAcademyLibrary {
             title: "死活聚杀秘诀：直三·曲三·花五",
             subtitle: "点中即死与「先手留后眼」实战判断",
             content: "实战中判断边角大块生死，往往不用从头算到底，记住常见「五形杀棋口诀」即可秒判：\n1.「直三」「曲三」「丁四」：内部三目或丁字形四目只有一个「中心交叉点」可同时隔断两眼，黑先点中即死，白先占中则两眼活。\n2.「刀把五」「梅花五」：内部五目也仅有一个关键中点（花心/刀把节），抢到中点即可将对方分割成无法连成两眼的死形！",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[角部「曲三」聚杀实战要点：黑 1 点入 (1,0) 中点，白即便提子也只剩假眼。]AB[da][db][dc][cd][bd][ad]AW[ab][ac][bc][cc][cb][ca];B[ba];W[aa];B[bb])",
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[9]KM[0.5]C[角部「曲三」聚杀实战要点：黑 1 点入 B9 中点，白即便提子也只剩假眼。]AB[da][db][dc][cd][bd][ad]AW[ab][ac][bc][cc][cb][ca];B[ba]C[黑 1 点在曲三交界正中 B9！强行破除两眼分离。];W[aa]C[白 2 若在 A9 试图做眼并紧气，但整块白棋外气已绝。];B[bb]C[黑 3 在 B8 落子，一举提走全部 7 颗白子！])",
             demoStartMove: 0
         ),
         AcademyLesson(
@@ -1212,8 +1212,8 @@ public enum GoAcademyLibrary {
             title: "拆二被打入的基础应对",
             subtitle: "三路拆二并不是绝对安全，如何防打入？",
             content: "三路「立二拆三」通常稳固，但若是单子「拆二」，对方直接从中间打入时，守方需要根据周围厚薄选择靠压一方弃掉另一边，或尖顶强硬分断反击。",
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[拆二打入演示：黑打入白三路拆二中间，双方展开边路分断攻防。];B[pd];W[dd];B[fc];W[df];B[jc];W[lc];B[kc];W[kd];B[ld])",
-            demoStartMove: 7
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[拆二打入演示：白在上边 F17-J17 拆二，黑直接从正中 H17 打入破空。];B[pd]C[黑 1 占右上星位。];W[dd]C[白 2 占左上星位。];B[pp]C[黑 3 占右下星位。];W[fc]C[白 4 在上边 F17 守角。];B[dp]C[黑 5 占左下星位。];W[ic]C[白 6 从 F17 向右「拆二」到 J17（中间隔两格）。];B[hc]C[黑 7 直接打入拆二正中 H17！试探白棋从哪一侧压迫。];W[hd]C[白 8 在 H16 镇头压住，优先封锁黑棋向中腹出头。];B[gc]C[黑 9 向左侧 G17 靠出联络。];W[gd]C[白 10 跟着在 G16 贴住保持外势完整。];B[hb]C[黑 11 在 H18 虎/爬过做活，成功破除白棋拆二实地！])",
+            demoStartMove: 0
         ),
         AcademyLesson(
             id: "joseki-star-large-knight",
@@ -1249,8 +1249,8 @@ public enum GoAcademyLibrary {
                 "点三三会送给对手外势，务必观察外势是否正中对手下怀",
                 "对手大模样已成形时，先侵消或挂角比直接点三三更明智"
             ],
-            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[点三三时机示范：在有外围子力呼应的配置下抢占角地实惠。];B[pd];W[dp];B[pp];W[dd];B[qf]C[黑 5 先在右侧拆边布势，再伺机点三三。];W[qc]C[白 6 趁黑外侧尚未封锁直接点三三，抢占角空。];B[qd];W[pc];B[od];W[nb]C[白 10 活角，因黑右侧已有 R14 一子，白棋成功限制了黑棋的厚势效率。])",
-            demoStartMove: 4,
+            demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[点三三时机示范：在有外围子力呼应的配置下抢占角地实惠。];B[pd]C[黑 1 占右上星位 Q16。];W[dp]C[白 2 占左下星位 D4。];B[pp]C[黑 3 占右下星位 Q4。];W[dd]C[白 4 占左上星位 D16。];B[qf]C[黑 5 先在右侧小飞/拆边布势，准备构筑右侧大模样。];W[qc]C[白 6 趁黑外侧尚未封锁直接点三三，抢占角空。];B[qd]C[黑 7 挡在右侧，配合 R14 巩固右翼。];W[pc]C[白 8 爬过扩大角部眼位。];B[od]C[黑 9 稳健长出（或扳），保持外势完整。];W[nb]C[白 10 活角，因黑右侧已有 R14 一子，白棋成功限制了黑棋的厚势效率。])",
+            demoStartMove: 0,
             quickQuiz: AcademyQuiz(
                 question: "对方在星位附近外势本来就很强时，直接点三三容易带来什么风险？",
                 options: ["帮对方把外势走得更厚，辐射整个中腹或大模样", "必定被直接吃掉角部", "会立刻输掉贴目"],
@@ -1490,6 +1490,7 @@ public enum GoAcademyLibrary {
                 "rule-basic-shapes",
                 "rule-bad-shapes-intro",
                 "rule-first-9x9-game",
+                "joseki-9x9-opening",
                 "rule-19x19-transition"
             ]
         ),
@@ -1498,17 +1499,17 @@ public enum GoAcademyLibrary {
             stageNumber: 2,
             title: "第二阶段 · 吃子战术与常用手筋",
             levelRange: "20K – 12K",
-            summary: "熟练运用双打吃、倒扑、接不归、征子与枷吃等吃子手段，建立棋形联络感。",
+            summary: "从门吃抱吃起步，掌握双打吃、倒扑、接不归、征子枷吃与常用联络手筋。",
             lessonIDs: [
-                "rule-false-eye",
+                "tactic-atari-capture-patterns",
                 "rule-snapback-double-atari",
                 "rule-connect-and-die",
                 "rule-ladder-net",
-                "tactic-atari-capture-patterns",
                 "tactic-connect-cut-shapes",
                 "tactic-bamboo-joint",
-                "tactic-double-hane",
                 "tactic-cross-cut-rule",
+                "tactic-two-stone-edge",
+                "tactic-double-hane",
                 "tactic-wedge-clamp",
                 "tactic-monkey-jump-connect"
             ]
@@ -1518,31 +1519,31 @@ public enum GoAcademyLibrary {
             stageNumber: 3,
             title: "第三阶段 · 死活要诀与对杀攻防",
             levelRange: "12K – 6K",
-            summary: "掌握常见死活聚杀棋形、对杀延气与滚打包收/倒脱靴/大头鬼等逆转手筋。",
+            summary: "识别真假眼，掌握直三/曲三/板六聚杀、对杀延气与滚打包收/金鸡独立等手筋。",
             lessonIDs: [
+                "rule-false-eye",
                 "rule-eye-shapes",
                 "rule-eye-kill-shapes",
+                "tactic-l-group-bent-six",
                 "rule-liberty-race",
                 "tactic-extend-liberties",
                 "tactic-squeeze-tesuji",
                 "tactic-golden-chicken",
                 "tactic-under-the-stones",
-                "tactic-turtle-head",
                 "tactic-big-head-ghost",
-                "tactic-l-group-bent-six"
+                "tactic-turtle-head"
             ]
         ),
         CurriculumStage(
             id: "stage-4-fuseki-joseki",
             stageNumber: 4,
-            title: "第四阶段 · 布局框架与基础常型",
+            title: "第四阶段 · 19 路布局框架与基础常型",
             levelRange: "10K – 2K",
             summary: "掌握金角银边草肚皮、基本挂角守角、点三三基础及大局拆边方向（大型定式见「定式专题」）。",
             lessonIDs: [
                 "tactic-corner-side-center",
-                "joseki-9x9-opening",
-                "joseki-knight-approach",
                 "joseki-corner-enclosures",
+                "joseki-knight-approach",
                 "joseki-33",
                 "joseki-33-timing",
                 "joseki-komoku-totui",
