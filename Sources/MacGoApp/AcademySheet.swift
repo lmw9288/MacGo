@@ -703,6 +703,38 @@ struct GoAcademySheet: View {
                     quickQuizBox(lessonID: lesson.id, quiz: quiz)
                 }
 
+                if !lesson.realGameRefs.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("真实名局出处", systemImage: "books.vertical.fill")
+                            .font(.caption2.bold())
+                            .foregroundStyle(.orange)
+                        ForEach(Array(lesson.realGameRefs.enumerated()), id: \.offset) { _, ref in
+                            HStack(spacing: 8) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(ref.title)
+                                        .font(.caption.bold())
+                                    Text(ref.detail)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if let gid = ref.classicGameID,
+                                   let classic = ClassicGamesLibrary.all.first(where: { $0.id == gid }) {
+                                    Button(ref.jumpMove.map { "跳转第 \($0) 手" } ?? "看该局") {
+                                        viewModel.markLessonCompleted(lesson.id)
+                                        viewModel.loadClassicGame(classic, startAtMove: ref.jumpMove ?? classic.highlightMove)
+                                        dismiss()
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.mini)
+                                }
+                            }
+                            .padding(7)
+                            .background(Color.orange.opacity(0.07), in: RoundedRectangle(cornerRadius: 7))
+                        }
+                    }
+                }
+
                 HStack(spacing: 8) {
                     if let sgf = lesson.demoSGF {
                         Button {

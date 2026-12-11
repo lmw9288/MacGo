@@ -25,6 +25,20 @@ public struct AcademyQuiz: Equatable, Sendable {
     }
 }
 
+public struct RealGameRef: Equatable, Sendable {
+    public let title: String
+    public let detail: String
+    public let classicGameID: String?
+    public let jumpMove: Int?
+
+    public init(title: String, detail: String, classicGameID: String? = nil, jumpMove: Int? = nil) {
+        self.title = title
+        self.detail = detail
+        self.classicGameID = classicGameID
+        self.jumpMove = jumpMove
+    }
+}
+
 public struct AcademyLesson: Identifiable, Equatable, Sendable {
     public let id: String
     public let category: AcademyCategory
@@ -39,6 +53,7 @@ public struct AcademyLesson: Identifiable, Equatable, Sendable {
     public let classicGameID: String?
     public let practicePuzzleID: String?
     public let quickQuiz: AcademyQuiz?
+    public let realGameRefs: [RealGameRef]
 
     public init(
         id: String,
@@ -53,7 +68,8 @@ public struct AcademyLesson: Identifiable, Equatable, Sendable {
         demoStartMove: Int? = nil,
         classicGameID: String? = nil,
         practicePuzzleID: String? = nil,
-        quickQuiz: AcademyQuiz? = nil
+        quickQuiz: AcademyQuiz? = nil,
+        realGameRefs: [RealGameRef] = []
     ) {
         self.id = id
         self.category = category
@@ -68,6 +84,7 @@ public struct AcademyLesson: Identifiable, Equatable, Sendable {
         self.classicGameID = classicGameID
         self.practicePuzzleID = practicePuzzleID
         self.quickQuiz = quickQuiz
+        self.realGameRefs = realGameRefs
     }
 }
 
@@ -738,7 +755,11 @@ public enum GoAcademyLibrary {
                 "白取约 10 余目角空，黑得外势与先手，全盘大体两分"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[星位点三三标准定型：黑占星位 Q16，白直接点三三 R17 抢占角地。];B[pd]C[黑 1 占右上星位 Q16。];W[qc]C[白 2 直接点三三（R17），试探黑棋挡的方向。];B[qd]C[黑 3 阻挡方向决定外势朝向（此处挡向右边，顺势往上边发展外势）。];W[pc]C[白 4 爬进角部准备做活。];B[oc]C[黑 5 连扳扩张外势。];W[ob]C[白 6 必须先扳一手扩大眼位，若直接退缩则角空太小。];B[nc]C[黑 7 简明退，外侧不留断点；若改在 Q18 二段扳则更激烈但会留劫味。];W[nb]C[白 8 爬过先手活角（或直接在 P18 粘/立）。];B[mc]C[黑 9 长出筑壁，至此定型：白得角空，黑得厚势与上边发展权。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "大师杯决赛 · 武宫正树 vs 赵治勋", detail: "2015 年，白第 12 手直接点三三抢角破宇宙流", classicGameID: "2015-takemiya-cho", jumpMove: 12),
+                RealGameRef(title: "力战对决 · 古力 vs 周睿羊", detail: "2015 年，开局星位点三三转换定型", classicGameID: "2015-guli-zhouruiyang", jumpMove: 10)
+            ]
         ),
         AcademyLesson(
             id: "joseki-knight-approach",
@@ -752,7 +773,11 @@ public enum GoAcademyLibrary {
                 "夹击前先看边上是否有己方接应子，无援兵宜稳守"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[星位小飞挂基础定型：白小飞挂后，黑一间跳守角兼顾边路发展。];B[pd]C[黑 1 占星位 Q16。];W[nc]C[白 2 小飞挂角（O17），试探黑棋应法。];B[pf]C[黑 3 单关跳/小飞守角方向（Q14），保住角空并准备向右边扩张；白常见在 K17 拆三安定。];W[kc]C[白 4 拆边安定（立二拆三标准距离），双方和平两分。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "Master 60 连胜 · 柯洁之战", detail: "2017 年，前 7 手出现星位小飞挂单关守角", classicGameID: "2017-master-kejie", jumpMove: 7),
+                RealGameRef(title: "梦百合杯决赛 · 芈昱廷 vs 古力", detail: "2013 年，第 1–7 手星位小飞挂应手", classicGameID: "2013-miyuting-guli", jumpMove: 7)
+            ]
         ),
         AcademyLesson(
             id: "joseki-komoku-shimari",
@@ -766,7 +791,10 @@ public enum GoAcademyLibrary {
                 "面对对手肩冲限制时，可利用无忧角厚味顺势反击"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[小目无忧角示范：黑占小目后小飞守角，角地固若金汤。];B[qd]C[黑 1 占右上小目（R16）。];W[dd]C[白 2 占左上星位。];B[od]C[黑 3 在 O16 小飞守角，形成著名的「无忧角」，对手难以直接入侵角部。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "御城棋名局 · 耳赤之局", detail: "1846 年，本因坊秀策第 5–7 手摆出小目无忧角", classicGameID: "1846-ear-reddening", jumpMove: 7)
+            ]
         ),
         AcademyLesson(
             id: "joseki-sanrensei",
@@ -780,7 +808,11 @@ public enum GoAcademyLibrary {
                 "适合喜欢大局观、对攻与中腹战斗的棋手"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[三连星布局示范：黑连占右翼两角星位与边星，张开中腹大模样。];B[pd]C[黑 1 占右上星位 Q16。];W[dd]C[白 2 占左上星位 D16。];B[pp]C[黑 3 占右下星位 Q4，与右上形成二连星。];W[dp]C[白 4 占左下星位 D4。];B[pj]C[黑 5 占据右侧边星（Q10），三连星阵型正式成型，面向中腹张开大模样。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "人机大战第五局 · AlphaGo vs 李世石", detail: "2016 年，李世石执白/黑布局阶段展开右翼模样对抗", classicGameID: "2016-alphago-lee-g5", jumpMove: 15),
+                RealGameRef(title: "力战对决 · 古力 vs 周睿羊", detail: "2015 年，前 9 手快速成型三连星模样", classicGameID: "2015-guli-zhouruiyang", jumpMove: 9)
+            ]
         ),
         AcademyLesson(
             id: "joseki-double-wing",
@@ -794,7 +826,11 @@ public enum GoAcademyLibrary {
                 "若周围黑棋厚实，也可选择靠出分断白棋两翼"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[星位双飞燕应对示范：白两翼小飞挂夹逼，黑点三三简明破局。];B[pd]C[黑 1 占星位 Q16。];W[nc]C[白 2 左侧小飞挂。];B[dd]C[黑 3 占左上星位 D16。];W[qf]C[白 4 右侧再小飞挂，形成「双飞燕」夹逼黑角。];B[qc]C[黑 5 果断在三三（R17）点入抢角，化解两面受攻的困境。];W[qd]C[白 6 外挡取势。];B[pc]C[黑 7 爬过做活角部。];W[rc]C[白 8 扳阻渡，随后双方在角部活棋与外势间完成转换。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "人机破冰之战 · 樊麾 vs AlphaGo", detail: "2015 年，前 16 手星位遭遇双飞燕夹逼", classicGameID: "2015-fanhui-alphago", jumpMove: 16),
+                RealGameRef(title: "Master 60 连胜 · 杨鼎新之战", detail: "2017 年，布局阶段出现星位双飞燕", classicGameID: "2017-master-yangdingxin", jumpMove: 21)
+            ]
         ),
         AcademyLesson(
             id: "joseki-komoku-totui",
@@ -822,7 +858,10 @@ public enum GoAcademyLibrary {
                 "对手一旦挂角或浅削，立刻借边星援兵展开夹击"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]PB[黑方]PW[白方]C[中国流布局示范：星位、小目与边星三点呼应，围空与攻击兼备。];B[pd]C[黑 1 占右上星位 Q16。];W[dd]C[白 2 占左上星位 D16。];B[qp]C[黑 3 占右下小目（R4），朝向右侧边路呼应。];W[dp]C[白 4 占左下星位 D4。];B[qj]C[黑 5 落子 R10（若落在 Q9 则为「低中国流」），中国流阵型完成。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "Master 60 连胜 · 连笑之战", detail: "2017 年，开局阶段走出了中国流呼应阵型", classicGameID: "2017-master-lianxiao", jumpMove: 12)
+            ]
         ),
 
         // MARK: - 3. 名局精解
@@ -995,7 +1034,10 @@ public enum GoAcademyLibrary {
             subtitle: "高效率现代布局骨架",
             content: "1.「小林流」：黑棋以星位+对角小目（或同向小目）配合边路三路拆二，兼顾实地与中腹厚势，常见于高段对抗。\n2.「迷你中国流」：将中国流的边星缩近一格，守空更紧密且便于攻击挂角白棋，可点下方演示直达小林流范型。",
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[小林流布局示范：星位、小目配合边路三路拆二，兼顾实地与厚势。];B[pd]C[黑 1 占右上星位 Q16。];W[dd]C[白 2 占左上星位 D16。];B[pq]C[黑 3 占右下小目 Q3（与右上星位配合）。];W[dp]C[白 4 占左下星位 D4。];B[oq]C[黑 5 守角或拆边，构建「小林流」下边基础。];W[nc]C[白 6 小飞挂右上角。];B[pj]C[黑 7 占右侧边星 Q10 呼应，小林流阵势成型！];W[qc]C[白 8 点三三抢角。];B[qd]C[黑 9 挡在右侧，与 Q10 配合筑势。];W[pc]C[白 10 爬进角部活角。];B[od]C[黑 11 长出保持外侧完整厚势。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "经典布局 · 小林流实战研究", detail: "标准小林流开局与后续三三点入应对", classicGameID: "study-19x19-kobayashi", jumpMove: 15)
+            ]
         ),
         AcademyLesson(
             id: "guide-photo-touch",
@@ -1158,7 +1200,11 @@ public enum GoAcademyLibrary {
                 "高夹后黑三路底线略空，需留意后续边路打入余味"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂二间高夹示范：白 O17 小飞挂，黑 L16 二间高夹，白点三三活角。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角（O17）。];B[kd]C[黑 3 二间高夹（L16），兼顾中腹外势与压迫白棋。];W[qc]C[白 4 点三三（R17），直接抢占角地。];B[qd]C[黑 5 外挡（R16），顺势朝右侧构筑厚势。];W[pc]C[白 6 爬过扩大角部空间。];B[od]C[黑 7 粘住保持外侧完整厚壁。];W[rc]C[白 8 扳阻渡（S17）扩大眼位。];B[rd]C[黑 9 挡住（S16）保持先手权。];W[rb]C[白 10 粘住做活角部，黑棋获得面向中腹与上边的雄厚外势。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "人机大战第一局 · 李世石 vs AlphaGo", detail: "2016 年，第 2–18 手出现星位小飞挂二间高夹", classicGameID: "2016-alphago-lee-g1", jumpMove: 18),
+                RealGameRef(title: "日本棋圣战 · 山下敬吾 vs 井山裕太", detail: "2015 年，第 4–18 手星位二间高夹展开激战", classicGameID: "2015-yamashita-iyama", jumpMove: 18)
+            ]
         ),
         AcademyLesson(
             id: "joseki-star-one-space-high",
@@ -1217,7 +1263,11 @@ public enum GoAcademyLibrary {
             subtitle: "稳健取势、不给对手简单借用的现代定式",
             content: "被对方星位小飞挂时，除了尖顶与夹击外，用「一间跳」或「大飞守角」是 AI 时代的常见选择，步调舒展且不易被对手在局部占到便宜。",
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位小飞挂大飞应示范：白 O17 小飞挂，黑 R14 大飞应，轻快守角。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角（O17）。];B[qf]C[黑 3 大飞应（R14）稳健护角并扩张右翼，不给白棋简单借用。];W[kc]C[白 4 上边立二拆三（L17）安定，双方和平两分。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "人机大战第四局 · 神之一手", detail: "2016 年，第 2–10 手出现星位小飞挂大飞应", classicGameID: "2016-alphago-lee-g4", jumpMove: 10),
+                RealGameRef(title: "人机大战第一局 · 历史首战", detail: "2016 年，开局前 6 手同样采用星位大飞应", classicGameID: "2016-alphago-lee-g1", jumpMove: 6)
+            ]
         ),
         AcademyLesson(
             id: "joseki-komoku-large-knight",
@@ -1281,7 +1331,11 @@ public enum GoAcademyLibrary {
                 options: ["有己方援兵配合、空间更宽阔的一侧", "完全相反的空角侧"],
                 correctIndex: 0,
                 explanation: "布局讲究「方向」，优先把对手往己方势力范围或窄小方向压缩，与己方援兵形成呼应。"
-            )
+            ),
+            realGameRefs: [
+                RealGameRef(title: "人机大战第一局 · 历史首战", detail: "2016 年，李世石/AlphaGo 开局即采用二连星配置", classicGameID: "2016-alphago-lee-g1", jumpMove: 6),
+                RealGameRef(title: "Master 60 连胜 · 柯洁之战", detail: "2017 年，前 4 手摆出二连星布局", classicGameID: "2017-master-kejie", jumpMove: 8)
+            ]
         ),
         AcademyLesson(
             id: "joseki-misaligned-komoku",
@@ -1292,7 +1346,11 @@ public enum GoAcademyLibrary {
             subtitle: "攻守兼备、最耐玩的传统布局结构",
             content: "两角小目朝不同方向摆放称为「错小目」（如右上面向右侧、左下指向上方）。它不像二连星那样偏重模样，而是能灵活地向四个方向守角、挂角或拆边，适合稳健平衡型棋手。",
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[错小目布局示范：黑右上与左下小目方向错开，随后稳健守角。];B[qd]C[黑 1 占右上小目（面向上边）。];W[dd]C[白 2 占左上星位。];B[cp]C[黑 3 占左下小目（面向左边），形成攻守兼备的「错小目」。];W[pp]C[白 4 占右下星位。];B[oc]C[黑 5 右上小飞守角（无忧角），角空滴水不漏。];W[dp]C[白 6 立刻挂入左下角。];B[eq]C[黑 7 一间低夹/小飞应手，灵活展开下边战役。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "御城棋名局 · 耳赤之局", detail: "1846 年，秀策前 5 手构成经典错小目开局", classicGameID: "1846-ear-reddening", jumpMove: 5),
+                RealGameRef(title: "Master 60 连胜 · 井山裕太之战", detail: "2017 年，井山裕太同样采用错小目开局", classicGameID: "2017-master-iyama", jumpMove: 13)
+            ]
         ),
         AcademyLesson(
             id: "joseki-two-space-low-pincer",
@@ -1303,7 +1361,10 @@ public enum GoAcademyLibrary {
             subtitle: "既压迫挂角白子又兼顾边路实地的夹击",
             content: "相比一间低夹，二间低夹位置更宽，既能限制白棋向边路拆边，自身也留有充足眼位空间；白棋常以点三三或跳出中腹应对。",
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[星位二间低夹示范：白 O17 小飞挂，黑 L17 二间低夹后白点三三活角。];B[pd]C[黑 1 占右上星位 Q16。];W[nc]C[白 2 小飞挂角（O17）。];B[kc]C[黑 3 二间低夹（L17），既限制白棋拆边又自身留足眼位空间。];W[qc]C[白 4 点三三（R17）稳健抢角。];B[qd]C[黑 5 外挡（R16）取势。];W[pc]C[白 6 爬过扩大角部眼位。];B[od]C[黑 7 粘住连成厚壁。];W[nb]C[白 8 爬/立在角边活棋，黑外势厚实。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "Master 60 连胜 · 党毅飞之战", detail: "2017 年，第 4–8 手出现星位二间低夹定型", classicGameID: "2017-master-dangyifei", jumpMove: 8)
+            ]
         ),
         AcademyLesson(
             id: "joseki-aftermath-aji",
@@ -1380,7 +1441,10 @@ public enum GoAcademyLibrary {
                 "吴清源「内拐」先护角与保气，有效化解外围征子牵制"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[大雪崩与内拐示范：白 6 四路压进入大雪崩，黑 7 果断内拐稳固角部。];B[pq]C[黑 1 占小目 Q3。];W[po]C[白 2 一间高挂 Q5。];B[qo]C[黑 3 上托。];W[pp]C[白 4 上扳。];B[qp]C[黑 5 退。];W[op]C[白 6 直接在四路 P4 压，正式进入「大雪崩定式」。];B[oq]C[吴清源开创的「大雪崩内拐」（P3）！相比容易受征子牵制的传统外拐，内拐先稳固角空与气数，在 AI 时代仍评价很高。];W[oo]C[白 8 在 P5 长出保持联络与厚味。];B[qq]C[黑 9 在 R3 拐下护住角部实地，先立于不败之地。];W[no]C[白 10 在 O5 跳/虎出头，双方各自成势并保留中盘攻防余地。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "第一期日本最强决定战 · 吴清源 vs 本因坊秀格", detail: "1957 年 2 月，吴清源执黑第 37 手首创「大雪崩内拐」震动棋坛")
+            ]
         ),
         AcademyLesson(
             id: "joseki-taisha",
@@ -1396,7 +1460,10 @@ public enum GoAcademyLibrary {
                 "局势领先或征子不利时，可改走简明定型避开大斜混战"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[大斜定式核心骨架：白大斜挂后黑上托连扳，双方展开边角扭断转换。];B[qc]C[黑 1 占三三/角部基点（亦可从 R16 小目+小飞演变）。];W[pe]C[白 2 高挂施压（Q15）。];B[qe]C[黑 3 贴靠反击（R15）。];W[pf]C[白 4 上扳强硬出头。];B[qd]C[黑 5 补住角部并瞄准反断，大斜复杂变化由此展开。];W[oe]C[白 6 退补厚外侧，避免直接被黑切断。];B[nc]C[黑 7 拆边/逼迫，保留角部与边路后续变化。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "韩国围棋联赛 · 李昌镐 vs 李世石", detail: "2005 年，右上角大斜定式激战成为经典名局")
+            ]
         ),
         AcademyLesson(
             id: "joseki-mi-flying-dagger",
@@ -1412,7 +1479,11 @@ public enum GoAcademyLibrary {
                 "双方各自在角空与外势/边路之间达成动态平衡"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[芈氏飞刀核心骨架：左下角星位点三三后连环反断紧气，展开现代 AI 级大型定式。];B[dp]C[黑 1 占左下星位 D4。];W[cq]C[白 2 点三三（C3）。];B[cp]C[黑 3 外挡（C4）。];W[dq]C[白 4 爬进角部（D3）。];B[fq]C[黑 5 放弃常规连扳，在 F3 反夹紧气，拉开芈氏飞刀序幕。];W[fr]C[白 6 二路扳（F2）争气。];B[gr]C[黑 7 强硬反扳（G2）。];W[eq]C[白 8 断（E3）反击，局部进入激战。];B[fp]C[黑 9 打吃（F4）收紧白气。];W[ep]C[白 10 粘住抗衡。];B[eo]C[黑 11 长出（E5）继续施压。];W[do]C[白 12 扳头（D5）争先。];B[cn]C[黑 13 跳/尖封锁外侧，双方围绕左下角展开大型转换定型。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "Master 60 连胜 · 井山裕太之战", detail: "2017 年，点三三后出现反夹紧气战斗转换", classicGameID: "2017-master-iyama", jumpMove: 40),
+                RealGameRef(title: "力战对决 · 古力 vs 周睿羊", detail: "2015 年，左下角点三三后展开连环反断对攻", classicGameID: "2015-guli-zhouruiyang", jumpMove: 35)
+            ]
         ),
         AcademyLesson(
             id: "joseki-muramasa-yoto",
@@ -1428,7 +1499,10 @@ public enum GoAcademyLibrary {
                 "黑棋应对时务必看清外侧断点，防止被白棋反断全灭"
             ],
             demoSGF: "(;GM[1]FF[4]CA[UTF-8]SZ[19]KM[7.5]C[村正妖刀示范：黑小目 R16，白一间高挂，黑二间高夹后白大飞腾挪。];B[qd]C[黑 1 占小目 R16。];W[pf]C[白 2 一间高挂（Q14）。];B[nd]C[黑 3 二间高夹（O16），正式进入「村正妖刀」战斗格局。];W[nc]C[白 4 试探靠压上边（O17）。];B[mc]C[黑 5 强硬扳下反击。];W[oc]C[白 6 长出/贴住制造断点。];B[ne]C[黑 7 粘补外侧断点（O15），防白反断。];W[qc]C[白 8 大飞进角（R17）兼顾做活与外侧借用，双方展开复杂定型。])",
-            demoStartMove: 0
+            demoStartMove: 0,
+            realGameRefs: [
+                RealGameRef(title: "Master 60 连胜 · 陈耀烨之战", detail: "2016 年第 55 局，Master 面对人类妖刀定式展现全新大局观", classicGameID: "2016-master-chenyaoye", jumpMove: 20)
+            ]
         ),
         AcademyLesson(
             id: "joseki-takamoku-tsuke",
