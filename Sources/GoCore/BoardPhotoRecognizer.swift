@@ -653,7 +653,7 @@ public enum BoardPhotoRecognizer {
             let outBot = lineScore(p0: transform.map(u: 0, v: 1.0 + stepT), p1: transform.map(u: 1, v: 1.0 + stepT), grid: ridgeV, isHorizontal: true)
             let outLeft = lineScore(p0: transform.map(u: -stepT, v: 0), p1: transform.map(u: -stepT, v: 1), grid: ridgeH, isHorizontal: false)
             let outRight = lineScore(p0: transform.map(u: 1.0 + stepT, v: 0), p1: transform.map(u: 1.0 + stepT, v: 1), grid: ridgeH, isHorizontal: false)
-            let outsideLinePenalty = 0.26 * (max(0.0, outTop - hMidMean) + max(0.0, outBot - hMidMean) + max(0.0, outLeft - vMidMean) + max(0.0, outRight - vMidMean))
+            let outsideLinePenalty = 0.55 * (max(0.0, outTop - hMidMean) + max(0.0, outBot - hMidMean) + max(0.0, outLeft - vMidMean) + max(0.0, outRight - vMidMean))
 
             let edgeMinH = min(hValues.first ?? 0, hValues.last ?? 0)
             let edgeMinV = min(vValues.first ?? 0, vValues.last ?? 0)
@@ -678,8 +678,8 @@ public enum BoardPhotoRecognizer {
 
             let horizSkew = abs(Double(q.topRight.y - q.topLeft.y) - Double(q.bottomRight.y - q.bottomLeft.y)) / avgW
             let vertSkew = abs(Double(q.bottomLeft.x - q.topLeft.x) - Double(q.bottomRight.x - q.topRight.x)) / avgH
-            let skewExcess = max(0.0, horizSkew - 0.08) + max(0.0, vertSkew - 0.08)
-            let skewPenalty = 1.0 / (1.0 + 4.0 * skewExcess)
+            let skewExcess = max(0.0, horizSkew - 0.06) + max(0.0, vertSkew - 0.06)
+            let skewPenalty = 1.0 / (1.0 + 10.0 * skewExcess)
 
             let rawScore = contrast + 0.025 * hitRatio + 0.08 * (edgeMinH + edgeMinV) - outsideLinePenalty
             return max(0.0, rawScore) * covFactor * aspectPenalty * skewPenalty
@@ -692,7 +692,7 @@ public enum BoardPhotoRecognizer {
             for step in steps {
                 var improved = true
                 var passes = 0
-                while improved && passes < 4 {
+                while improved && passes < 6 {
                     improved = false
                     passes += 1
                     for cornerIdx in 0..<4 {
@@ -764,31 +764,34 @@ public enum BoardPhotoRecognizer {
                     let curCell = (edgeIdx < 2 ? curH : curW) / Double(max(1, n - 1))
                     let delta = curCell * factor
                     for dir in [-delta, delta] {
-                        var trial = current
-                        switch edgeIdx {
-                        case 0:
-                            trial.topLeft.y += dir
-                            trial.topRight.y += dir
-                        case 1:
-                            trial.bottomLeft.y += dir
-                            trial.bottomRight.y += dir
-                        case 2:
-                            trial.topLeft.x += dir
-                            trial.bottomLeft.x += dir
-                        default:
-                            trial.topRight.x += dir
-                            trial.bottomRight.x += dir
-                        }
-                        let topSpan = trial.topRight.x - trial.topLeft.x
-                        let botSpan = trial.bottomRight.x - trial.bottomLeft.x
-                        let leftSpan = trial.bottomLeft.y - trial.topLeft.y
-                        let rightSpan = trial.bottomRight.y - trial.topRight.y
-                        guard topSpan > 40, botSpan > 40, leftSpan > 40, rightSpan > 40 else { continue }
-                        let sc = evaluate(trial)
-                        if sc > bestScore {
-                            bestScore = sc
-                            current = trial
-                            edgeChanged = true
+                        for oppFactor in [0.0, 0.4] {
+                            var trial = current
+                            let oppDelta = dir * oppFactor
+                            switch edgeIdx {
+                            case 0:
+                                trial.topLeft.y += dir; trial.topRight.y += dir
+                                trial.bottomLeft.y += oppDelta; trial.bottomRight.y += oppDelta
+                            case 1:
+                                trial.bottomLeft.y += dir; trial.bottomRight.y += dir
+                                trial.topLeft.y += oppDelta; trial.topRight.y += oppDelta
+                            case 2:
+                                trial.topLeft.x += dir; trial.bottomLeft.x += dir
+                                trial.topRight.x += oppDelta; trial.bottomRight.x += oppDelta
+                            default:
+                                trial.topRight.x += dir; trial.bottomRight.x += dir
+                                trial.topLeft.x += oppDelta; trial.bottomLeft.x += oppDelta
+                            }
+                            let topSpan = trial.topRight.x - trial.topLeft.x
+                            let botSpan = trial.bottomRight.x - trial.bottomLeft.x
+                            let leftSpan = trial.bottomLeft.y - trial.topLeft.y
+                            let rightSpan = trial.bottomRight.y - trial.topRight.y
+                            guard topSpan > 40, botSpan > 40, leftSpan > 40, rightSpan > 40 else { continue }
+                            let sc = evaluate(trial)
+                            if sc > bestScore {
+                                bestScore = sc
+                                current = trial
+                                edgeChanged = true
+                            }
                         }
                     }
                 }
