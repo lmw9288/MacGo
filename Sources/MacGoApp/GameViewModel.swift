@@ -93,9 +93,35 @@ final class GameViewModel {
         didSet { UserDefaults.standard.set(aiStyle.rawValue, forKey: "MacGo.AIStyle") }
     }
 
-    var useGTPEngine: Bool = false
-    var gtpExecutablePath: String = "/opt/homebrew/bin/katago"
-    var gtpArguments: String = "gtp"
+    private static var defaultKataGoArgs: String {
+        let model = "/opt/homebrew/share/katago/g170e-b20c256x2-s5303129600-d1228401921.bin.gz"
+        let cfg = "/opt/homebrew/etc/katago_low.cfg"
+        if FileManager.default.fileExists(atPath: model),
+           FileManager.default.fileExists(atPath: cfg) {
+            return "gtp -model \(model) -config \(cfg)"
+        }
+        return "gtp"
+    }
+
+    var useGTPEngine: Bool = {
+        if let saved = UserDefaults.standard.object(forKey: "MacGo.UseGTPEngine") as? Bool {
+            return saved
+        }
+        #if os(macOS)
+        return FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/katago")
+            && FileManager.default.fileExists(atPath: "/opt/homebrew/etc/katago_low.cfg")
+        #else
+        return false
+        #endif
+    }() {
+        didSet { UserDefaults.standard.set(useGTPEngine, forKey: "MacGo.UseGTPEngine") }
+    }
+    var gtpExecutablePath: String = UserDefaults.standard.string(forKey: "MacGo.GTPExecutablePath") ?? "/opt/homebrew/bin/katago" {
+        didSet { UserDefaults.standard.set(gtpExecutablePath, forKey: "MacGo.GTPExecutablePath") }
+    }
+    var gtpArguments: String = UserDefaults.standard.string(forKey: "MacGo.GTPArguments") ?? defaultKataGoArgs {
+        didSet { UserDefaults.standard.set(gtpArguments, forKey: "MacGo.GTPArguments") }
+    }
 
     var showCoordinates: Bool = UserDefaults.standard.object(forKey: "MacGo.ShowCoordinates") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showCoordinates, forKey: "MacGo.ShowCoordinates") }
