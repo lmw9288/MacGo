@@ -260,31 +260,45 @@ public extension GoBoard {
     /// when unclosed boundaries/dame would otherwise zero out large territories.
     func smartPhotoScoreSummary(
         komi: Double,
-        nextTurn: StoneColor = .black
+        nextTurn: StoneColor = .black,
+        manualDeadStones: Set<BoardPoint>? = nil
     ) -> (summary: ScoreSummary, isAIEstimated: Bool, deadStones: Set<BoardPoint>) {
-        let eval = estimatePosition(komi: komi, nextTurn: nextTurn, simulations: 24)
-        var detectedDead = Set<BoardPoint>()
-        let total = size * size
-        for i in 0..<total {
-            guard let stone = grid[i] else { continue }
-            let own = eval.ownership[i]
-            if (stone == .black && own < -0.35) || (stone == .white && own > 0.35) {
-                detectedDead.insert(point(for: i))
+        var workingBoard = self
+        let deadToApply: Set<BoardPoint>
+        if let manualDeadStones {
+            deadToApply = manualDeadStones
+        } else {
+            let baseEval = estimatePosition(komi: komi, nextTurn: nextTurn, simulations: 24)
+            var autoDead = Set<BoardPoint>()
+            let total = size * size
+            for i in 0..<total {
+                guard let stone = grid[i] else { continue }
+                let own = baseEval.ownership[i]
+                if (stone == .black && own < -0.35) || (stone == .white && own > 0.35) {
+                    autoDead.insert(point(for: i))
+                }
             }
+            deadToApply = autoDead
         }
-        let strict = chineseScore(komi: komi, deadStones: detectedDead)
+
+        let strict = chineseScore(komi: komi, deadStones: deadToApply)
+        let total = size * size
         let unsettled = total - Int((strict.blackStonesAndTerritory + strict.whiteStonesAndTerritory).rounded())
         let maxClosedDame = max(4, total / 28)
         if unsettled <= maxClosedDame {
-            return (strict, false, detectedDead)
+            return (strict, false, deadToApply)
         }
 
+        for pt in deadToApply where workingBoard.isValid(pt) {
+            workingBoard.placeSetupStone(at: pt, color: nil)
+        }
+        let eval = workingBoard.estimatePosition(komi: komi, nextTurn: nextTurn, simulations: 24)
         let bEst = (eval.blackEstimate * 2.0).rounded() / 2.0
         let wBase = max(0.0, ((eval.whiteEstimate - komi) * 2.0).rounded() / 2.0)
         return (
             ScoreSummary(blackStonesAndTerritory: bEst, whiteStonesAndTerritory: wBase, komi: komi),
             true,
-            detectedDead
+            deadToApply
         )
     }
 }

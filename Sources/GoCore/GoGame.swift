@@ -251,6 +251,10 @@ public struct GoGame: Sendable {
         deadStones = stones
     }
 
+    public mutating func setTurn(_ turn: StoneColor) {
+        currentTurn = turn
+    }
+
     public mutating func restoreScoring(deadStones: Set<BoardPoint>) {
         self.deadStones = deadStones
         self.status = .scoring

@@ -758,11 +758,12 @@ struct iOSContentView: View {
     }
 
     private var scoringActionPanel: some View {
-        let summary = viewModel.game.currentScoreSummary()
+        let display = viewModel.activeScoringDisplay
+        let summary = display.summary
         return VStack(spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("终局点目 · 点击棋盘可标/消死子")
+                    Text(display.isAIEstimated ? "AI 智能数子（含未封口边界）· 可点棋子调死活" : "终局点目 · 点击棋盘可标/消死子")
                         .font(.caption.bold())
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -777,6 +778,17 @@ struct iOSContentView: View {
                     .foregroundStyle(Color.accentColor)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
+            }
+
+            if viewModel.isPhotoRecord {
+                Picker("先手", selection: Binding(
+                    get: { viewModel.game.currentTurn },
+                    set: { viewModel.setScoringTurn($0) }
+                )) {
+                    Text("假设黑先下").tag(StoneColor.black)
+                    Text("假设白先下").tag(StoneColor.white)
+                }
+                .pickerStyle(.segmented)
             }
 
             HStack(spacing: 8) {

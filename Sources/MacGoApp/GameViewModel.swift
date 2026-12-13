@@ -1539,6 +1539,25 @@ final class GameViewModel {
         )
     }
 
+    var activeScoringDisplay: (summary: ScoreSummary, isAIEstimated: Bool) {
+        if isPhotoRecord {
+            let smart = game.board.smartPhotoScoreSummary(
+                komi: game.komi,
+                nextTurn: game.currentTurn,
+                manualDeadStones: game.deadStones
+            )
+            return (smart.summary, smart.isAIEstimated)
+        }
+        return (game.currentScoreSummary(), false)
+    }
+
+    func setScoringTurn(_ turn: StoneColor) {
+        game.setTurn(turn)
+        humanColor = turn
+        refreshEvaluation()
+        persistCurrentGame()
+    }
+
     func loadPhotoBoard(
         _ setupBoard: GoBoard,
         size: BoardSize,

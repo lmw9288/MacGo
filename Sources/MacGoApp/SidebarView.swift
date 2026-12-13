@@ -560,11 +560,23 @@ struct SidebarView: View {
     }
 
     private var scoringSection: some View {
-        let summary = viewModel.game.currentScoreSummary()
+        let display = viewModel.activeScoringDisplay
+        let summary = display.summary
         return VStack(alignment: .leading, spacing: 8) {
-            Text("终局点目（点击棋盘死子切换）")
+            Text(display.isAIEstimated ? "AI 智能数子（点击棋盘死子切换）" : "终局点目（点击棋盘死子切换）")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
+
+            if viewModel.isPhotoRecord {
+                Picker("先手假设", selection: Binding(
+                    get: { viewModel.game.currentTurn },
+                    set: { viewModel.setScoringTurn($0) }
+                )) {
+                    Text("黑先").tag(StoneColor.black)
+                    Text("白先").tag(StoneColor.white)
+                }
+                .pickerStyle(.segmented)
+            }
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
