@@ -957,9 +957,42 @@ public enum BoardPhotoRecognizer {
                 let isNormalBlackStone = (s.lum75 < min(0.36, localBgLum - 0.14) || s.lum50 < min(0.28, localBgLum - 0.18))
                     && s.chroma50 < 0.24
                 let notEmptyStarPoint = s.lum75 < max(0.52, localBgLum - 0.05) && s.lum50 < max(0.42, localBgLum - 0.10)
-                let isDarkStone = (isNormalBlackStone || isGlareBlackStone)
+                var isOffCenterBlackStone = false
+                if s.lum25 < min(0.24, localBgLum - 0.20) {
+                    let shift = max(3, sampleRadius)
+                    let offsets = [(shift, 0), (-shift, 0), (0, shift), (0, -shift)]
+                    let pt = transform.map(
+                        u: n > 1 ? Double(col) / Double(n - 1) : 0.5,
+                        v: n > 1 ? Double(row) / Double(n - 1) : 0.5
+                    )
+                    let baseX = Int((pt.x * Double(buffer.width)).rounded())
+                    let baseY = Int((pt.y * Double(buffer.height)).rounded())
+                    let subR = max(2, sampleRadius * 2 / 3)
+                    for (ox, oy) in offsets {
+                        var subLums: [Double] = []
+                        var subChromas: [Double] = []
+                        for dy in -subR...subR {
+                            for dx in -subR...subR where dx * dx + dy * dy <= subR * subR {
+                                let (r, g, b) = buffer.rgb(x: baseX + ox + dx, y: baseY + oy + dy)
+                                subLums.append(0.299 * r + 0.587 * g + 0.114 * b)
+                                subChromas.append(max(r, max(g, b)) - min(r, min(g, b)))
+                            }
+                        }
+                        subLums.sort()
+                        subChromas.sort()
+                        let m = subLums.count / 2
+                        if !subLums.isEmpty
+                            && subLums[m] < min(0.24, localBgLum - 0.24)
+                            && subChromas[m] < 0.16 {
+                            isOffCenterBlackStone = true
+                            break
+                        }
+                    }
+                }
+                let isDarkStone = ((isNormalBlackStone || isGlareBlackStone)
                     && notEmptyStarPoint
-                    && abs(s.warmth50) < max(0.18, abs(localBgWarmth) * 0.75)
+                    && abs(s.warmth50) < max(0.18, abs(localBgWarmth) * 0.75))
+                    || isOffCenterBlackStone
 
                 let hasGridCrosshair = (s.lum10 < 0.38 || (s.lum10 < 0.44 && s.warmth50 > 0.04))
                     && (s.lum75 - s.lum10) > 0.32

@@ -8,6 +8,7 @@
 #include "game/boardhistory.h"
 #include "game/rules.h"
 #include "neuralnet/nneval.h"
+#include "program/playutils.h"
 #include "program/setup.h"
 #include "search/asyncbot.h"
 #include "search/timecontrols.h"
@@ -216,6 +217,175 @@ int katago_genmove(
         return -1;
     } catch (...) {
         writeError(err_buf, err_buf_len, "Unknown C++ exception in katago_genmove");
+        return -1;
+    }
+}
+
+int katago_analyze_and_continue(
+    KataGoEngineHandle* handle,
+    int board_size,
+    double komi,
+    const int* setup_x,
+    const int* setup_y,
+    const int* setup_color,
+    int setup_count,
+    const int* history_x,
+    const int* history_y,
+    const int* history_color,
+    int history_count,
+    int next_color,
+    int analysis_visits,
+    int max_continuation_moves,
+    double* out_white_lead,
+    int* dead_x,
+    int* dead_y,
+    int dead_capacity,
+    int* out_dead_count,
+    int* cont_x,
+    int* cont_y,
+    int* cont_color,
+    int* out_cont_count,
+    char* err_buf,
+    int err_buf_len
+) {
+    if (handle == nullptr || handle->bot == nullptr) {
+        writeError(err_buf, err_buf_len, "KataGo handle is null");
+        return -1;
+    }
+
+    try {
+        std::lock_guard<std::mutex> lock(handle->mutex);
+
+        Rules rules = Rules::getTrompTaylorish();
+        rules.komi = static_cast<float>(komi);
+
+        Board board(board_size, board_size);
+        if (setup_count > 0 && setup_x != nullptr && setup_y != nullptr && setup_color != nullptr) {
+            for (int i = 0; i < setup_count; ++i) {
+                int sx = setup_x[i];
+                int sy = setup_y[i];
+                if (sx >= 0 && sx < board_size && sy >= 0 && sy < board_size) {
+                    Player pla = (setup_color[i] == 2) ? P_WHITE : P_BLACK;
+                    Loc loc = Location::getLoc(sx, sy, board_size);
+                    board.setStone(loc, pla);
+                }
+            }
+        }
+
+        Player initPla = (next_color == 2) ? P_WHITE : P_BLACK;
+        if (history_count > 0 && history_color != nullptr) {
+            initPla = (history_color[0] == 2) ? P_WHITE : P_BLACK;
+        }
+
+        BoardHistory hist(board, initPla, rules, 0);
+        if (history_count > 0 && history_x != nullptr && history_y != nullptr && history_color != nullptr) {
+            for (int i = 0; i < history_count; ++i) {
+                Player pla = (history_color[i] == 2) ? P_WHITE : P_BLACK;
+                int hx = history_x[i];
+                int hy = history_y[i];
+                Loc loc = (hx < 0 || hy < 0)
+                    ? Board::PASS_LOC
+                    : Location::getLoc(hx, hy, board_size);
+                if (hist.isLegal(board, loc, pla)) {
+                    hist.makeBoardMoveAssumeLegal(board, loc, pla, nullptr);
+                }
+            }
+        }
+
+        Player targetPla = (next_color == 2) ? P_WHITE : P_BLACK;
+        int64_t visits = analysis_visits > 0 ? analysis_visits : 40;
+
+        SearchParams analysisParams = handle->baseParams;
+        analysisParams.playoutDoublingAdvantage = 0.0;
+        analysisParams.conservativePass = true;
+        analysisParams.chosenMoveTemperatureEarly = 0.15;
+        analysisParams.chosenMoveTemperature = 0.05;
+        analysisParams.maxVisits = visits;
+        analysisParams.maxTime = 3.0;
+        handle->bot->setParams(analysisParams);
+        handle->bot->setPosition(targetPla, board, hist);
+
+        std::vector<double> ownershipsBuf;
+        std::vector<bool> isAlive = PlayUtils::computeAnticipatedStatusesWithOwnership(
+            handle->bot->getSearchStopAndWait(),
+            board,
+            hist,
+            targetPla,
+            visits,
+            ownershipsBuf
+        );
+
+        int deadCount = 0;
+        for (int y = 0; y < board_size; ++y) {
+            for (int x = 0; x < board_size; ++x) {
+                Loc loc = Location::getLoc(x, y, board_size);
+                if (board.colors[loc] != C_EMPTY && loc < static_cast<int>(isAlive.size()) && !isAlive[loc]) {
+                    if (dead_x != nullptr && dead_y != nullptr && deadCount < dead_capacity) {
+                        dead_x[deadCount] = x;
+                        dead_y[deadCount] = y;
+                        deadCount++;
+                    }
+                }
+            }
+        }
+        *out_dead_count = deadCount;
+
+        double lead = PlayUtils::computeLead(
+            handle->bot->getSearchStopAndWait(),
+            nullptr,
+            board,
+            hist,
+            targetPla,
+            visits,
+            OtherGameProperties()
+        );
+        if (hist.rules.gameResultWillBeInteger()) {
+            lead = std::round(lead);
+        } else {
+            lead = std::round(lead + 0.5) - 0.5;
+        }
+        *out_white_lead = lead;
+
+        int contCount = 0;
+        if (max_continuation_moves > 0 && cont_x != nullptr && cont_y != nullptr && cont_color != nullptr) {
+            SearchParams contParams = handle->baseParams;
+            contParams.maxVisits = std::min<int64_t>(visits, 24);
+            contParams.maxTime = 1.5;
+            contParams.chosenMoveTemperatureEarly = 0.2;
+            contParams.chosenMoveTemperature = 0.1;
+            handle->bot->setParams(contParams);
+            handle->bot->setPosition(targetPla, board, hist);
+
+            Player curPla = targetPla;
+            int consecutivePasses = 0;
+            for (int i = 0; i < max_continuation_moves; ++i) {
+                Loc mv = handle->bot->genMoveSynchronous(curPla, TimeControls());
+                if (mv == Board::NULL_LOC) break;
+                cont_color[contCount] = (curPla == P_WHITE) ? 2 : 1;
+                if (mv == Board::PASS_LOC) {
+                    cont_x[contCount] = -1;
+                    cont_y[contCount] = -1;
+                    contCount++;
+                    consecutivePasses++;
+                    if (consecutivePasses >= 2) break;
+                } else {
+                    cont_x[contCount] = Location::getX(mv, board_size);
+                    cont_y[contCount] = Location::getY(mv, board_size);
+                    contCount++;
+                    consecutivePasses = 0;
+                }
+                if (!handle->bot->makeMove(mv, curPla)) break;
+                curPla = getOpp(curPla);
+            }
+        }
+        *out_cont_count = contCount;
+
+        return 0;
+    } catch (const std::exception& e) {
+        writeError(err_buf, err_buf_len, e.what());
+        return -1;
+    } catch (...) {
+        writeError(err_buf, err_buf_len, "Unknown C++ exception in katago_analyze_and_continue");
         return -1;
     }
 }

@@ -1663,17 +1663,44 @@ final class GameViewModel {
         #endif
     }
 
+    private func analyzePhotoPositionIfAvailable(for simGame: GoGame, maxMoves: Int) async -> GTPPhotoAnalysisResult? {
+        #if os(macOS)
+        guard let gtp = makeConfiguredGTPEngine() else { return nil }
+        return try? await gtp.analyzeAndContinue(for: simGame, maxMoves: maxMoves)
+        #elseif os(iOS) && canImport(KataGoBridge)
+        guard EmbeddedKataGoEngine.isAvailable else { return nil }
+        return try? await EmbeddedKataGoEngine(difficulty: aiDifficulty).analyzeAndContinue(for: simGame, maxMoves: maxMoves)
+        #else
+        return nil
+        #endif
+    }
+
     func refreshGTPPhotoScoreIfEnabled() {
-        guard isPhotoRecord, let gtp = makeConfiguredGTPEngine() else {
+        guard isPhotoRecord else {
             gtpPhotoScoreText = nil
             return
         }
+        #if os(macOS)
+        guard makeConfiguredGTPEngine() != nil else {
+            gtpPhotoScoreText = nil
+            return
+        }
+        #elseif os(iOS) && canImport(KataGoBridge)
+        guard EmbeddedKataGoEngine.isAvailable else {
+            gtpPhotoScoreText = nil
+            return
+        }
+        #else
+        gtpPhotoScoreText = nil
+        return
+        #endif
+
         var simGame = GoGame(boardSize: game.boardSize, komi: game.komi)
         simGame.loadSetupBoard(game.board, nextTurn: game.currentTurn)
         Task { [weak self] in
-            guard let res = try? await gtp.analyzeAndContinue(for: simGame, maxMoves: 0) else { return }
+            guard let self else { return }
+            guard let res = await self.analyzePhotoPositionIfAvailable(for: simGame, maxMoves: 0) else { return }
             await MainActor.run {
-                guard let self else { return }
                 self.gtpPhotoScoreText = res.scoreText
                 if !res.deadStones.isEmpty, case .scoring = self.game.status {
                     self.game.setDeadStones(res.deadStones)
@@ -1701,20 +1728,19 @@ final class GameViewModel {
         let boardSize = game.boardSize
         let komi = game.komi
         let limit = max(1, min(10, maxMoves))
-        let gtpEngine = makeConfiguredGTPEngine()
 
         isGeneratingContinuation = true
         photoContinuationSteps = []
 
         continuationTask = Task { [weak self] in
+            guard let self else { return }
             var simGame = GoGame(boardSize: boardSize, komi: komi)
             simGame.loadSetupBoard(baseBoard, nextTurn: startTurn)
             var steps: [PhotoContinuationStep] = []
             var gtpScore: String?
             var gtpDead: Set<BoardPoint>?
 
-            if let gtpEngine,
-               let gtpResult = try? await gtpEngine.analyzeAndContinue(for: simGame, maxMoves: limit) {
+            if let gtpResult = await self.analyzePhotoPositionIfAvailable(for: simGame, maxMoves: limit) {
                 gtpScore = gtpResult.scoreText
                 if !gtpResult.deadStones.isEmpty { gtpDead = gtpResult.deadStones }
                 for (idx, item) in gtpResult.continuation.enumerated() {
@@ -1777,13 +1803,13 @@ final class GameViewModel {
             }
 
             await MainActor.run {
-                guard let self, !Task.isCancelled else { return }
+                guard !Task.isCancelled else { return }
                 if let gtpScore { self.gtpPhotoScoreText = gtpScore }
                 if let gtpDead, case .scoring = self.game.status { self.game.setDeadStones(gtpDead) }
                 self.photoContinuationSteps = steps
                 self.isGeneratingContinuation = false
                 if let last = steps.last {
-                    let prefix = gtpEngine != nil && gtpScore != nil ? "KataGo" : "AI"
+                    let prefix = gtpScore != nil ? "KataGo" : "AI"
                     self.statusBanner = "\(prefix) 已推演最佳续下 \(steps.count) 手（\(last.leadText)）"
                 } else {
                     self.statusBanner = "当前局面已基本定型，双方均可收官结束"

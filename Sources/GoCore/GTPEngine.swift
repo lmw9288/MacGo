@@ -21,6 +21,12 @@ public struct GTPPhotoAnalysisResult: Sendable {
     public let scoreText: String?
     public let deadStones: Set<BoardPoint>
     public let continuation: [(color: StoneColor, move: Move)]
+
+    public init(scoreText: String?, deadStones: Set<BoardPoint>, continuation: [(color: StoneColor, move: Move)]) {
+        self.scoreText = scoreText
+        self.deadStones = deadStones
+        self.continuation = continuation
+    }
 }
 
 public final class GTPEngine: GoEngine, @unchecked Sendable {
