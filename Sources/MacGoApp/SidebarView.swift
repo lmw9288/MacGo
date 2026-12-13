@@ -731,6 +731,12 @@ struct SidebarView: View {
                     }
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity)
+
+                    Button("重新识别") {
+                        viewModel.reRecognizeCurrentPhotoRecord()
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity)
                 }
             }
         }

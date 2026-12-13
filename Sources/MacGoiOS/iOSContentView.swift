@@ -513,11 +513,11 @@ struct iOSContentView: View {
 
                     if viewModel.currentPhotoURL != nil {
                         gridActionButton(
-                            title: "查看原图",
-                            systemImage: "photo",
+                            title: "重新识别",
+                            systemImage: "arrow.clockwise",
                             tint: .teal
                         ) {
-                            showSavedPhotoPreview = true
+                            viewModel.reRecognizeCurrentPhotoRecord()
                         }
                     } else {
                         gridActionButton(
@@ -876,6 +876,16 @@ struct iOSContentView: View {
                         showSavedPhotoPreview = true
                     } label: {
                         Label("原图", systemImage: "photo")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button {
+                        viewModel.reRecognizeCurrentPhotoRecord()
+                    } label: {
+                        Label("重识", systemImage: "arrow.clockwise")
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity)

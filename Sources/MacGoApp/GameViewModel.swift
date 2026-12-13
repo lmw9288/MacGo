@@ -5,6 +5,7 @@ import UIKit
 #endif
 import Foundation
 import GoCore
+import ImageIO
 import Observation
 import UniformTypeIdentifiers
 
@@ -1891,6 +1892,36 @@ final class GameViewModel {
         if enterScoringImmediately {
             refreshGTPPhotoScoreIfEnabled()
         }
+    }
+
+    func reRecognizeCurrentPhotoRecord() {
+        guard let photoURL = currentPhotoURL,
+              let src = CGImageSourceCreateWithURL(photoURL as CFURL, nil),
+              let cgImage = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+            errorMessage = "未找到可重新识别的原始棋盘照片"
+            return
+        }
+        let quad: BoardQuad
+        let board: GoBoard
+        if let savedQuad = currentPhotoQuad {
+            quad = savedQuad
+            board = BoardPhotoRecognizer.recognize(cgImage: cgImage, quad: savedQuad, boardSize: game.boardSize)
+        } else {
+            let detected = BoardPhotoRecognizer.autoDetectAndRecognize(cgImage: cgImage, preferredBoardSize: game.boardSize)
+            quad = detected.quad
+            board = detected.board
+        }
+        loadPhotoBoard(
+            board,
+            size: game.boardSize,
+            komi: game.komi,
+            nextTurn: game.currentTurn,
+            enterScoringImmediately: true,
+            photoJPEGData: nil,
+            photoQuad: quad,
+            recordID: currentGameID
+        )
+        statusBanner = "已重新识别棋盘并更新数子结果"
     }
 
     func startPuzzle(_ puzzle: TsumegoPuzzle) {
