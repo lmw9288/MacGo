@@ -17,6 +17,12 @@ public enum GTPEngineError: Error, LocalizedError, Sendable {
     }
 }
 
+public struct GTPPhotoAnalysisResult: Sendable {
+    public let scoreText: String?
+    public let deadStones: Set<BoardPoint>
+    public let continuation: [(color: StoneColor, move: Move)]
+}
+
 public final class GTPEngine: GoEngine, @unchecked Sendable {
     public let executablePath: String
     public let arguments: [String]
@@ -35,7 +41,7 @@ public final class GTPEngine: GoEngine, @unchecked Sendable {
         let args = arguments
         let size = game.boardSize.rawValue
         let komi = game.komi
-        let history = game.history
+        let setupCommands = Self.buildSetupAndHistoryCommands(for: game)
 
         return try await Task.detached(priority: .userInitiated) {
             guard FileManager.default.isExecutableFile(atPath: execPath) else {
@@ -58,18 +64,7 @@ public final class GTPEngine: GoEngine, @unchecked Sendable {
                 "clear_board",
                 String(format: "komi %.1f", komi)
             ]
-
-            for record in history {
-                let c = record.color == .black ? "B" : "W"
-                switch record.move {
-                case .play(let p):
-                    commands.append("play \(c) \(p.toGTP(boardSize: size))")
-                case .pass:
-                    commands.append("play \(c) pass")
-                case .resign:
-                    break
-                }
-            }
+            commands.append(contentsOf: setupCommands)
 
             let genColor = color == .black ? "B" : "W"
             commands.append("genmove \(genColor)")
@@ -129,5 +124,167 @@ public final class GTPEngine: GoEngine, @unchecked Sendable {
         #else
         throw GTPEngineError.processFailed("iOS 暂不支持外部 GTP 进程，请使用内置 MCTS AI")
         #endif
+    }
+
+    /// Runs a single batch GTP session (e.g., KataGo) to evaluate final score/dead stones
+    /// and generate up to `maxMoves` continuation moves without reloading weights per move.
+    public func analyzeAndContinue(for game: GoGame, maxMoves: Int = 10) async throws -> GTPPhotoAnalysisResult {
+        #if os(macOS)
+        let execPath = executablePath
+        let args = arguments
+        let size = game.boardSize.rawValue
+        let komi = game.komi
+        let startTurn = game.currentTurn
+        let limit = max(0, min(10, maxMoves))
+        let setupCommands = Self.buildSetupAndHistoryCommands(for: game)
+
+        return try await Task.detached(priority: .userInitiated) {
+            guard FileManager.default.isExecutableFile(atPath: execPath) else {
+                throw GTPEngineError.executableNotFound(execPath)
+            }
+
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: execPath)
+            process.arguments = args
+
+            let stdinPipe = Pipe()
+            let stdoutPipe = Pipe()
+            let stderrPipe = Pipe()
+            process.standardInput = stdinPipe
+            process.standardOutput = stdoutPipe
+            process.standardError = stderrPipe
+
+            var commands: [String] = [
+                "boardsize \(size)",
+                "clear_board",
+                String(format: "komi %.1f", komi)
+            ]
+            commands.append(contentsOf: setupCommands)
+
+            let deadStatusIdx = commands.count
+            commands.append("final_status_list dead")
+            let finalScoreIdx = commands.count
+            commands.append("final_score")
+
+            let genStartIdx = commands.count
+            var turn = startTurn
+            var colors: [StoneColor] = []
+            for _ in 0..<limit {
+                commands.append("genmove \(turn == .black ? "B" : "W")")
+                colors.append(turn)
+                turn = turn.opposite
+            }
+            commands.append("quit")
+
+            let script = commands.joined(separator: "\n") + "\n"
+            try process.run()
+            if let data = script.data(using: .utf8) {
+                stdinPipe.fileHandleForWriting.write(data)
+            }
+            try? stdinPipe.fileHandleForWriting.close()
+            process.waitUntilExit()
+
+            let outData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
+            let output = String(data: outData, encoding: .utf8) ?? ""
+            let blocks = output
+                .components(separatedBy: "\n\n")
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+
+            var deadStones = Set<BoardPoint>()
+            if deadStatusIdx < blocks.count, blocks[deadStatusIdx].hasPrefix("=") {
+                let body = blocks[deadStatusIdx].dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+                for token in body.components(separatedBy: .whitespacesAndNewlines) where !token.isEmpty {
+                    if let pt = BoardPoint.fromGTP(token, boardSize: size) {
+                        deadStones.insert(pt)
+                    }
+                }
+            }
+
+            var scoreText: String?
+            if finalScoreIdx < blocks.count, blocks[finalScoreIdx].hasPrefix("=") {
+                let raw = blocks[finalScoreIdx].dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+                scoreText = Self.formatGTPScore(raw)
+            }
+
+            var continuation: [(color: StoneColor, move: Move)] = []
+            var consecutivePasses = 0
+            for idx in 0..<limit {
+                let blockIdx = genStartIdx + idx
+                guard blockIdx < blocks.count else { break }
+                let block = blocks[blockIdx]
+                if block.hasPrefix("?") { break }
+                let token = block
+                    .replacingOccurrences(of: "=", with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .uppercased()
+                let move: Move
+                if token == "PASS" {
+                    move = .pass
+                    consecutivePasses += 1
+                } else if token == "RESIGN" {
+                    break
+                } else if let pt = BoardPoint.fromGTP(token, boardSize: size) {
+                    move = .play(pt)
+                    consecutivePasses = 0
+                } else {
+                    break
+                }
+                continuation.append((colors[idx], move))
+                if consecutivePasses >= 2 { break }
+            }
+
+            return GTPPhotoAnalysisResult(
+                scoreText: scoreText,
+                deadStones: deadStones,
+                continuation: continuation
+            )
+        }.value
+        #else
+        throw GTPEngineError.processFailed("iOS 暂不支持外部 GTP 进程")
+        #endif
+    }
+
+    private static func buildSetupAndHistoryCommands(for game: GoGame) -> [String] {
+        let size = game.boardSize.rawValue
+        var cmds: [String] = []
+        if let setup = game.initialSetupBoard {
+            for y in 0..<size {
+                for x in 0..<size {
+                    let pt = BoardPoint(x: x, y: y)
+                    if let color = setup[pt] {
+                        cmds.append("play \(color == .black ? "B" : "W") \(pt.toGTP(boardSize: size))")
+                    }
+                }
+            }
+        }
+        for record in game.history {
+            let c = record.color == .black ? "B" : "W"
+            switch record.move {
+            case .play(let p):
+                cmds.append("play \(c) \(p.toGTP(boardSize: size))")
+            case .pass:
+                cmds.append("play \(c) pass")
+            case .resign:
+                break
+            }
+        }
+        return cmds
+    }
+
+    public static func formatGTPScore(_ raw: String) -> String? {
+        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if s == "0" || s == "DRAW" || s == "JIGO" { return "和棋" }
+        if s.hasPrefix("B+") {
+            let rest = String(s.dropFirst(2))
+            if rest == "R" || rest == "RESIGN" { return "黑胜（中盘）" }
+            return "黑胜 \(rest) 目"
+        }
+        if s.hasPrefix("W+") {
+            let rest = String(s.dropFirst(2))
+            if rest == "R" || rest == "RESIGN" { return "白胜（中盘）" }
+            return "白胜 \(rest) 目"
+        }
+        return nil
     }
 }

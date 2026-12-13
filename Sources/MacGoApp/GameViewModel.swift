@@ -224,6 +224,7 @@ final class GameViewModel {
     var currentPhotoQuad: BoardQuad?
     var photoContinuationSteps: [PhotoContinuationStep] = []
     var isGeneratingContinuation: Bool = false
+    var gtpPhotoScoreText: String?
     private var continuationTask: Task<Void, Never>?
 
     let historyStore = GameHistoryStore()
@@ -457,6 +458,7 @@ final class GameViewModel {
         self.continuationTask?.cancel()
         self.photoContinuationSteps = []
         self.isGeneratingContinuation = false
+        self.gtpPhotoScoreText = nil
         self.activePuzzle = nil
         self.puzzleStatus = .none
         self.puzzleHintPoint = nil
@@ -1567,13 +1569,44 @@ final class GameViewModel {
         return (game.currentScoreSummary(), false)
     }
 
+    private func makeConfiguredGTPEngine() -> GTPEngine? {
+        #if os(macOS)
+        guard useGTPEngine, FileManager.default.isExecutableFile(atPath: gtpExecutablePath) else { return nil }
+        let args = gtpArguments.split(separator: " ").map(String.init)
+        return GTPEngine(executablePath: gtpExecutablePath, arguments: args)
+        #else
+        return nil
+        #endif
+    }
+
+    func refreshGTPPhotoScoreIfEnabled() {
+        guard isPhotoRecord, let gtp = makeConfiguredGTPEngine() else {
+            gtpPhotoScoreText = nil
+            return
+        }
+        var simGame = GoGame(boardSize: game.boardSize, komi: game.komi)
+        simGame.loadSetupBoard(game.board, nextTurn: game.currentTurn)
+        Task { [weak self] in
+            guard let res = try? await gtp.analyzeAndContinue(for: simGame, maxMoves: 0) else { return }
+            await MainActor.run {
+                guard let self else { return }
+                self.gtpPhotoScoreText = res.scoreText
+                if !res.deadStones.isEmpty, case .scoring = self.game.status {
+                    self.game.setDeadStones(res.deadStones)
+                }
+            }
+        }
+    }
+
     func setScoringTurn(_ turn: StoneColor) {
         continuationTask?.cancel()
         photoContinuationSteps = []
         isGeneratingContinuation = false
+        gtpPhotoScoreText = nil
         game.setTurn(turn)
         humanColor = turn
         refreshEvaluation()
+        refreshGTPPhotoScoreIfEnabled()
         persistCurrentGame()
     }
 
@@ -1584,57 +1617,90 @@ final class GameViewModel {
         let boardSize = game.boardSize
         let komi = game.komi
         let limit = max(1, min(10, maxMoves))
+        let gtpEngine = makeConfiguredGTPEngine()
 
         isGeneratingContinuation = true
         photoContinuationSteps = []
 
         continuationTask = Task { [weak self] in
-            let engine = MCTSGoEngine(difficulty: .intermediate, style: .balanced)
             var simGame = GoGame(boardSize: boardSize, komi: komi)
             simGame.loadSetupBoard(baseBoard, nextTurn: startTurn)
             var steps: [PhotoContinuationStep] = []
+            var gtpScore: String?
+            var gtpDead: Set<BoardPoint>?
 
-            for stepIdx in 1...limit {
-                if Task.isCancelled { return }
-                let turn = simGame.currentTurn
-                let move = (try? await engine.generateMove(for: simGame, color: turn)) ?? .pass
-                if Task.isCancelled { return }
-                do {
-                    try simGame.play(move: move)
-                } catch {
-                    break
+            if let gtpEngine,
+               let gtpResult = try? await gtpEngine.analyzeAndContinue(for: simGame, maxMoves: limit) {
+                gtpScore = gtpResult.scoreText
+                if !gtpResult.deadStones.isEmpty { gtpDead = gtpResult.deadStones }
+                for (idx, item) in gtpResult.continuation.enumerated() {
+                    if Task.isCancelled { return }
+                    do {
+                        try simGame.play(move: item.move)
+                    } catch {
+                        break
+                    }
+                    let label: String
+                    switch item.move {
+                    case .play(let pt): label = pt.toGTP(boardSize: boardSize.rawValue)
+                    case .pass: label = "虚着"
+                    case .resign: label = "认输"
+                    }
+                    let eval = simGame.board.estimatePosition(komi: komi, nextTurn: simGame.currentTurn, simulations: 24)
+                    steps.append(PhotoContinuationStep(
+                        stepNumber: idx + 1,
+                        color: item.color,
+                        move: item.move,
+                        coordLabel: label,
+                        leadText: gtpScore ?? eval.leadDescription
+                    ))
                 }
-                let label: String
-                switch move {
-                case .play(let pt):
-                    label = pt.toGTP(boardSize: boardSize.rawValue)
-                case .pass:
-                    label = "虚着"
-                case .resign:
-                    label = "认输"
-                }
-                if case .resign = move { break }
+            } else {
+                let engine = MCTSGoEngine(difficulty: .intermediate, style: .balanced)
+                for stepIdx in 1...limit {
+                    if Task.isCancelled { return }
+                    let turn = simGame.currentTurn
+                    let move = (try? await engine.generateMove(for: simGame, color: turn)) ?? .pass
+                    if Task.isCancelled { return }
+                    do {
+                        try simGame.play(move: move)
+                    } catch {
+                        break
+                    }
+                    let label: String
+                    switch move {
+                    case .play(let pt):
+                        label = pt.toGTP(boardSize: boardSize.rawValue)
+                    case .pass:
+                        label = "虚着"
+                    case .resign:
+                        label = "认输"
+                    }
+                    if case .resign = move { break }
 
-                let eval = simGame.board.estimatePosition(komi: komi, nextTurn: simGame.currentTurn, simulations: 24)
-                steps.append(PhotoContinuationStep(
-                    stepNumber: stepIdx,
-                    color: turn,
-                    move: move,
-                    coordLabel: label,
-                    leadText: eval.leadDescription
-                ))
-                if case .finished = simGame.status { break }
-                if simGame.consecutivePasses >= 2 { break }
-                // Stop once both players choose to pass or only a pass occurred at the end
-                if case .pass = move, stepIdx > 1 { break }
+                    let eval = simGame.board.estimatePosition(komi: komi, nextTurn: simGame.currentTurn, simulations: 24)
+                    steps.append(PhotoContinuationStep(
+                        stepNumber: stepIdx,
+                        color: turn,
+                        move: move,
+                        coordLabel: label,
+                        leadText: eval.leadDescription
+                    ))
+                    if case .finished = simGame.status { break }
+                    if simGame.consecutivePasses >= 2 { break }
+                    if case .pass = move, stepIdx > 1 { break }
+                }
             }
 
             await MainActor.run {
                 guard let self, !Task.isCancelled else { return }
+                if let gtpScore { self.gtpPhotoScoreText = gtpScore }
+                if let gtpDead, case .scoring = self.game.status { self.game.setDeadStones(gtpDead) }
                 self.photoContinuationSteps = steps
                 self.isGeneratingContinuation = false
                 if let last = steps.last {
-                    self.statusBanner = "AI 已推演最佳续下 \(steps.count) 手（\(last.leadText)）"
+                    let prefix = gtpEngine != nil && gtpScore != nil ? "KataGo" : "AI"
+                    self.statusBanner = "\(prefix) 已推演最佳续下 \(steps.count) 手（\(last.leadText)）"
                 } else {
                     self.statusBanner = "当前局面已基本定型，双方均可收官结束"
                 }
@@ -1688,6 +1754,7 @@ final class GameViewModel {
         continuationTask?.cancel()
         photoContinuationSteps = []
         isGeneratingContinuation = false
+        gtpPhotoScoreText = nil
         let existingRecord = historyStore.records.first(where: { $0.id == targetID })
         let existingFilename = existingRecord?.photoFilename
         currentPhotoFilename = photoJPEGData.flatMap { historyStore.savePhotoData($0, for: targetID) } ?? existingFilename
@@ -1711,6 +1778,9 @@ final class GameViewModel {
         computeFullWinRateCurve()
         refreshEvaluation()
         refreshHints()
+        if enterScoringImmediately {
+            refreshGTPPhotoScoreIfEnabled()
+        }
     }
 
     func startPuzzle(_ puzzle: TsumegoPuzzle) {
@@ -1739,6 +1809,7 @@ final class GameViewModel {
         self.continuationTask?.cancel()
         self.photoContinuationSteps = []
         self.isGeneratingContinuation = false
+        self.gtpPhotoScoreText = nil
         self.game = puzzle.initialGame()
         self.puzzleHadMistakeThisAttempt = false
         self.isShowingHome = false

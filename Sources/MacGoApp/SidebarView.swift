@@ -638,6 +638,11 @@ struct SidebarView: View {
                     .font(.subheadline.bold())
                     .foregroundStyle(Color.accentColor)
                     .padding(.top, 2)
+                if let gtpScore = viewModel.gtpPhotoScoreText {
+                    Text("KataGo 终局判定：\(gtpScore)")
+                        .font(.caption.bold())
+                        .foregroundStyle(.orange)
+                }
             }
             .font(.caption)
             .padding(10)
