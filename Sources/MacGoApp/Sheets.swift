@@ -236,22 +236,21 @@ struct GTPSettingsSheet: View {
                         .foregroundStyle(.secondary)
                 }
                 #else
-                Section("KataGo 远端算力（局域网 Mac）") {
+                Section("KataGo 离线引擎与远端算力") {
+                    Label("已内置离线 KataGo（b6c96 轻量模型）", systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.green)
                     if let first = viewModel.remoteGTPClient.discoveredServers.first {
-                        Label("已发现：\(first.name)", systemImage: "checkmark.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.green)
-                    } else {
-                        Text("正在自动搜索同一局域网内开启 MacGo 的 Mac…")
+                        Label("局域网已发现 Mac：\(first.name)", systemImage: "wifi")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    TextField("手动输入 Mac IP（可选，如 10.0.10.213）", text: $viewModel.remoteGTPHost)
+                    TextField("可选：填写 Mac IP 以优先调用 Mac 大模型（如 10.0.10.213）", text: $viewModel.remoteGTPHost)
                         .textFieldStyle(.roundedBorder)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
-                    Text("说明：选择「内置 AI」可完全离线对弈；选择「KataGo」时，iPhone / iPad 会通过局域网调用 Mac 上的 KataGo。")
+                    Text("说明：不填 IP 时，iPhone / iPad 直接使用内置离线 KataGo 对弈；选择「内置 AI」则使用纯 Swift MCTS 与名人棋风。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

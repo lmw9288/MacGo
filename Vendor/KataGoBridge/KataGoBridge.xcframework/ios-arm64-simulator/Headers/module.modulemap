@@ -1,0 +1,4 @@
+module KataGoBridge {
+    header "KataGoBridge.h"
+    export *
+}

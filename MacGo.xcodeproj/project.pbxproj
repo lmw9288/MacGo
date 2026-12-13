@@ -9,16 +9,20 @@
 /* Begin PBXBuildFile section */
 		00BE068CF2A8536B08E14DD2 /* MCTSGoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D08F3BF40440B9AE7ABA62CB /* MCTSGoEngine.swift */; };
 		0DF5707E222998DD31EA9B57 /* LANProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE1CD6D0C6F4E6EAF4BBCBD /* LANProtocol.swift */; };
+		0E3EBB379436B211C353827D /* EmbeddedKataGoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BA9D434F0D021281D67954 /* EmbeddedKataGoEngine.swift */; };
 		0EACBB34306C2617061D2DF2 /* AcademySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CAFB5C2569A8BE17186EB77 /* AcademySheet.swift */; };
 		116CBEB5DBE415B64FF2FC70 /* BoardPhotoRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A329A861A764C248B613FCC3 /* BoardPhotoRecognizer.swift */; };
 		18AC0BCBACB7E0BDA83A3C34 /* SGFParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870479E537ABA2F28281BDCE /* SGFParser.swift */; };
 		31B0CBA80816C7D5957626C4 /* GoAcademyLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 874F18CBC4E7840346D420C3 /* GoAcademyLibrary.swift */; };
 		32DDF33DCB42850B5120D932 /* LANMatchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C1C11F35AFB5B70BE10FA7 /* LANMatchManager.swift */; };
+		437AA0CA5A74CC810CC8B43B /* KataGoBridge.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5A094F1CC42B6A72A3600874 /* KataGoBridge.xcframework */; };
+		44F5732CC9967B0F35CC5D90 /* katago_b6c96.txt.gz in Resources */ = {isa = PBXBuildFile; fileRef = 4D935C5AF930C7560919FBE0 /* katago_b6c96.txt.gz */; };
 		454816BE04F18D60942C05D1 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9B6FC7271B38DE53BB9B57C /* SidebarView.swift */; };
 		480DD026A3EB1D0A0FC2E12B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7CDDB4CCE8348323D30F7026 /* Assets.xcassets */; };
 		4890683FC4DE9E66E2E0F407 /* BoardPhotoRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEF19D43A8633DA3EC12C347 /* BoardPhotoRecognizer.swift */; };
 		4BEB03FE2BA9917660E85B18 /* LiveBroadcastService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BB186B448539B234DAE9949 /* LiveBroadcastService.swift */; };
 		6272BBA61F26C3F04E8A1CE1 /* LANSyncManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A147422AF55D7297B4E3567 /* LANSyncManager.swift */; };
+		735230C3B9E058532FFDE967 /* libc++.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 7F0A9A68F1541447DE7F2383 /* libc++.tbd */; };
 		74B2B4E62E63FE3653352576 /* MacGoiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 015D41370E994FD1B6B2CA05 /* MacGoiOSApp.swift */; };
 		796C64F9631B39122AE427C9 /* ClassicGamesLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8C78DFBFB685989EE21E32A /* ClassicGamesLibrary.swift */; };
 		7D84AD4579DC697F2EF7B953 /* HomeHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC026035C31A4CE4C248C50 /* HomeHubView.swift */; };
@@ -43,6 +47,7 @@
 		EC4027E5195B0B9F7C58997F /* GoBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C94ACD16DC8439A2442D24 /* GoBoardView.swift */; };
 		ECF7DD53E1085DFCBEB1FF12 /* GameHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB7A138E8B123BBD5E46604B /* GameHistoryStore.swift */; };
 		F1C83CE185933F21EC43F1B6 /* Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D4EF18478067F843CC91FA /* Sheets.swift */; };
+		F6F6F6FFF9D9C3A6C71C9FCE /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = FFD28F3C939E3F1EAA4BF982 /* libz.tbd */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,11 +85,15 @@
 		2BB186B448539B234DAE9949 /* LiveBroadcastService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveBroadcastService.swift; sourceTree = "<group>"; };
 		437C12BECFCF13322AE10F80 /* GTPEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GTPEngine.swift; sourceTree = "<group>"; };
 		48C94ACD16DC8439A2442D24 /* GoBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoBoardView.swift; sourceTree = "<group>"; };
+		4D935C5AF930C7560919FBE0 /* katago_b6c96.txt.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; path = katago_b6c96.txt.gz; sourceTree = "<group>"; };
+		5A094F1CC42B6A72A3600874 /* KataGoBridge.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = KataGoBridge.xcframework; path = Vendor/KataGoBridge/KataGoBridge.xcframework; sourceTree = "<group>"; };
 		66469A237A4EDB126A04BBCF /* OpeningBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningBook.swift; sourceTree = "<group>"; };
 		66C1C11F35AFB5B70BE10FA7 /* LANMatchManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANMatchManager.swift; sourceTree = "<group>"; };
 		6A59A6D5E359F6AB1FA0742B /* MacGoiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MacGoiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		77BA9D434F0D021281D67954 /* EmbeddedKataGoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddedKataGoEngine.swift; sourceTree = "<group>"; };
 		7CAFB5C2569A8BE17186EB77 /* AcademySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcademySheet.swift; sourceTree = "<group>"; };
 		7CDDB4CCE8348323D30F7026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7F0A9A68F1541447DE7F2383 /* libc++.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = "libc++.tbd"; path = "usr/lib/libc++.tbd"; sourceTree = SDKROOT; };
 		870479E537ABA2F28281BDCE /* SGFParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SGFParser.swift; sourceTree = "<group>"; };
 		874F18CBC4E7840346D420C3 /* GoAcademyLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoAcademyLibrary.swift; sourceTree = "<group>"; };
 		8968D78560C06E02E499AC88 /* GoBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoBoard.swift; sourceTree = "<group>"; };
@@ -106,6 +115,7 @@
 		DEC026035C31A4CE4C248C50 /* HomeHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeHubView.swift; sourceTree = "<group>"; };
 		EF1C133C408AE3CBCD11A6CB /* GoGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoGame.swift; sourceTree = "<group>"; };
 		F45CCCFF2ECC9A971618EDBE /* GameViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewModel.swift; sourceTree = "<group>"; };
+		FFD28F3C939E3F1EAA4BF982 /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +124,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				E59FA167EB7401F69989EE67 /* GoCore.framework in Frameworks */,
+				437AA0CA5A74CC810CC8B43B /* KataGoBridge.xcframework in Frameworks */,
+				F6F6F6FFF9D9C3A6C71C9FCE /* libz.tbd in Frameworks */,
+				735230C3B9E058532FFDE967 /* libc++.tbd in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -129,10 +142,21 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		320A03F2D2F03537E4F5BEF0 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				5A094F1CC42B6A72A3600874 /* KataGoBridge.xcframework */,
+				7F0A9A68F1541447DE7F2383 /* libc++.tbd */,
+				FFD28F3C939E3F1EAA4BF982 /* libz.tbd */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		43B1923C137D8BBD214827F3 /* MacGoApp */ = {
 			isa = PBXGroup;
 			children = (
 				7CAFB5C2569A8BE17186EB77 /* AcademySheet.swift */,
+				77BA9D434F0D021281D67954 /* EmbeddedKataGoEngine.swift */,
 				CB7A138E8B123BBD5E46604B /* GameHistoryStore.swift */,
 				F45CCCFF2ECC9A971618EDBE /* GameViewModel.swift */,
 				48C94ACD16DC8439A2442D24 /* GoBoardView.swift */,
@@ -155,6 +179,7 @@
 				FA759D7667384011CB23D4D6 /* iOS */,
 				43B1923C137D8BBD214827F3 /* MacGoApp */,
 				EF65DE65B2C15E19F4CD51F4 /* MacGoiOS */,
+				320A03F2D2F03537E4F5BEF0 /* Frameworks */,
 				271DEF275AFD3258A3DBA202 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -201,6 +226,7 @@
 			isa = PBXGroup;
 			children = (
 				7CDDB4CCE8348323D30F7026 /* Assets.xcassets */,
+				4D935C5AF930C7560919FBE0 /* katago_b6c96.txt.gz */,
 			);
 			name = iOS;
 			path = Resources/iOS;
@@ -288,6 +314,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				480DD026A3EB1D0A0FC2E12B /* Assets.xcassets in Resources */,
+				44F5732CC9967B0F35CC5D90 /* katago_b6c96.txt.gz in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -300,6 +327,7 @@
 			files = (
 				0EACBB34306C2617061D2DF2 /* AcademySheet.swift in Sources */,
 				116CBEB5DBE415B64FF2FC70 /* BoardPhotoRecognizer.swift in Sources */,
+				0E3EBB379436B211C353827D /* EmbeddedKataGoEngine.swift in Sources */,
 				ECF7DD53E1085DFCBEB1FF12 /* GameHistoryStore.swift in Sources */,
 				C7D6727DEEF2E1BEFC6BFF83 /* GameViewModel.swift in Sources */,
 				EC4027E5195B0B9F7C58997F /* GoBoardView.swift in Sources */,
@@ -482,6 +510,10 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = ZL454ZXPN6;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Vendor/KataGoBridge\"",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Resources/iOS/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -525,6 +557,10 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = ZL454ZXPN6;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Vendor/KataGoBridge\"",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Resources/iOS/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

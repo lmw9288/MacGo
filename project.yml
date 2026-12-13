@@ -25,9 +25,14 @@ targets:
     platform: iOS
     dependencies:
       - target: GoCore
+      - framework: Vendor/KataGoBridge/KataGoBridge.xcframework
+        embed: false
+      - sdk: libz.tbd
+      - sdk: libc++.tbd
     sources:
       - path: Sources/MacGoiOS
       - path: Sources/MacGoApp/AcademySheet.swift
+      - path: Sources/MacGoApp/EmbeddedKataGoEngine.swift
       - path: Sources/MacGoApp/GameHistoryStore.swift
       - path: Sources/MacGoApp/GameViewModel.swift
       - path: Sources/MacGoApp/GoBoardView.swift
@@ -39,6 +44,8 @@ targets:
       - path: Sources/MacGoApp/SidebarView.swift
       - path: Sources/MacGoApp/SoundEffectPlayer.swift
       - path: Resources/iOS/Assets.xcassets
+      - path: Resources/iOS/katago_b6c96.txt.gz
+        buildPhase: resources
     info:
       path: Resources/iOS/Info.plist
       properties:

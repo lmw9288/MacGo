@@ -1636,6 +1636,8 @@ final class GameViewModel {
     var isKataGoAvailable: Bool {
         #if os(macOS)
         return FileManager.default.isExecutableFile(atPath: gtpExecutablePath)
+        #elseif os(iOS) && canImport(KataGoBridge)
+        return EmbeddedKataGoEngine.isAvailable || remoteGTPClient.resolvedEndpoint(manualHost: remoteGTPHost) != nil
         #else
         return remoteGTPClient.resolvedEndpoint(manualHost: remoteGTPHost) != nil
         #endif
@@ -2421,6 +2423,20 @@ final class GameViewModel {
             #if os(macOS)
             return GTPEngine(executablePath: gtpExecutablePath, arguments: resolvedGTPArguments())
             #else
+            let trimmedHost = remoteGTPHost.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedHost.isEmpty,
+               let resolved = remoteGTPClient.resolvedEndpoint(manualHost: trimmedHost) {
+                return RemoteGTPEngine(
+                    endpoint: resolved.endpoint,
+                    serverDisplayName: resolved.displayName,
+                    difficulty: aiDifficulty
+                )
+            }
+            #if os(iOS) && canImport(KataGoBridge)
+            if EmbeddedKataGoEngine.isAvailable {
+                return EmbeddedKataGoEngine(difficulty: aiDifficulty)
+            }
+            #endif
             if let resolved = remoteGTPClient.resolvedEndpoint(manualHost: remoteGTPHost) {
                 return RemoteGTPEngine(
                     endpoint: resolved.endpoint,
