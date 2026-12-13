@@ -140,7 +140,8 @@ struct MacPhotoBoardSheet: View {
 
     private func recognizedSection(_ board: GoBoard) -> some View {
         let eval = board.estimatePosition(komi: komi, nextTurn: nextTurn, simulations: 24)
-        let score = board.chineseScore(komi: komi)
+        let smart = board.smartPhotoScoreSummary(komi: komi, nextTurn: nextTurn)
+        let score = smart.summary
         let blackCount = board.grid.filter { $0 == .black }.count
         let whiteCount = board.grid.filter { $0 == .white }.count
 
@@ -154,7 +155,12 @@ struct MacPhotoBoardSheet: View {
                         .font(.caption.bold())
                         .foregroundStyle(Color.accentColor)
                 }
-                Text(String(format: "参考中国规则数子（贴 %.1f 目）：黑 %.1f vs 白 %.1f · 点击交叉点可微调（空→黑→白）", komi, score.blackTotal, score.whiteTotal))
+                Text(String(
+                    format: smart.isAIEstimated
+                        ? "AI 智能数子（含未封口边界，贴 %.1f 目）：黑 %.1f vs 白 %.1f · 点击交叉点可微调"
+                        : "中国规则数子（贴 %.1f 目）：黑 %.1f vs 白 %.1f · 点击交叉点可微调（空→黑→白）",
+                    komi, score.blackTotal, score.whiteTotal
+                ))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 8) {

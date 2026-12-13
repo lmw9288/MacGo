@@ -66,8 +66,10 @@ public extension GoBoard {
     func estimatePosition(komi: Double, nextTurn: StoneColor = .black, simulations: Int = 24) -> PositionEvaluation {
         let total = size * size
 
-        // 0. Compute per-stone group liberty strength in a single allocation-free flood pass
+        // 0. Compute per-stone group liberty strength & group size in a single allocation-free flood pass
         var stoneStrength = Array(repeating: 0.0, count: total)
+        var groupSizeOfStone = Array(repeating: 0, count: total)
+        var groupLibsOfStone = Array(repeating: 0, count: total)
         var visited = Array(repeating: false, count: total)
         var libStamp = Array(repeating: 0, count: total)
         var stamp = 0
@@ -131,6 +133,8 @@ public extension GoBoard {
             }
             for s in groupStones {
                 stoneStrength[s] = strength
+                groupSizeOfStone[s] = groupStones.count
+                groupLibsOfStone[s] = libCount
             }
         }
 
@@ -179,10 +183,24 @@ public extension GoBoard {
 
         for i in 0..<total {
             if let stone = grid[i] {
-                let aliveWeight = stoneStrength[i] <= 0.25 ? 0.15 : (stoneStrength[i] <= 0.45 ? 0.65 : 1.0)
-                let val = (stone == .black ? 1.0 : -1.0) * aliveWeight
-                finalOwnership[i] = val
-                if stone == .black { blackArea += aliveWeight } else { whiteArea += aliveWeight }
+                let sign = stone == .black ? 1.0 : -1.0
+                let selfWeight = sign * stoneStrength[i] * Self.influenceDistanceWeights[0]
+                let externalInf = influence[i] - selfWeight
+                let isSurroundedDead = bothColorsPresent
+                    && groupSizeOfStone[i] <= 4
+                    && groupLibsOfStone[i] <= 5
+                    && (sign * externalInf) < -0.55
+
+                if isSurroundedDead {
+                    let val = -sign * 0.85
+                    finalOwnership[i] = val
+                    if stone == .black { whiteArea += 0.85 } else { blackArea += 0.85 }
+                } else {
+                    let aliveWeight = stoneStrength[i] <= 0.25 ? 0.15 : (stoneStrength[i] <= 0.45 ? 0.65 : 1.0)
+                    let val = sign * aliveWeight
+                    finalOwnership[i] = val
+                    if stone == .black { blackArea += aliveWeight } else { whiteArea += aliveWeight }
+                }
             } else if let solidOwner = enclosedOwners[i] {
                 let py = i / size
                 let px = i - py * size
@@ -234,6 +252,39 @@ public extension GoBoard {
             whiteEstimate: whiteTotal + (nextTurn == .white ? tempoCredit : 0.0),
             komi: komi,
             blackWinRate: max(0.02, min(0.98, winRate))
+        )
+    }
+
+    /// Returns auto-detected dead stones and a Fox/Yike-aligned score summary for photo boards.
+    /// Uses strict Chinese flood-fill when boundaries are closed, and falls back to AI ownership
+    /// when unclosed boundaries/dame would otherwise zero out large territories.
+    func smartPhotoScoreSummary(
+        komi: Double,
+        nextTurn: StoneColor = .black
+    ) -> (summary: ScoreSummary, isAIEstimated: Bool, deadStones: Set<BoardPoint>) {
+        let eval = estimatePosition(komi: komi, nextTurn: nextTurn, simulations: 24)
+        var detectedDead = Set<BoardPoint>()
+        let total = size * size
+        for i in 0..<total {
+            guard let stone = grid[i] else { continue }
+            let own = eval.ownership[i]
+            if (stone == .black && own < -0.35) || (stone == .white && own > 0.35) {
+                detectedDead.insert(point(for: i))
+            }
+        }
+        let strict = chineseScore(komi: komi, deadStones: detectedDead)
+        let unsettled = total - Int((strict.blackStonesAndTerritory + strict.whiteStonesAndTerritory).rounded())
+        let maxClosedDame = max(4, total / 28)
+        if unsettled <= maxClosedDame {
+            return (strict, false, detectedDead)
+        }
+
+        let bEst = (eval.blackEstimate * 2.0).rounded() / 2.0
+        let wBase = max(0.0, ((eval.whiteEstimate - komi) * 2.0).rounded() / 2.0)
+        return (
+            ScoreSummary(blackStonesAndTerritory: bEst, whiteStonesAndTerritory: wBase, komi: komi),
+            true,
+            detectedDead
         )
     }
 }

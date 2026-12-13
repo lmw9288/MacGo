@@ -145,7 +145,8 @@ final class GameHistoryStore {
         isPhotoRecord: Bool = false,
         photoFilename: String? = nil,
         photoQuad: BoardQuad? = nil,
-        gameModeRaw: String? = nil
+        gameModeRaw: String? = nil,
+        overrideScoreSummary: ScoreSummary? = nil
     ) {
         guard !game.history.isEmpty || game.initialSetupBoard != nil else { return }
 
@@ -171,9 +172,18 @@ final class GameHistoryStore {
             }
         case .scoring:
             isScoringNow = true
-            let summary = game.currentScoreSummary()
+            let summary = overrideScoreSummary ?? game.currentScoreSummary()
             scoreDetail = String(format: "黑 %.1f · 白 %.1f", summary.blackTotal, summary.whiteTotal)
-            resultText = "点目中"
+            if overrideScoreSummary != nil {
+                let diff = abs(summary.blackTotal - summary.whiteTotal)
+                if diff < 0.05 {
+                    resultText = "和棋"
+                } else {
+                    resultText = (summary.blackTotal > summary.whiteTotal ? "黑胜 " : "白胜 ") + String(format: "%.1f 目", diff)
+                }
+            } else {
+                resultText = "点目中"
+            }
         case .finished(_, let reason):
             isScoringNow = false
             resultText = reason

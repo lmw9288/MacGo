@@ -206,7 +206,8 @@ struct PhotoBoardSheet: View {
 
     private func recognizedPreviewSection(_ board: GoBoard) -> some View {
         let eval = board.estimatePosition(komi: komi, nextTurn: nextTurn, simulations: 24)
-        let score = board.chineseScore(komi: komi)
+        let smart = board.smartPhotoScoreSummary(komi: komi, nextTurn: nextTurn)
+        let score = smart.summary
         var blackCount = 0
         var whiteCount = 0
         for stone in board.grid {
@@ -224,7 +225,12 @@ struct PhotoBoardSheet: View {
                         .font(.caption.bold())
                         .foregroundStyle(Color.accentColor)
                 }
-                Text(String(format: "参考中国规则数子（贴 %.1f 目）：黑 %.1f vs 白 %.1f", komi, score.blackTotal, score.whiteTotal))
+                Text(String(
+                    format: smart.isAIEstimated
+                        ? "AI 智能数子（含未封口边界，贴 %.1f 目）：黑 %.1f vs 白 %.1f"
+                        : "中国规则数子（贴 %.1f 目）：黑 %.1f vs 白 %.1f",
+                    komi, score.blackTotal, score.whiteTotal
+                ))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 6) {

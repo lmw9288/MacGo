@@ -1521,7 +1521,8 @@ final class GameViewModel {
         var snapshotGame = GoGame(boardSize: size, komi: komi)
         snapshotGame.loadSetupBoard(board, nextTurn: nextTurn)
         snapshotGame.enterScoring()
-        snapshotGame.autoMarkDeadStones()
+        let smart = board.smartPhotoScoreSummary(komi: komi, nextTurn: nextTurn)
+        snapshotGame.setDeadStones(smart.deadStones)
 
         historyStore.saveOrUpdate(
             id: recordID,
@@ -1533,7 +1534,8 @@ final class GameViewModel {
             isPhotoRecord: true,
             photoFilename: resolvedFilename,
             photoQuad: photoQuad,
-            gameModeRaw: "humanVsHuman"
+            gameModeRaw: "humanVsHuman",
+            overrideScoreSummary: smart.isAIEstimated ? smart.summary : nil
         )
     }
 
