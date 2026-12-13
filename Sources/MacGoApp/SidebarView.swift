@@ -588,7 +588,7 @@ struct SidebarView: View {
                             }
                             .frame(maxWidth: .infinity)
                         } else {
-                            Label("AI 推荐续下 (≤10手)", systemImage: "sparkles")
+                            Label("AI 续下", systemImage: "sparkles")
                                 .frame(maxWidth: .infinity)
                         }
                     }
