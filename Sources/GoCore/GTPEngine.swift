@@ -30,6 +30,41 @@ public final class GTPEngine: GoEngine, @unchecked Sendable {
         URL(fileURLWithPath: executablePath).lastPathComponent
     }
 
+    public static func kataGoOverrideConfig(for difficulty: AIDifficulty) -> String {
+        switch difficulty {
+        case .beginner:
+            return "maxVisits=1,maxPlayouts=1,chosenMoveTemperatureEarly=0.85,chosenMoveTemperature=0.50"
+        case .intermediate:
+            return "maxVisits=12,maxTime=1.0,chosenMoveTemperatureEarly=0.45,chosenMoveTemperature=0.25"
+        case .advanced:
+            return "maxVisits=80,maxTime=2.5,chosenMoveTemperatureEarly=0.25,chosenMoveTemperature=0.10"
+        }
+    }
+
+    public static func kataGoDifficultySummary(for difficulty: AIDifficulty) -> String {
+        switch difficulty {
+        case .beginner:
+            return "KataGo 入门：1 次搜索 + 较高随机性（适合入门/让子练习）"
+        case .intermediate:
+            return "KataGo 进阶：12 次搜索 + 适度随机性（约业余段位）"
+        case .advanced:
+            return "KataGo 挑战：80 次搜索（约业余高段～强力对弈）"
+        }
+    }
+
+    public static func resolvedArguments(
+        baseArguments: [String],
+        executablePath: String,
+        difficulty: AIDifficulty
+    ) -> [String] {
+        var args = baseArguments
+        let isKataGo = URL(fileURLWithPath: executablePath).lastPathComponent.lowercased().contains("katago")
+        if isKataGo && !args.contains("-override-config") {
+            args.append(contentsOf: ["-override-config", kataGoOverrideConfig(for: difficulty)])
+        }
+        return args
+    }
+
     public init(executablePath: String, arguments: [String] = []) {
         self.executablePath = executablePath
         self.arguments = arguments

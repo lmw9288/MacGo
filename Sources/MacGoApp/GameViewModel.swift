@@ -116,11 +116,18 @@ final class GameViewModel {
     }() {
         didSet { UserDefaults.standard.set(useGTPEngine, forKey: "MacGo.UseGTPEngine") }
     }
+    var selectedEngineKind: AIEngineKind {
+        get { useGTPEngine ? .katago : .builtIn }
+        set { useGTPEngine = (newValue == .katago) }
+    }
     var gtpExecutablePath: String = UserDefaults.standard.string(forKey: "MacGo.GTPExecutablePath") ?? "/opt/homebrew/bin/katago" {
         didSet { UserDefaults.standard.set(gtpExecutablePath, forKey: "MacGo.GTPExecutablePath") }
     }
     var gtpArguments: String = UserDefaults.standard.string(forKey: "MacGo.GTPArguments") ?? defaultKataGoArgs {
         didSet { UserDefaults.standard.set(gtpArguments, forKey: "MacGo.GTPArguments") }
+    }
+    var remoteGTPHost: String = UserDefaults.standard.string(forKey: "MacGo.RemoteGTPHost") ?? "" {
+        didSet { UserDefaults.standard.set(remoteGTPHost, forKey: "MacGo.RemoteGTPHost") }
     }
 
     var showCoordinates: Bool = UserDefaults.standard.object(forKey: "MacGo.ShowCoordinates") as? Bool ?? true {
@@ -255,6 +262,10 @@ final class GameViewModel {
 
     let historyStore = GameHistoryStore()
     let syncManager = LANSyncManager()
+    let remoteGTPClient = RemoteGTPClient()
+    #if os(macOS)
+    let remoteGTPServer = RemoteGTPServer()
+    #endif
     private var currentGameID: UUID = UUID()
 
     var currentPhotoURL: URL? {
@@ -407,6 +418,17 @@ final class GameViewModel {
         configureLANCallbacks()
         configureSyncCallbacks()
         syncManager.start()
+        #if os(macOS)
+        if FileManager.default.isExecutableFile(atPath: gtpExecutablePath) {
+            remoteGTPServer.start { [weak self] in
+                guard let self else { return ("", []) }
+                let args = self.gtpArguments.split(separator: " ").map(String.init)
+                return (self.gtpExecutablePath, args)
+            }
+        }
+        #else
+        remoteGTPClient.startBrowsing()
+        #endif
         startClockLoop()
     }
 
@@ -466,6 +488,7 @@ final class GameViewModel {
         mode: GameMode = .humanVsAI,
         handicap: Int = 0,
         komi: Double = 7.5,
+        engineKind: AIEngineKind? = nil,
         statusMessage: String? = nil
     ) {
         persistCurrentGame()
@@ -492,6 +515,9 @@ final class GameViewModel {
         self.isGuessMoveMode = false
         self.guessFeedbackPoint = nil
         self.isShowingHome = false
+        if let engineKind {
+            self.selectedEngineKind = engineKind
+        }
         self.gameMode = mode
         self.humanColor = humanColor
         self.aiDifficulty = difficulty
@@ -1595,40 +1621,35 @@ final class GameViewModel {
         return (game.currentScoreSummary(), false)
     }
 
-    static func kataGoOverrideConfig(for difficulty: AIDifficulty) -> String {
-        switch difficulty {
-        case .beginner:
-            return "maxVisits=1,maxPlayouts=1,chosenMoveTemperatureEarly=0.85,chosenMoveTemperature=0.50"
-        case .intermediate:
-            return "maxVisits=12,maxTime=1.0,chosenMoveTemperatureEarly=0.45,chosenMoveTemperature=0.25"
-        case .advanced:
-            return "maxVisits=80,maxTime=2.5,chosenMoveTemperatureEarly=0.25,chosenMoveTemperature=0.10"
-        }
-    }
-
     static func kataGoDifficultySummary(for difficulty: AIDifficulty) -> String {
-        switch difficulty {
-        case .beginner:
-            return "KataGo 入门：1 次搜索 + 较高随机性（适合入门/让子练习）"
-        case .intermediate:
-            return "KataGo 进阶：12 次搜索 + 适度随机性（约业余段位）"
-        case .advanced:
-            return "KataGo 挑战：80 次搜索（约业余高段～强力对弈）"
-        }
+        GTPEngine.kataGoDifficultySummary(for: difficulty)
     }
 
     var isUsingKataGo: Bool {
-        useGTPEngine && URL(fileURLWithPath: gtpExecutablePath).lastPathComponent.lowercased().contains("katago")
+        #if os(macOS)
+        return useGTPEngine && URL(fileURLWithPath: gtpExecutablePath).lastPathComponent.lowercased().contains("katago")
+        #else
+        return useGTPEngine
+        #endif
+    }
+
+    var isKataGoAvailable: Bool {
+        #if os(macOS)
+        return FileManager.default.isExecutableFile(atPath: gtpExecutablePath)
+        #else
+        return remoteGTPClient.resolvedEndpoint(manualHost: remoteGTPHost) != nil
+        #endif
     }
 
     private func resolvedGTPArguments() -> [String] {
-        var args = gtpArguments
+        let base = gtpArguments
             .split(separator: " ")
             .map(String.init)
-        if isUsingKataGo && !args.contains("-override-config") {
-            args.append(contentsOf: ["-override-config", Self.kataGoOverrideConfig(for: aiDifficulty)])
-        }
-        return args
+        return GTPEngine.resolvedArguments(
+            baseArguments: base,
+            executablePath: gtpExecutablePath,
+            difficulty: aiDifficulty
+        )
     }
 
     private func makeConfiguredGTPEngine() -> GTPEngine? {
@@ -2397,7 +2418,18 @@ final class GameViewModel {
 
     private func currentEngine() -> any GoEngine {
         if useGTPEngine {
+            #if os(macOS)
             return GTPEngine(executablePath: gtpExecutablePath, arguments: resolvedGTPArguments())
+            #else
+            if let resolved = remoteGTPClient.resolvedEndpoint(manualHost: remoteGTPHost) {
+                return RemoteGTPEngine(
+                    endpoint: resolved.endpoint,
+                    serverDisplayName: resolved.displayName,
+                    difficulty: aiDifficulty
+                )
+            }
+            return UnreachableRemoteKataGoEngine()
+            #endif
         }
         return MCTSGoEngine(difficulty: aiDifficulty, style: aiStyle)
     }

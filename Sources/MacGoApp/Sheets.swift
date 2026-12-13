@@ -15,6 +15,7 @@ struct NewGameSheet: View {
     @State private var selectedColorOption: ColorSelectionOption
     @State private var selectedDifficulty: AIDifficulty
     @State private var selectedStyle: AIStyle
+    @State private var selectedEngineKind: AIEngineKind
     @State private var selectedHandicap: Int
     @State private var selectedKomi: Double
 
@@ -32,6 +33,7 @@ struct NewGameSheet: View {
         _selectedColorOption = State(initialValue: viewModel.humanColor == .black ? .black : .white)
         _selectedDifficulty = State(initialValue: viewModel.aiDifficulty)
         _selectedStyle = State(initialValue: viewModel.aiStyle)
+        _selectedEngineKind = State(initialValue: viewModel.selectedEngineKind)
         _selectedHandicap = State(initialValue: viewModel.game.handicap)
         let currentKomi = viewModel.game.komi
         _selectedKomi = State(initialValue: [7.5, 6.5, 0.0].contains(currentKomi) ? currentKomi : 7.5)
@@ -92,6 +94,13 @@ struct NewGameSheet: View {
                             .foregroundStyle(.secondary)
                     }
 
+                    Picker("AI 引擎", selection: $selectedEngineKind) {
+                        ForEach(AIEngineKind.allCases) { kind in
+                            Text(kind.rawValue).tag(kind)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
                     Picker("AI 难度", selection: $selectedDifficulty) {
                         ForEach(AIDifficulty.allCases) { diff in
                             Text(diff.rawValue).tag(diff)
@@ -99,20 +108,28 @@ struct NewGameSheet: View {
                     }
                     .pickerStyle(.segmented)
 
-                    if viewModel.isUsingKataGo {
+                    if selectedEngineKind == .katago {
                         Text(GameViewModel.kataGoDifficultySummary(for: selectedDifficulty))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                    }
-
-                    Picker("AI 名人棋风", selection: $selectedStyle) {
-                        ForEach(AIStyle.allCases) { style in
-                            Text(style.rawValue).tag(style)
+                        if !viewModel.isKataGoAvailable {
+                            #if os(macOS)
+                            Text("未检测到 KataGo 可执行文件，请在「AI 设置」确认路径。")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                            #else
+                            Text("暂未发现局域网 Mac KataGo（请先在 Mac 打开 MacGo，或在「AI 设置」填写 Mac IP）。")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                            #endif
                         }
-                    }
-                    .disabled(viewModel.useGTPEngine)
+                    } else {
+                        Picker("AI 名人棋风", selection: $selectedStyle) {
+                            ForEach(AIStyle.allCases) { style in
+                                Text(style.rawValue).tag(style)
+                            }
+                        }
 
-                    if !viewModel.useGTPEngine {
                         Text(selectedStyle.summary)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -139,6 +156,7 @@ struct NewGameSheet: View {
                         mode: selectedMode,
                         handicap: selectedHandicap,
                         komi: resolvedKomi,
+                        engineKind: selectedMode == .humanVsAI ? selectedEngineKind : nil,
                         statusMessage: statusMsg
                     )
                     dismiss()
@@ -169,7 +187,14 @@ struct GTPSettingsSheet: View {
             #endif
 
             Form {
-                Section("内置 AI 难度与棋风") {
+                Section("AI 引擎与难度") {
+                    Picker("AI 引擎", selection: $viewModel.selectedEngineKind) {
+                        ForEach(AIEngineKind.allCases) { kind in
+                            Text(kind.rawValue).tag(kind)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
                     Picker("默认难度", selection: $viewModel.aiDifficulty) {
                         ForEach(AIDifficulty.allCases) { diff in
                             Text(diff.rawValue).tag(diff)
@@ -177,22 +202,21 @@ struct GTPSettingsSheet: View {
                     }
                     .pickerStyle(.segmented)
 
-                    if viewModel.isUsingKataGo {
+                    if viewModel.selectedEngineKind == .katago {
                         Text(GameViewModel.kataGoDifficultySummary(for: viewModel.aiDifficulty))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                    }
-
-                    Picker("名人棋风", selection: $viewModel.aiStyle) {
-                        ForEach(AIStyle.allCases) { style in
-                            Text(style.rawValue).tag(style)
+                    } else {
+                        Picker("名人棋风", selection: $viewModel.aiStyle) {
+                            ForEach(AIStyle.allCases) { style in
+                                Text(style.rawValue).tag(style)
+                            }
                         }
-                    }
-                    .disabled(viewModel.useGTPEngine)
 
-                    Text(viewModel.useGTPEngine ? "启用外部 GTP 引擎时，AI 难度会映射为 KataGo 搜索次数与温度参数（名人棋风仅作用于内置 AI）。" : viewModel.aiStyle.summary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        Text(viewModel.aiStyle.summary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 #if os(macOS)
@@ -202,7 +226,32 @@ struct GTPSettingsSheet: View {
                         .textFieldStyle(.roundedBorder)
                     TextField("启动参数（如 gtp）", text: $viewModel.gtpArguments)
                         .textFieldStyle(.roundedBorder)
-                    Text("提示：未安装 KataGo 或 GNU Go 时，请保持关闭以使用内置纯 Swift MCTS AI。")
+                    if viewModel.remoteGTPServer.isRunning {
+                        Text("局域网 KataGo 服务已就绪（端口 \(viewModel.remoteGTPServer.port)），同网络 iPhone / iPad 可直接选择 KataGo 对弈。")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
+                    Text("提示：未安装 KataGo 或 GNU Go 时，可随时切换为「内置 AI」。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                #else
+                Section("KataGo 远端算力（局域网 Mac）") {
+                    if let first = viewModel.remoteGTPClient.discoveredServers.first {
+                        Label("已发现：\(first.name)", systemImage: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    } else {
+                        Text("正在自动搜索同一局域网内开启 MacGo 的 Mac…")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    TextField("手动输入 Mac IP（可选，如 10.0.10.213）", text: $viewModel.remoteGTPHost)
+                        .textFieldStyle(.roundedBorder)
+                        .keyboardType(.URL)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                    Text("说明：选择「内置 AI」可完全离线对弈；选择「KataGo」时，iPhone / iPad 会通过局域网调用 Mac 上的 KataGo。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

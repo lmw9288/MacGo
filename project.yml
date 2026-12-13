@@ -51,6 +51,7 @@ targets:
         NSBonjourServices:
           - _macgo._tcp
           - _macgosync._tcp
+          - _macgogtp._tcp
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

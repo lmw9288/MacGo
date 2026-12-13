@@ -26,6 +26,7 @@
 	<array>
 		<string>_macgo._tcp</string>
 		<string>_macgosync._tcp</string>
+		<string>_macgogtp._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>用于拍摄围棋棋盘照片进行识别与数子</string>

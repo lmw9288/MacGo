@@ -32,6 +32,7 @@
     <array>
         <string>_macgo._tcp</string>
         <string>_macgosync._tcp</string>
+        <string>_macgogtp._tcp</string>
     </array>
 </dict>
 </plist>

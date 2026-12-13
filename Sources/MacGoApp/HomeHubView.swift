@@ -292,10 +292,13 @@ struct HomeHubView: View {
                 }
             }
 
-            Text("内置 AI 引擎（支持 GTP），可同屏或局域网联机")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            Picker("AI 引擎", selection: $viewModel.selectedEngineKind) {
+                ForEach(AIEngineKind.allCases) { kind in
+                    Text(kind.rawValue).tag(kind)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
 
             Spacer(minLength: 0)
 

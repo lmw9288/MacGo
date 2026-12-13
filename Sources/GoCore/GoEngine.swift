@@ -1,5 +1,12 @@
 import Foundation
 
+public enum AIEngineKind: String, Codable, CaseIterable, Identifiable, Sendable {
+    case builtIn = "内置 AI"
+    case katago = "KataGo"
+
+    public var id: String { rawValue }
+}
+
 public enum AIDifficulty: String, Codable, CaseIterable, Identifiable, Sendable {
     case beginner = "入门"
     case intermediate = "进阶"
