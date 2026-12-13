@@ -208,7 +208,11 @@ struct SidebarView: View {
     }
 
     private var engineLabel: String {
-        if viewModel.useGTPEngine { return "GTP 引擎" }
+        if viewModel.useGTPEngine {
+            return viewModel.isUsingKataGo
+                ? "KataGo · \(viewModel.aiDifficulty.rawValue)"
+                : "GTP · \(viewModel.aiDifficulty.rawValue)"
+        }
         return viewModel.aiStyle == .balanced
             ? "内置 \(viewModel.aiDifficulty.rawValue)"
             : "\(viewModel.aiDifficulty.rawValue) · \(viewModel.aiStyle.shortName)"

@@ -1595,11 +1595,46 @@ final class GameViewModel {
         return (game.currentScoreSummary(), false)
     }
 
+    static func kataGoOverrideConfig(for difficulty: AIDifficulty) -> String {
+        switch difficulty {
+        case .beginner:
+            return "maxVisits=1,maxPlayouts=1,chosenMoveTemperatureEarly=0.85,chosenMoveTemperature=0.50"
+        case .intermediate:
+            return "maxVisits=12,maxTime=1.0,chosenMoveTemperatureEarly=0.45,chosenMoveTemperature=0.25"
+        case .advanced:
+            return "maxVisits=80,maxTime=2.5,chosenMoveTemperatureEarly=0.25,chosenMoveTemperature=0.10"
+        }
+    }
+
+    static func kataGoDifficultySummary(for difficulty: AIDifficulty) -> String {
+        switch difficulty {
+        case .beginner:
+            return "KataGo 入门：1 次搜索 + 较高随机性（适合入门/让子练习）"
+        case .intermediate:
+            return "KataGo 进阶：12 次搜索 + 适度随机性（约业余段位）"
+        case .advanced:
+            return "KataGo 挑战：80 次搜索（约业余高段～强力对弈）"
+        }
+    }
+
+    var isUsingKataGo: Bool {
+        useGTPEngine && URL(fileURLWithPath: gtpExecutablePath).lastPathComponent.lowercased().contains("katago")
+    }
+
+    private func resolvedGTPArguments() -> [String] {
+        var args = gtpArguments
+            .split(separator: " ")
+            .map(String.init)
+        if isUsingKataGo && !args.contains("-override-config") {
+            args.append(contentsOf: ["-override-config", Self.kataGoOverrideConfig(for: aiDifficulty)])
+        }
+        return args
+    }
+
     private func makeConfiguredGTPEngine() -> GTPEngine? {
         #if os(macOS)
         guard useGTPEngine, FileManager.default.isExecutableFile(atPath: gtpExecutablePath) else { return nil }
-        let args = gtpArguments.split(separator: " ").map(String.init)
-        return GTPEngine(executablePath: gtpExecutablePath, arguments: args)
+        return GTPEngine(executablePath: gtpExecutablePath, arguments: resolvedGTPArguments())
         #else
         return nil
         #endif
@@ -2362,10 +2397,7 @@ final class GameViewModel {
 
     private func currentEngine() -> any GoEngine {
         if useGTPEngine {
-            let args = gtpArguments
-                .split(separator: " ")
-                .map(String.init)
-            return GTPEngine(executablePath: gtpExecutablePath, arguments: args)
+            return GTPEngine(executablePath: gtpExecutablePath, arguments: resolvedGTPArguments())
         }
         return MCTSGoEngine(difficulty: aiDifficulty, style: aiStyle)
     }

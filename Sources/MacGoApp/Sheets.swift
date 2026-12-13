@@ -98,7 +98,12 @@ struct NewGameSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .disabled(viewModel.useGTPEngine)
+
+                    if viewModel.isUsingKataGo {
+                        Text(GameViewModel.kataGoDifficultySummary(for: selectedDifficulty))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
 
                     Picker("AI 名人棋风", selection: $selectedStyle) {
                         ForEach(AIStyle.allCases) { style in
@@ -107,9 +112,11 @@ struct NewGameSheet: View {
                     }
                     .disabled(viewModel.useGTPEngine)
 
-                    Text(selectedStyle.summary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if !viewModel.useGTPEngine {
+                        Text(selectedStyle.summary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .formStyle(.grouped)
@@ -170,13 +177,20 @@ struct GTPSettingsSheet: View {
                     }
                     .pickerStyle(.segmented)
 
+                    if viewModel.isUsingKataGo {
+                        Text(GameViewModel.kataGoDifficultySummary(for: viewModel.aiDifficulty))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
                     Picker("名人棋风", selection: $viewModel.aiStyle) {
                         ForEach(AIStyle.allCases) { style in
                             Text(style.rawValue).tag(style)
                         }
                     }
+                    .disabled(viewModel.useGTPEngine)
 
-                    Text(viewModel.aiStyle.summary)
+                    Text(viewModel.useGTPEngine ? "启用外部 GTP 引擎时，AI 难度会映射为 KataGo 搜索次数与温度参数（名人棋风仅作用于内置 AI）。" : viewModel.aiStyle.summary)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
