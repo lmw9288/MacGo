@@ -70,6 +70,16 @@ struct ReviewDiagnosis: Equatable {
     let mistakePoints: [ReviewTurningPoint]
 }
 
+struct PhotoContinuationStep: Identifiable, Equatable, Sendable {
+    let stepNumber: Int
+    let color: StoneColor
+    let move: Move
+    let coordLabel: String
+    let leadText: String
+
+    var id: Int { stepNumber }
+}
+
 @MainActor
 @Observable
 final class GameViewModel {
@@ -212,6 +222,9 @@ final class GameViewModel {
     var isPhotoRecord: Bool = false
     var currentPhotoFilename: String?
     var currentPhotoQuad: BoardQuad?
+    var photoContinuationSteps: [PhotoContinuationStep] = []
+    var isGeneratingContinuation: Bool = false
+    private var continuationTask: Task<Void, Never>?
 
     let historyStore = GameHistoryStore()
     let syncManager = LANSyncManager()
@@ -441,6 +454,9 @@ final class GameViewModel {
         self.isPhotoRecord = false
         self.currentPhotoFilename = nil
         self.currentPhotoQuad = nil
+        self.continuationTask?.cancel()
+        self.photoContinuationSteps = []
+        self.isGeneratingContinuation = false
         self.activePuzzle = nil
         self.puzzleStatus = .none
         self.puzzleHintPoint = nil
@@ -1552,10 +1568,95 @@ final class GameViewModel {
     }
 
     func setScoringTurn(_ turn: StoneColor) {
+        continuationTask?.cancel()
+        photoContinuationSteps = []
+        isGeneratingContinuation = false
         game.setTurn(turn)
         humanColor = turn
         refreshEvaluation()
         persistCurrentGame()
+    }
+
+    func generatePhotoContinuation(maxMoves: Int = 10) {
+        continuationTask?.cancel()
+        let baseBoard = game.board
+        let startTurn = game.currentTurn
+        let boardSize = game.boardSize
+        let komi = game.komi
+        let limit = max(1, min(10, maxMoves))
+
+        isGeneratingContinuation = true
+        photoContinuationSteps = []
+
+        continuationTask = Task { [weak self] in
+            let engine = MCTSGoEngine(difficulty: .intermediate, style: .balanced)
+            var simGame = GoGame(boardSize: boardSize, komi: komi)
+            simGame.loadSetupBoard(baseBoard, nextTurn: startTurn)
+            var steps: [PhotoContinuationStep] = []
+
+            for stepIdx in 1...limit {
+                if Task.isCancelled { return }
+                let turn = simGame.currentTurn
+                let move = (try? await engine.generateMove(for: simGame, color: turn)) ?? .pass
+                if Task.isCancelled { return }
+                do {
+                    try simGame.play(move: move)
+                } catch {
+                    break
+                }
+                let label: String
+                switch move {
+                case .play(let pt):
+                    label = pt.toGTP(boardSize: boardSize.rawValue)
+                case .pass:
+                    label = "虚着"
+                case .resign:
+                    label = "认输"
+                }
+                if case .resign = move { break }
+
+                let eval = simGame.board.estimatePosition(komi: komi, nextTurn: simGame.currentTurn, simulations: 24)
+                steps.append(PhotoContinuationStep(
+                    stepNumber: stepIdx,
+                    color: turn,
+                    move: move,
+                    coordLabel: label,
+                    leadText: eval.leadDescription
+                ))
+                if case .finished = simGame.status { break }
+                if simGame.consecutivePasses >= 2 { break }
+                // Stop once both players choose to pass or only a pass occurred at the end
+                if case .pass = move, stepIdx > 1 { break }
+            }
+
+            await MainActor.run {
+                guard let self, !Task.isCancelled else { return }
+                self.photoContinuationSteps = steps
+                self.isGeneratingContinuation = false
+                if let last = steps.last {
+                    self.statusBanner = "AI 已推演最佳续下 \(steps.count) 手（\(last.leadText)）"
+                } else {
+                    self.statusBanner = "当前局面已基本定型，双方均可收官结束"
+                }
+            }
+        }
+    }
+
+    func previewPhotoContinuation() {
+        guard !photoContinuationSteps.isEmpty else { return }
+        let baseBoard = game.initialSetupBoard ?? game.board
+        let startTurn = photoContinuationSteps.first?.color ?? game.currentTurn
+        var previewGame = GoGame(boardSize: game.boardSize, komi: game.komi)
+        previewGame.loadSetupBoard(baseBoard, nextTurn: startTurn)
+        for step in photoContinuationSteps {
+            try? previewGame.play(move: step.move)
+        }
+        self.game = previewGame
+        self.showMoveNumbers = true
+        self.reviewMoveIndex = previewGame.history.isEmpty ? nil : 1
+        self.statusBanner = "已上盘 AI 推荐续下（共 \(previewGame.history.count) 手，可用 < > 逐步查看）"
+        computeFullWinRateCurve()
+        refreshEvaluation()
     }
 
     func loadPhotoBoard(
@@ -1584,6 +1685,9 @@ final class GameViewModel {
         gameMode = .humanVsHuman
         humanColor = nextTurn
         isPhotoRecord = true
+        continuationTask?.cancel()
+        photoContinuationSteps = []
+        isGeneratingContinuation = false
         let existingRecord = historyStore.records.first(where: { $0.id == targetID })
         let existingFilename = existingRecord?.photoFilename
         currentPhotoFilename = photoJPEGData.flatMap { historyStore.savePhotoData($0, for: targetID) } ?? existingFilename
@@ -1632,6 +1736,9 @@ final class GameViewModel {
         self.isPhotoRecord = false
         self.currentPhotoFilename = nil
         self.currentPhotoQuad = nil
+        self.continuationTask?.cancel()
+        self.photoContinuationSteps = []
+        self.isGeneratingContinuation = false
         self.game = puzzle.initialGame()
         self.puzzleHadMistakeThisAttempt = false
         self.isShowingHome = false

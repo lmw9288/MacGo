@@ -789,6 +789,64 @@ struct iOSContentView: View {
                     Text("假设白先下").tag(StoneColor.white)
                 }
                 .pickerStyle(.segmented)
+
+                HStack(spacing: 8) {
+                    Button {
+                        viewModel.generatePhotoContinuation(maxMoves: 10)
+                    } label: {
+                        if viewModel.isGeneratingContinuation {
+                            HStack(spacing: 6) {
+                                ProgressView().controlSize(.mini)
+                                Text("AI 推演续下中...")
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            Label("AI 推荐续下 (≤10手)", systemImage: "sparkles")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(viewModel.isGeneratingContinuation)
+
+                    if !viewModel.photoContinuationSteps.isEmpty {
+                        Button {
+                            viewModel.previewPhotoContinuation()
+                        } label: {
+                            Label("上盘演练", systemImage: "play.rectangle")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+
+                if !viewModel.photoContinuationSteps.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(viewModel.photoContinuationSteps) { step in
+                                HStack(spacing: 3) {
+                                    Circle()
+                                        .fill(step.color == .black ? Color.primary : Color.white)
+                                        .overlay(Circle().stroke(Color.secondary.opacity(0.6), lineWidth: 0.8))
+                                        .frame(width: 9, height: 9)
+                                    Text("\(step.stepNumber).\(step.coordLabel)")
+                                        .font(.caption2.monospacedDigit().bold())
+                                }
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 4)
+                                .background(Color.primary.opacity(0.06), in: Capsule())
+                            }
+                            if let last = viewModel.photoContinuationSteps.last {
+                                Text("→ \(last.leadText)")
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(Color.accentColor)
+                                    .padding(.leading, 4)
+                            }
+                        }
+                    }
+                }
             }
 
             HStack(spacing: 8) {

@@ -576,6 +576,51 @@ struct SidebarView: View {
                     Text("白先").tag(StoneColor.white)
                 }
                 .pickerStyle(.segmented)
+
+                HStack(spacing: 6) {
+                    Button {
+                        viewModel.generatePhotoContinuation(maxMoves: 10)
+                    } label: {
+                        if viewModel.isGeneratingContinuation {
+                            HStack(spacing: 4) {
+                                ProgressView().controlSize(.small)
+                                Text("推演中...")
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            Label("AI 推荐续下 (≤10手)", systemImage: "sparkles")
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(viewModel.isGeneratingContinuation)
+
+                    if !viewModel.photoContinuationSteps.isEmpty {
+                        Button("上盘演练") {
+                            viewModel.previewPhotoContinuation()
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+
+                if !viewModel.photoContinuationSteps.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(viewModel.photoContinuationSteps.map {
+                            "\($0.stepNumber).\($0.color == .black ? "黑" : "白") \($0.coordLabel)"
+                        }.joined(separator: "  "))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        if let last = viewModel.photoContinuationSteps.last {
+                            Text("推演末手：\(last.leadText)")
+                                .font(.caption2.bold())
+                                .foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                }
             }
 
             VStack(alignment: .leading, spacing: 4) {
