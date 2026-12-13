@@ -634,6 +634,34 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     // Shin-Fuseki: 3-3, star points, Tengen, and light speedy extensions
                     if isOpening && (edgeDist == 2 || edgeDist == 3) { score += 1.8 }
                     if isOpening && px == centerCoord && py == centerCoord { score += 2.6 }
+                case .chochikun:
+                    // Mole Style: relentless corner/side territory, 3-3 invasions, 2nd-line crawling & stubborn life
+                    if edgeDist == 1 || edgeDist == 2 { score += isOpening ? 2.4 : 1.4 }
+                    if isOpening && (px == 2 || px == size - 3) && (py == 2 || py == size - 3) {
+                        score += 2.5
+                    }
+                    if touchedOpp && resultingLibs >= 2 { score += 1.0 }
+                case .niehweiping:
+                    // Big-Picture Style: open big points, outward thickness, balanced whole-board vision
+                    if !touchedOpp && !touchedFriendly && edgeDist >= 2 && edgeDist <= 4 {
+                        score += isOpening ? 2.2 : 1.5
+                    }
+                    if resultingLibs >= 3 && edgeDist >= 3 { score += 1.4 }
+                case .guli:
+                    // Power Fighting Style: forceful attachments, cross-cuts, and aggressive captures
+                    if touchedOpp { score += 2.2 }
+                    if touchedOpp && touchedFriendly && resultingLibs >= 2 { score += 1.8 }
+                    if capturedCount > 0 { score += 1.5 }
+                case .shinjinseo:
+                    // Modern AI-precision Style: efficient 3-3 / star-point openings & high-efficiency forcing moves
+                    if isOpening && (isStarPoint || edgeDist == 2) { score += 2.0 }
+                    if touchedOpp && touchedFriendly && resultingLibs >= 2 { score += 1.3 }
+                    if resultingLibs >= 3 { score += 0.8 }
+                case .kobayashi:
+                    // Subway Style: cash-first 3rd-line territory & tight corner enclosures
+                    if edgeDist == 2 { score += 2.3 }
+                    if touchedFriendly && edgeDist == 2 { score += 1.5 }
+                    if isOpening && edgeDist >= 4 { score -= 1.4 }
                 }
             }
 
