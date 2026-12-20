@@ -146,7 +146,8 @@ final class GameHistoryStore {
         photoFilename: String? = nil,
         photoQuad: BoardQuad? = nil,
         gameModeRaw: String? = nil,
-        overrideScoreSummary: ScoreSummary? = nil
+        overrideScoreSummary: ScoreSummary? = nil,
+        overrideScoreText: String? = nil
     ) {
         guard !game.history.isEmpty || game.initialSetupBoard != nil else { return }
 
@@ -174,7 +175,9 @@ final class GameHistoryStore {
             isScoringNow = true
             let summary = overrideScoreSummary ?? game.currentScoreSummary()
             scoreDetail = String(format: "黑 %.1f · 白 %.1f", summary.blackTotal, summary.whiteTotal)
-            if overrideScoreSummary != nil {
+            if let overrideScoreText, !overrideScoreText.isEmpty {
+                resultText = overrideScoreText
+            } else if overrideScoreSummary != nil {
                 let diff = abs(summary.blackTotal - summary.whiteTotal)
                 if diff < 0.05 {
                     resultText = "和棋"

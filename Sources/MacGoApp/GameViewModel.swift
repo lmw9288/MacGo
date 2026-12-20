@@ -1703,9 +1703,10 @@ final class GameViewModel {
             guard let res = await self.analyzePhotoPositionIfAvailable(for: simGame, maxMoves: 0) else { return }
             await MainActor.run {
                 self.gtpPhotoScoreText = res.scoreText
-                if !res.deadStones.isEmpty, case .scoring = self.game.status {
+                if case .scoring = self.game.status {
                     self.game.setDeadStones(res.deadStones)
                 }
+                self.persistCurrentGame()
             }
         }
     }
@@ -2361,6 +2362,16 @@ final class GameViewModel {
             opponentLabel = currentEngine().name
         }
         let modeTag = (isPhotoRecord || isLANMatchActive || gameMode == .humanVsHuman) ? "humanVsHuman" : "humanVsAI"
+        let photoOverrideSummary: ScoreSummary?
+        if isPhotoRecord, case .scoring = game.status {
+            photoOverrideSummary = game.board.smartPhotoScoreSummary(
+                komi: game.komi,
+                nextTurn: game.currentTurn,
+                manualDeadStones: game.deadStones
+            ).summary
+        } else {
+            photoOverrideSummary = nil
+        }
         historyStore.saveOrUpdate(
             id: currentGameID,
             game: game,
@@ -2371,7 +2382,9 @@ final class GameViewModel {
             isPhotoRecord: isPhotoRecord,
             photoFilename: currentPhotoFilename,
             photoQuad: currentPhotoQuad,
-            gameModeRaw: modeTag
+            gameModeRaw: modeTag,
+            overrideScoreSummary: photoOverrideSummary,
+            overrideScoreText: isPhotoRecord ? gtpPhotoScoreText : nil
         )
     }
 
