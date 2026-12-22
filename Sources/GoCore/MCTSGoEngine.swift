@@ -55,16 +55,16 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 return .pass
             }
 
-            // Auto-resign if past opening phase and both MCTS & position evaluation show hopeless deficit
-            let minResignMoves = board.size == 9 ? 26 : (board.size == 13 ? 45 : 80)
-            if moveCount >= minResignMoves {
+            // Auto-resign only well past opening when both MCTS & higher-confidence evaluation show a hopeless deficit
+            let minResignMoves = board.size == 9 ? 40 : (board.size == 13 ? 75 : 130)
+            if moveCount >= minResignMoves && best.visits >= 20 {
                 let mctsWinRate = best.wins / Double(max(best.visits, 1))
-                if mctsWinRate < 0.10 {
-                    let eval = board.estimatePosition(komi: komi, nextTurn: color, simulations: 20)
+                if mctsWinRate < 0.03 {
+                    let eval = board.estimatePosition(komi: komi, nextTurn: color, simulations: 60)
                     let aiWinRate = color == .black ? eval.blackWinRate : (1.0 - eval.blackWinRate)
                     let aiLead = color == .black ? eval.lead : -eval.lead
-                    let resignDeficit = board.size == 19 ? 20.0 : 10.0
-                    if aiWinRate < 0.12 && aiLead < -resignDeficit {
+                    let resignDeficit = board.size == 9 ? 18.0 : (board.size == 13 ? 24.0 : 35.0)
+                    if aiWinRate < 0.04 && aiLead < -resignDeficit {
                         return .resign
                     }
                 }

@@ -189,24 +189,34 @@ final class GoCoreTests: XCTestCase {
 
     func testMCTSResignsWhenHopelesslyBehind() async throws {
         var game = GoGame(boardSize: .small, komi: 7.5)
-        // Build a 26+ move game where Black controls almost the entire 9x9 board and White has virtually nothing
+        // Build a 9x9 game where Black controls almost the entire board and White has virtually nothing
         var blackMoves: [BoardPoint] = []
         for y in 1...7 {
             for x in [1, 3, 5, 7] {
                 blackMoves.append(BoardPoint(x: x, y: y))
             }
         }
-        // Play 18 black stones and white passes to reach >= 26 moves with massive Black lead
+        // Play 18 black stones and white passes (35 moves < 40): should not resign too early
         for i in 0..<18 {
             try game.play(move: .play(blackMoves[i]))
             if i < 17 {
                 try game.play(move: .pass)
             }
         }
-        // Now it's White's turn at move 27, hopelessly behind
         let engine = MCTSGoEngine(difficulty: .beginner)
-        let move = try await engine.generateMove(for: game, color: .white)
-        XCTAssertEqual(move, .resign)
+        let earlyMove = try await engine.generateMove(for: game, color: .white)
+        XCTAssertNotEqual(earlyMove, .resign)
+
+        // Continue past move 40 with overwhelming Black lead: now White resigns
+        try game.play(move: .pass)
+        for i in 18..<21 {
+            try game.play(move: .play(blackMoves[i]))
+            if i < 20 {
+                try game.play(move: .pass)
+            }
+        }
+        let lateMove = try await engine.generateMove(for: game, color: .white)
+        XCTAssertEqual(lateMove, .resign)
     }
 
     func testMCTSSuggestsTopLegalMoves() async throws {
