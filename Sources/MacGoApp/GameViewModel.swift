@@ -241,6 +241,10 @@ final class GameViewModel {
     var showPhotoBoardSheet: Bool = false
     var pendingPhotoReRecognize: PhotoReRecognizeContext?
     var showLANLobbySheet: Bool = false
+    var showOGSLiveSheet: Bool = false
+    var activeLiveGameID: Int?
+    var liveGameStatusText: String?
+    private var liveGamePollTask: Task<Void, Never>?
     var showSGFImporter: Bool = false
     var showSGFExporter: Bool = false
     var pendingExportFilename: String = "MacGo.sgf"
@@ -501,6 +505,7 @@ final class GameViewModel {
         persistCurrentGame()
         cancelAI()
         stopAutoPlay()
+        stopWatchingLiveGame()
         curveTask?.cancel()
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
@@ -2478,6 +2483,85 @@ final class GameViewModel {
             return
         }
         importSGFContent(trimmed)
+    }
+
+    func watchOGSLiveGame(_ summary: OGSLiveGameSummary) async {
+        cancelAI()
+        stopAutoPlay()
+        stopWatchingLiveGame()
+        clearVariationState()
+        activeAcademyLessonID = nil
+        activePuzzle = nil
+        puzzleStatus = .none
+        puzzleHintPoint = nil
+        pendingConfirmPoint = nil
+        isPhotoRecord = false
+        currentPhotoFilename = nil
+        currentPhotoQuad = nil
+
+        do {
+            let detail = try await OGSLiveGamesService.fetchGameDetail(id: summary.id)
+            self.activeLiveGameID = detail.id
+            self.currentGameID = UUID()
+            self.gameMode = .humanVsHuman
+            self.customBlackName = detail.blackName
+            self.customWhiteName = detail.whiteName
+            self.game = detail.game
+            self.isShowingHome = false
+            self.reviewMoveIndex = detail.game.history.isEmpty ? nil : detail.game.history.count
+            self.liveGameStatusText = detail.isEnded
+                ? "已终局\(detail.outcome.map { " · \($0)" } ?? "")"
+                : "实时同步中 · 每 4 秒更新"
+            self.statusBanner = "正在观战：\(detail.blackName) vs \(detail.whiteName)"
+            self.errorMessage = nil
+            refreshEvaluation()
+
+            if !detail.isEnded {
+                startPollingLiveGame(id: detail.id)
+            }
+        } catch {
+            self.errorMessage = error.localizedDescription
+        }
+    }
+
+    func stopWatchingLiveGame() {
+        liveGamePollTask?.cancel()
+        liveGamePollTask = nil
+        activeLiveGameID = nil
+        liveGameStatusText = nil
+    }
+
+    private func startPollingLiveGame(id: Int) {
+        liveGamePollTask?.cancel()
+        liveGamePollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(4))
+                guard let self, !Task.isCancelled, self.activeLiveGameID == id else { break }
+                guard let detail = try? await OGSLiveGamesService.fetchGameDetail(id: id) else { continue }
+                guard !Task.isCancelled, self.activeLiveGameID == id else { break }
+
+                let oldCount = self.game.history.count
+                let wasAtLatest = (self.reviewMoveIndex == nil || self.reviewMoveIndex == oldCount)
+                if detail.game.history.count != oldCount || detail.isEnded {
+                    self.game = detail.game
+                    self.customBlackName = detail.blackName
+                    self.customWhiteName = detail.whiteName
+                    if wasAtLatest {
+                        self.reviewMoveIndex = detail.game.history.isEmpty ? nil : detail.game.history.count
+                    }
+                    if detail.game.history.count > oldCount && self.soundEnabled {
+                        SoundEffectPlayer.shared.playStoneSound()
+                    }
+                    self.refreshEvaluation()
+                }
+                if detail.isEnded {
+                    self.liveGameStatusText = "已终局\(detail.outcome.map { " · \($0)" } ?? "")"
+                    self.statusBanner = "观战对局已结束\(detail.outcome.map { "：\($0)" } ?? "")"
+                    self.liveGamePollTask = nil
+                    break
+                }
+            }
+        }
     }
 
     @discardableResult

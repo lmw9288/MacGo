@@ -38,6 +38,7 @@ targets:
       - path: Sources/MacGoApp/GoBoardView.swift
       - path: Sources/MacGoApp/HomeHubView.swift
       - path: Sources/MacGoApp/LANLobbySheet.swift
+      - path: Sources/MacGoApp/OGSLiveGamesSheet.swift
       - path: Sources/MacGoApp/ReplayBarView.swift
       - path: Sources/MacGoApp/Sheets.swift
       - path: Sources/MacGoApp/SidebarView.swift

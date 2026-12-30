@@ -116,6 +116,9 @@ struct iOSContentView: View {
                             Button("名局赏析", systemImage: "sparkles") {
                                 viewModel.showClassicGamesSheet = true
                             }
+                            Button("OGS 实时对局直播", systemImage: "dot.radiowaves.left.and.right") {
+                                viewModel.showOGSLiveSheet = true
+                            }
                             Button("历史棋谱", systemImage: "clock.arrow.circlepath") {
                                 viewModel.openHistory(filter: viewModel.isPhotoRecord ? .photo : .all)
                             }

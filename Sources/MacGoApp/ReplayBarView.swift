@@ -50,6 +50,10 @@ struct ReplayBarView: View {
 
     var body: some View {
         VStack(spacing: 6) {
+            if let liveID = viewModel.activeLiveGameID {
+                ogsLiveWatchingBar(gameID: liveID)
+            }
+
             if let lesson = viewModel.activeAcademyLesson {
                 academyDemoBar(lesson)
             }
@@ -770,6 +774,39 @@ struct ReplayBarView: View {
         case .resign:
             return "认输"
         }
+    }
+
+    private func ogsLiveWatchingBar(gameID: Int) -> some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(Color.green)
+                .frame(width: 8, height: 8)
+            Text("OGS 实时观战 #\(gameID)")
+                .font(.caption.bold())
+                .foregroundStyle(.green)
+                .lineLimit(1)
+            if let status = viewModel.liveGameStatusText {
+                Text(status)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button("换一局") {
+                viewModel.showOGSLiveSheet = true
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.mini)
+            Button("退出") {
+                viewModel.stopWatchingLiveGame()
+                viewModel.statusBanner = "已退出实时观战，可继续自由复盘"
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.mini)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func academyDemoBar(_ lesson: AcademyLesson) -> some View {

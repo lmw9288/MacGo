@@ -69,6 +69,7 @@ struct HomeHubView: View {
 
                 HStack(alignment: .top, spacing: 12) {
                     photoBoardCard
+                    ogsLiveCompactCard
                     dailyPuzzleTile
                     classicGameTile
                 }
@@ -84,6 +85,7 @@ struct HomeHubView: View {
 
                         HStack(alignment: .top, spacing: 10) {
                             photoBoardCard
+                            ogsLiveCompactCard
                             dailyPuzzleTile
                             classicGameTile
                         }
@@ -94,7 +96,11 @@ struct HomeHubView: View {
                     VStack(spacing: 10) {
                         playAndLANCard
                         academyCard
-                        photoBoardCard
+                        HStack(alignment: .top, spacing: 10) {
+                            photoBoardCard
+                            ogsLiveCompactCard
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
 
                         HStack(alignment: .top, spacing: 10) {
                             dailyPuzzleTile
@@ -373,6 +379,53 @@ struct HomeHubView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(.teal)
+            .controlSize(.small)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+        )
+    }
+
+    private var ogsLiveCompactCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("对局直播", systemImage: "dot.radiowaves.left.and.right")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.green)
+                    .lineLimit(1)
+                Spacer()
+                Text("OGS")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.green.opacity(0.14), in: Capsule())
+                    .foregroundStyle(.green)
+            }
+
+            Text("精简实时棋盘")
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+
+            Text("免登录 · 原生棋盘自动同步")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+
+            Button {
+                viewModel.showOGSLiveSheet = true
+            } label: {
+                Label("实时观战", systemImage: "eye.fill")
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.green)
             .controlSize(.small)
         }
         .padding(12)
