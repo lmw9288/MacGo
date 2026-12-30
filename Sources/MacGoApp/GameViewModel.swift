@@ -2384,27 +2384,37 @@ final class GameViewModel {
         currentPhotoFilename = nil
         currentPhotoQuad = nil
 
+        // Immediately switch to the board so tap feels instant while JSON loads (~0.5s)
+        self.activeLiveGameID = summary.id
+        self.currentGameID = UUID()
+        self.gameMode = .humanVsHuman
+        self.customBlackName = "\(summary.blackName) (\(summary.blackRankText))"
+        self.customWhiteName = "\(summary.whiteName) (\(summary.whiteRankText))"
+        self.game = GoGame(boardSize: summary.boardSize)
+        self.reviewMoveIndex = nil
+        self.isShowingHome = false
+        self.liveGameStatusText = "正在加载最新棋局…"
+        self.statusBanner = "正在连接：\(summary.blackName) vs \(summary.whiteName)"
+        self.errorMessage = nil
+
         do {
             let detail = try await OGSLiveGamesService.fetchGameDetail(id: summary.id)
-            self.activeLiveGameID = detail.id
-            self.currentGameID = UUID()
-            self.gameMode = .humanVsHuman
+            guard self.activeLiveGameID == summary.id else { return }
+            self.game = detail.game
             self.customBlackName = detail.blackName
             self.customWhiteName = detail.whiteName
-            self.game = detail.game
-            self.isShowingHome = false
             self.reviewMoveIndex = detail.game.history.isEmpty ? nil : detail.game.history.count
             self.liveGameStatusText = detail.isEnded
                 ? "已终局\(detail.outcome.map { " · \($0)" } ?? "")"
                 : "实时同步中 · 每 4 秒更新"
             self.statusBanner = "正在观战：\(detail.blackName) vs \(detail.whiteName)"
-            self.errorMessage = nil
             refreshEvaluation()
 
             if !detail.isEnded {
                 startPollingLiveGame(id: detail.id)
             }
         } catch {
+            self.liveGameStatusText = "加载失败"
             self.errorMessage = error.localizedDescription
         }
     }

@@ -6,9 +6,14 @@ struct OGSLiveGamesSheet: View {
     @Bindable var viewModel: GameViewModel
 
     @State private var selectedSize: BoardSize? = .standard
-    @State private var games: [OGSLiveGameSummary] = []
+    @State private var allGames: [OGSLiveGameSummary] = OGSLiveGamesService.cachedLiveGames()
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
+
+    private var games: [OGSLiveGameSummary] {
+        guard let selectedSize else { return allGames }
+        return allGames.filter { $0.boardSize == selectedSize }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -48,9 +53,6 @@ struct OGSLiveGamesSheet: View {
                 }
             }
             .pickerStyle(.segmented)
-            .onChange(of: selectedSize) { _, _ in
-                Task { await reload() }
-            }
 
             if let errorMessage {
                 VStack(spacing: 8) {
@@ -210,9 +212,12 @@ struct OGSLiveGamesSheet: View {
         isLoading = true
         errorMessage = nil
         do {
-            games = try await OGSLiveGamesService.fetchLiveGames(boardSize: selectedSize, limit: 30)
+            let fetched = try await OGSLiveGamesService.fetchLiveGames(boardSize: nil, limit: 60)
+            allGames = fetched
         } catch {
-            errorMessage = error.localizedDescription
+            if allGames.isEmpty {
+                errorMessage = error.localizedDescription
+            }
         }
         isLoading = false
     }

@@ -69,6 +69,31 @@ public enum OGSLiveGamesError: Error, LocalizedError, Sendable {
 public enum OGSLiveGamesService {
     private static let socketURL = URL(string: "wss://online-go.com/socket.io/?EIO=4&transport=websocket")!
 
+    private static let sharedSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 8
+        config.timeoutIntervalForResource = 12
+        config.httpMaximumConnectionsPerHost = 4
+        return URLSession(configuration: config)
+    }()
+
+    private static let cacheLock = NSLock()
+    private nonisolated(unsafe) static var _cachedLiveGames: [OGSLiveGameSummary] = []
+
+    public static func cachedLiveGames(boardSize: BoardSize? = nil) -> [OGSLiveGameSummary] {
+        cacheLock.lock()
+        let snapshot = _cachedLiveGames
+        cacheLock.unlock()
+        guard let boardSize else { return snapshot }
+        return snapshot.filter { $0.boardSize == boardSize }
+    }
+
+    private static func updateCachedLiveGames(_ list: [OGSLiveGameSummary]) {
+        cacheLock.lock()
+        _cachedLiveGames = list
+        cacheLock.unlock()
+    }
+
     public static func formatRank(_ rawRank: Double, isProfessional: Bool) -> String {
         if isProfessional {
             let pDan = max(1, Int((rawRank - 38.0).rounded()))
@@ -102,19 +127,14 @@ public enum OGSLiveGamesService {
         let payloadData = try JSONSerialization.data(withJSONObject: payloadObj)
         let queryPacket = "421" + (String(data: payloadData, encoding: .utf8) ?? "")
 
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 10
-        config.timeoutIntervalForResource = 12
-        let session = URLSession(configuration: config)
-        let task = session.webSocketTask(with: socketURL)
+        let task = sharedSession.webSocketTask(with: socketURL)
         task.resume()
 
         defer {
             task.cancel(with: .normalClosure, reason: nil)
-            session.invalidateAndCancel()
         }
 
-        return try await withThrowingTaskGroup(of: [OGSLiveGameSummary].self) { group in
+        let fetched = try await withThrowingTaskGroup(of: [OGSLiveGameSummary].self) { group in
             group.addTask {
                 var sentQuery = false
                 while true {
@@ -134,13 +154,17 @@ public enum OGSLiveGamesService {
                 }
             }
             group.addTask {
-                try await Task.sleep(for: .seconds(10))
+                try await Task.sleep(for: .seconds(8))
                 throw OGSLiveGamesError.connectionFailed("请求超时，请检查网络连接")
             }
             let result = try await group.next()!
             group.cancelAll()
             return result
         }
+        if boardSize == nil && !fetched.isEmpty {
+            updateCachedLiveGames(fetched)
+        }
+        return fetched
     }
 
     public static func parseLiveListPacket(_ jsonString: String) -> [OGSLiveGameSummary] {
@@ -201,7 +225,7 @@ public enum OGSLiveGamesService {
         request.timeoutInterval = 10
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await sharedSession.data(for: request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             throw OGSLiveGamesError.connectionFailed("HTTP \((response as? HTTPURLResponse)?.statusCode ?? -1)")
         }
