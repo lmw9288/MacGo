@@ -17,6 +17,13 @@ enum HistoryRecordFilter: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+struct UndoApprovalPrompt: Identifiable, Equatable {
+    let id = UUID()
+    let steps: Int
+    let message: String
+    let isLAN: Bool
+}
+
 enum GameMode: String, CaseIterable, Identifiable {
     case humanVsAI = "人机对战"
     case humanVsHuman = "双人对战"
@@ -241,6 +248,8 @@ final class GameViewModel {
     var pendingPhotoReRecognize: PhotoReRecognizeContext?
     var showLANLobbySheet: Bool = false
     var showOGSLiveSheet: Bool = false
+    var pendingUndoApproval: UndoApprovalPrompt?
+    var isWaitingForUndoApproval: Bool = false
     var activeLiveGameID: Int?
     var liveGameStatusText: String?
     private var liveGamePollTask: Task<Void, Never>?
@@ -508,6 +517,8 @@ final class GameViewModel {
         curveTask?.cancel()
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
+        self.pendingUndoApproval = nil
+        self.isWaitingForUndoApproval = false
         clearVariationState()
         self.customBlackName = nil
         self.customWhiteName = nil
@@ -646,25 +657,64 @@ final class GameViewModel {
 
     func undoMove() {
         guard game.canUndo else { return }
+        if isLANMatchActive {
+            guard !isWaitingForUndoApproval else {
+                statusBanner = "正在等待对方同意悔棋…"
+                return
+            }
+            let requester = lanManager.localDeviceName
+            isWaitingForUndoApproval = true
+            lanManager.send(.undoRequest(steps: 1, requesterName: requester))
+            statusBanner = "已发送悔棋请求，等待对方同意…"
+            return
+        }
+        if gameMode == .humanVsHuman {
+            let mover = game.history.last?.color.displayName ?? "上一手"
+            let approver = game.currentTurn.displayName
+            pendingUndoApproval = UndoApprovalPrompt(
+                steps: 1,
+                message: "\(mover)请求撤回上一手，需要对方（\(approver)）同意。是否同意悔棋？",
+                isLAN: false
+            )
+            return
+        }
         cancelAI()
         reviewMoveIndex = nil
         errorMessage = nil
         // In human vs AI, undo back to the human's previous turn when possible
-        let steps = (!isLANMatchActive && gameMode == .humanVsAI && game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
-        _ = game.undo(steps: steps)
-        if isLANMatchActive {
-            lanManager.send(.undo(steps: steps))
+        let steps = (gameMode == .humanVsAI && game.currentTurn == humanColor && game.history.count >= 2) ? 2 : 1
+        performUndo(steps: steps, banner: "已悔棋")
+        if gameMode == .humanVsAI && game.currentTurn == aiColor {
+            triggerAIMove()
         }
+    }
+
+    func respondToUndoApproval(approved: Bool) {
+        guard let prompt = pendingUndoApproval else { return }
+        pendingUndoApproval = nil
+        if prompt.isLAN {
+            lanManager.send(.undoResponse(approved: approved, steps: prompt.steps))
+        }
+        if approved {
+            performUndo(steps: prompt.steps, banner: prompt.isLAN ? "已同意对方悔棋" : "对方已同意悔棋")
+        } else {
+            statusBanner = prompt.isLAN ? "已拒绝对方的悔棋请求" : "对方拒绝了悔棋请求"
+        }
+    }
+
+    private func performUndo(steps: Int, banner: String) {
+        cancelAI()
+        reviewMoveIndex = nil
+        pendingConfirmPoint = nil
+        errorMessage = nil
+        _ = game.undo(steps: max(1, steps))
         if winRateHistory.count > game.history.count + 1 {
             winRateHistory = Array(winRateHistory.prefix(game.history.count + 1))
         }
-        statusBanner = "已悔棋"
+        statusBanner = banner
         persistCurrentGame()
         refreshEvaluation()
         refreshHints()
-        if !isLANMatchActive && gameMode == .humanVsAI && game.currentTurn == aiColor {
-            triggerAIMove()
-        }
     }
 
     // MARK: - Step-by-step Replay
@@ -1289,16 +1339,26 @@ final class GameViewModel {
             persistCurrentGame()
 
         case .undo(let steps):
-            _ = game.undo(steps: max(1, steps))
-            reviewMoveIndex = nil
-            pendingConfirmPoint = nil
-            if winRateHistory.count > game.history.count + 1 {
-                winRateHistory = Array(winRateHistory.prefix(game.history.count + 1))
+            performUndo(steps: steps, banner: "对方撤回了一手")
+
+        case .undoRequest(let steps, let requesterName):
+            guard game.canUndo else {
+                lanManager.send(.undoResponse(approved: false, steps: steps))
+                return
             }
-            statusBanner = "对方撤回了一手"
-            persistCurrentGame()
-            refreshEvaluation()
-            refreshHints()
+            pendingUndoApproval = UndoApprovalPrompt(
+                steps: max(1, steps),
+                message: "\(requesterName)请求悔棋（撤回 \(max(1, steps)) 手），是否同意？",
+                isLAN: true
+            )
+
+        case .undoResponse(let approved, let steps):
+            isWaitingForUndoApproval = false
+            if approved {
+                performUndo(steps: steps, banner: "对方已同意悔棋")
+            } else {
+                statusBanner = "对方拒绝了悔棋请求"
+            }
 
         case .enterScoring:
             cancelAI()

@@ -7,6 +7,8 @@ public enum LANPacket: Codable, Equatable, Sendable {
     case pass(color: Int)
     case resign(color: Int)
     case undo(steps: Int)
+    case undoRequest(steps: Int, requesterName: String)
+    case undoResponse(approved: Bool, steps: Int)
     case enterScoring
     case autoMarkDead(points: [BoardPoint])
     case toggleDeadStone(x: Int, y: Int)

@@ -72,6 +72,23 @@ struct MacGoApp: App {
             .sheet(isPresented: $viewModel.showOGSLiveSheet) {
                 OGSLiveGamesSheet(viewModel: viewModel)
             }
+            .alert(
+                "悔棋请求",
+                isPresented: Binding(
+                    get: { viewModel.pendingUndoApproval != nil },
+                    set: { if !$0 { viewModel.respondToUndoApproval(approved: false) } }
+                ),
+                presenting: viewModel.pendingUndoApproval
+            ) { _ in
+                Button("同意") {
+                    viewModel.respondToUndoApproval(approved: true)
+                }
+                Button("拒绝", role: .cancel) {
+                    viewModel.respondToUndoApproval(approved: false)
+                }
+            } message: { prompt in
+                Text(prompt.message)
+            }
             .onKeyPress(.leftArrow) {
                 guard !viewModel.isShowingHome else { return .ignored }
                 viewModel.stepBackward()
