@@ -727,6 +727,14 @@ private struct OGSTutorialBoardCanvas: View {
                             tri.addLine(to: CGPoint(x: cx - r * 0.88, y: cy + r * 0.7))
                             tri.closeSubpath()
                             context.stroke(tri, with: .color(fg), lineWidth: 1.8)
+                        } else if key == "cross" {
+                            let r = stoneRadius * 0.34
+                            var cross = Path()
+                            cross.move(to: CGPoint(x: cx - r, y: cy - r))
+                            cross.addLine(to: CGPoint(x: cx + r, y: cy + r))
+                            cross.move(to: CGPoint(x: cx + r, y: cy - r))
+                            cross.addLine(to: CGPoint(x: cx - r, y: cy + r))
+                            context.stroke(cross, with: .color(fg), lineWidth: 2.0)
                         } else if key.count == 1 && board[pt] == nil {
                             let bgR = stoneRadius * 0.46
                             context.fill(
