@@ -306,6 +306,25 @@ public enum BoardPhotoRecognizer {
                 }
             }
 
+            if let wc = woodCore {
+                let minX = Double(wc.x0) + 1.0
+                let maxX = Double(wc.x1) - 1.0
+                let minY = Double(wc.y0) + 1.0
+                let maxY = Double(wc.y1) - 1.0
+                func clampToWood(_ pt: CGPoint) -> CGPoint {
+                    CGPoint(
+                        x: max(minX, min(maxX, pt.x)),
+                        y: max(minY, min(maxY, pt.y))
+                    )
+                }
+                refinedPixelQuad = BoardQuad(
+                    topLeft: clampToWood(refinedPixelQuad.topLeft),
+                    topRight: clampToWood(refinedPixelQuad.topRight),
+                    bottomRight: clampToWood(refinedPixelQuad.bottomRight),
+                    bottomLeft: clampToWood(refinedPixelQuad.bottomLeft)
+                )
+            }
+
             let spanW = max(refinedPixelQuad.topRight.x - refinedPixelQuad.topLeft.x, refinedPixelQuad.bottomRight.x - refinedPixelQuad.bottomLeft.x)
             let spanH = max(refinedPixelQuad.bottomLeft.y - refinedPixelQuad.topLeft.y, refinedPixelQuad.bottomRight.y - refinedPixelQuad.topRight.y)
             let sizeCovX = min(1.0, Double(spanW) / max(1.0, Double(bw) * 0.68))

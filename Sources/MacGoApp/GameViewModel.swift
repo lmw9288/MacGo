@@ -2570,10 +2570,28 @@ final class GameViewModel {
         let gen = moveGeneration
         let expectedHistoryCount = gameSnapshot.history.count
         let difficulty = aiDifficulty
+        let preferKataGo = isUsingKataGo && isKataGoAvailable
+        let kataEngine = preferKataGo ? currentEngine() : nil
         isThinkingHints = true
         hintTask = Task { [weak self] in
+            var kataTopPoint: BoardPoint?
+            if let kataEngine,
+               case .play(let pt) = try? await kataEngine.generateMove(for: gameSnapshot, color: color) {
+                kataTopPoint = pt
+            }
             let coach = MCTSGoEngine(difficulty: difficulty, style: .balanced)
-            let suggestions = await coach.suggestMoves(for: gameSnapshot, color: color, count: 3)
+            var suggestions = await coach.suggestMoves(for: gameSnapshot, color: color, count: 3)
+            if let kataTopPoint {
+                let eval = gameSnapshot.board.estimatePosition(komi: gameSnapshot.komi, nextTurn: color, simulations: 20)
+                let estWinRate = color == .black ? eval.blackWinRate : (1.0 - eval.blackWinRate)
+                var merged: [MoveSuggestion] = [
+                    MoveSuggestion(rank: 1, point: kataTopPoint, winRate: estWinRate, visits: max(1, suggestions.first?.visits ?? 1))
+                ]
+                for s in suggestions where s.point != kataTopPoint && merged.count < 3 {
+                    merged.append(MoveSuggestion(rank: merged.count + 1, point: s.point, winRate: s.winRate, visits: s.visits))
+                }
+                suggestions = merged
+            }
             guard let self,
                   !Task.isCancelled,
                   self.moveGeneration == gen,
