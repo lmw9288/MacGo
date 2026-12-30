@@ -20,6 +20,7 @@ struct OGSTutorialSheet: View {
     @State private var searchText: String = ""
     @State private var expandedSections: Set<Int> = Set([1, 2, 3])
     @State private var showDirectoryOnCompact: Bool = false
+    @State private var didAutoLocateProgress: Bool = false
     @State private var replyTask: Task<Void, Never>?
 
     private enum StepStatus: Equatable {
@@ -128,6 +129,17 @@ struct OGSTutorialSheet: View {
                                 Button("完成") { showDirectoryOnCompact = false }
                             }
                         }
+                }
+            }
+            .onAppear {
+                guard !didAutoLocateProgress else { return }
+                didAutoLocateProgress = true
+                if let targetLesson = allLessons.first(where: { lesson in
+                    !viewModel.completedLessonIDs.contains(lesson.id)
+                    || lesson.pages.contains(where: { !viewModel.completedLessonIDs.contains($0.id) })
+                }) {
+                    let targetPage = targetLesson.pages.firstIndex(where: { !viewModel.completedLessonIDs.contains($0.id) }) ?? 0
+                    selectLesson(targetLesson, page: targetPage)
                 }
             }
             .onDisappear {
