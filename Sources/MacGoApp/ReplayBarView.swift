@@ -581,7 +581,6 @@ struct ReplayBarView: View {
                 .frame(height: 18)
 
             wideStatusInfo
-                .frame(minWidth: 110, alignment: .leading)
 
             wideModeActions
         }
@@ -697,23 +696,32 @@ struct ReplayBarView: View {
             } label: {
                 Text("\(viewModel.displayedMoveIndex) / \(totalMoves) 手")
                     .font(.caption.monospacedDigit().weight(.medium))
+                    .lineLimit(1)
+                    .frame(width: 72, alignment: .trailing)
             }
             .buttonStyle(.plain)
             .disabled(totalMoves == 0)
             .help("点击输入手数快速跳转")
 
-            if let rec = currentMoveRecord {
+            HStack(spacing: 4) {
                 Circle()
-                    .fill(rec.color == .black ? Color.black : Color.white)
+                    .fill(currentMoveRecord?.color == .black ? Color.black : Color.white)
                     .overlay(Circle().stroke(Color.gray.opacity(0.5), lineWidth: 0.7))
                     .frame(width: 10, height: 10)
-                Text(moveLabel(rec.move))
+                Text(currentMoveRecord.map { moveLabel($0.move) } ?? "")
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            if let delta = currentWinRateDeltaPercent {
-                winRateDeltaBadge(delta)
+            .frame(width: 48, alignment: .leading)
+            .opacity(currentMoveRecord == nil ? 0 : 1)
+
+            ZStack(alignment: .leading) {
+                if let delta = currentWinRateDeltaPercent {
+                    winRateDeltaBadge(delta)
+                }
             }
+            .frame(width: 60, alignment: .leading)
         }
     }
 
