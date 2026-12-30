@@ -735,13 +735,15 @@ private struct OGSTutorialBoardCanvas: View {
                             cross.move(to: CGPoint(x: cx + r, y: cy - r))
                             cross.addLine(to: CGPoint(x: cx - r, y: cy + r))
                             context.stroke(cross, with: .color(fg), lineWidth: 2.0)
-                        } else if key.count == 1 && board[pt] == nil {
-                            let bgR = stoneRadius * 0.46
-                            context.fill(
-                                Path(ellipseIn: CGRect(x: cx - bgR, y: cy - bgR, width: bgR * 2, height: bgR * 2)),
-                                with: .color(Color(red: 0.86, green: 0.68, blue: 0.40))
-                            )
-                            let text = Text(key).font(.system(size: max(10, stoneRadius * 0.85), weight: .bold)).foregroundStyle(fg)
+                        } else if key.count == 1 {
+                            if board[pt] == nil {
+                                let bgR = stoneRadius * 0.46
+                                context.fill(
+                                    Path(ellipseIn: CGRect(x: cx - bgR, y: cy - bgR, width: bgR * 2, height: bgR * 2)),
+                                    with: .color(Color(red: 0.86, green: 0.68, blue: 0.40))
+                                )
+                            }
+                            let text = Text(key).font(.system(size: max(10, stoneRadius * 0.88), weight: .bold)).foregroundStyle(fg)
                             context.draw(text, at: CGPoint(x: cx, y: cy))
                         }
                     }
