@@ -249,6 +249,7 @@ final class GameViewModel {
     var showLANLobbySheet: Bool = false
     var showOGSLiveSheet: Bool = false
     var pendingUndoApproval: UndoApprovalPrompt?
+    var undoResultNotice: String?
     var isWaitingForUndoApproval: Bool = false
     var activeLiveGameID: Int?
     var liveGameStatusText: String?
@@ -518,6 +519,7 @@ final class GameViewModel {
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
         self.pendingUndoApproval = nil
+        self.undoResultNotice = nil
         self.isWaitingForUndoApproval = false
         clearVariationState()
         self.customBlackName = nil
@@ -1356,8 +1358,10 @@ final class GameViewModel {
             isWaitingForUndoApproval = false
             if approved {
                 performUndo(steps: steps, banner: "对方已同意悔棋")
+                undoResultNotice = "对方已同意你的悔棋请求，已撤回 \(max(1, steps)) 手。"
             } else {
                 statusBanner = "对方拒绝了悔棋请求"
+                undoResultNotice = "对方拒绝了你的悔棋请求，请继续落子。"
             }
 
         case .enterScoring:

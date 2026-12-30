@@ -52,6 +52,19 @@ struct MacGoiOSApp: App {
                 } message: { prompt in
                     Text(prompt.message)
                 }
+                .alert(
+                    "悔棋结果",
+                    isPresented: Binding(
+                        get: { viewModel.undoResultNotice != nil },
+                        set: { if !$0 { viewModel.undoResultNotice = nil } }
+                    )
+                ) {
+                    Button("知道了", role: .cancel) {
+                        viewModel.undoResultNotice = nil
+                    }
+                } message: {
+                    Text(viewModel.undoResultNotice ?? "")
+                }
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .background || newPhase == .inactive {
                         viewModel.flushHistoryToDisk()

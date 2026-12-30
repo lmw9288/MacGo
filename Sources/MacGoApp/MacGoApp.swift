@@ -89,6 +89,19 @@ struct MacGoApp: App {
             } message: { prompt in
                 Text(prompt.message)
             }
+            .alert(
+                "悔棋结果",
+                isPresented: Binding(
+                    get: { viewModel.undoResultNotice != nil },
+                    set: { if !$0 { viewModel.undoResultNotice = nil } }
+                )
+            ) {
+                Button("知道了", role: .cancel) {
+                    viewModel.undoResultNotice = nil
+                }
+            } message: {
+                Text(viewModel.undoResultNotice ?? "")
+            }
             .onKeyPress(.leftArrow) {
                 guard !viewModel.isShowingHome else { return .ignored }
                 viewModel.stepBackward()
