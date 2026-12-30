@@ -206,9 +206,10 @@ struct OGSTutorialSheet: View {
                                                 }
                                             }
                                             Spacer(minLength: 4)
-                                            Text("\(lesson.pages.count)")
+                                            let solvedPages = lesson.pages.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+                                            Text(solvedPages > 0 && !done ? "\(solvedPages)/\(lesson.pages.count)" : "\(lesson.pages.count)")
                                                 .font(.caption2.monospacedDigit())
-                                                .foregroundStyle(.tertiary)
+                                                .foregroundStyle(done ? .green : (solvedPages > 0 ? .teal : .secondary))
                                             if done {
                                                 Image(systemName: "checkmark.circle.fill")
                                                     .font(.caption)
@@ -268,12 +269,41 @@ struct OGSTutorialSheet: View {
                             .font(.headline)
                             .lineLimit(1)
                         Spacer()
+                        if viewModel.completedLessonIDs.contains(page.id) {
+                            Label("已答", systemImage: "checkmark.circle.fill")
+                                .font(.caption2.bold())
+                                .foregroundStyle(.green)
+                        }
                         Text("第 \(pageIndex + 1) / \(lesson.pages.count) 题")
                             .font(.caption.monospacedDigit().bold())
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
                             .background(Color.teal.opacity(0.14), in: Capsule())
                             .foregroundStyle(.teal)
+                    }
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) {
+                            ForEach(Array(lesson.pages.enumerated()), id: \.element.id) { idx, pg in
+                                let pgSolved = viewModel.completedLessonIDs.contains(pg.id)
+                                let isCurrent = idx == pageIndex
+                                Button {
+                                    pageIndex = idx
+                                    resetCurrentPage()
+                                } label: {
+                                    Text("\(idx + 1)")
+                                        .font(.system(size: 10, weight: isCurrent ? .bold : .medium).monospacedDigit())
+                                        .frame(minWidth: 20, minHeight: 18)
+                                        .padding(.horizontal, 2)
+                                        .background(
+                                            isCurrent ? Color.teal : (pgSolved ? Color.green.opacity(0.22) : Color.primary.opacity(0.07)),
+                                            in: RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        )
+                                        .foregroundStyle(isCurrent ? .white : (pgSolved ? .green : .secondary))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
                     }
 
                     if !page.text.isEmpty {
@@ -539,7 +569,11 @@ struct OGSTutorialSheet: View {
 
     private func markSolved(lesson: OGSTutorialLesson) {
         status = .correct("回答正确！")
-        if pageIndex + 1 >= lesson.pages.count {
+        if let page = currentPage {
+            viewModel.markLessonCompleted(page.id)
+        }
+        let allDone = lesson.pages.allSatisfy { viewModel.completedLessonIDs.contains($0.id) }
+        if allDone {
             viewModel.markLessonCompleted(lesson.id)
         }
     }
