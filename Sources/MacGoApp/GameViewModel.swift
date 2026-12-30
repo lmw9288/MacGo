@@ -81,6 +81,15 @@ struct PhotoContinuationStep: Identifiable, Equatable, Sendable {
     var id: Int { stepNumber }
 }
 
+struct PhotoReRecognizeContext {
+    let recordID: UUID
+    let photoURL: URL
+    let boardSize: BoardSize
+    let quad: BoardQuad
+    let komi: Double
+    let nextTurn: StoneColor
+}
+
 @MainActor
 @Observable
 final class GameViewModel {
@@ -230,6 +239,7 @@ final class GameViewModel {
     var academySelectedCategory: AcademyCategory = .beginner
     var activeAcademyLessonID: String?
     var showPhotoBoardSheet: Bool = false
+    var pendingPhotoReRecognize: PhotoReRecognizeContext?
     var showLANLobbySheet: Bool = false
     var showLiveBroadcastSheet: Bool = false
     var broadcastEntries: [GoBroadcastEntry] = []
@@ -1951,6 +1961,22 @@ final class GameViewModel {
             recordID: currentGameID
         )
         statusBanner = "已重新识别棋盘并更新数子结果"
+    }
+
+    func openPhotoCornerAdjustmentForCurrentRecord() {
+        guard let photoURL = currentPhotoURL else {
+            errorMessage = "未找到可调整角点的原始棋盘照片"
+            return
+        }
+        pendingPhotoReRecognize = PhotoReRecognizeContext(
+            recordID: currentGameID,
+            photoURL: photoURL,
+            boardSize: game.boardSize,
+            quad: currentPhotoQuad ?? .defaultCentered,
+            komi: game.komi,
+            nextTurn: game.currentTurn
+        )
+        showPhotoBoardSheet = true
     }
 
     func startPuzzle(_ puzzle: TsumegoPuzzle) {

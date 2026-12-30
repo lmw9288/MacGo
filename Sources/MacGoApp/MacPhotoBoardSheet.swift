@@ -68,6 +68,23 @@ struct MacPhotoBoardSheet: View {
         }
         .padding(20)
         .frame(width: 560)
+        .onAppear {
+            if let ctx = viewModel.pendingPhotoReRecognize {
+                viewModel.pendingPhotoReRecognize = nil
+                if let img = NSImage(contentsOf: ctx.photoURL) {
+                    sessionRecordID = ctx.recordID
+                    sourceImage = img
+                    sourceCGImage = img.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                    sourcePhotoJPEGData = try? Data(contentsOf: ctx.photoURL)
+                    boardSize = ctx.boardSize
+                    quad = ctx.quad
+                    komi = ctx.komi
+                    nextTurn = ctx.nextTurn
+                    recognizedBoard = nil
+                    isRecognizing = false
+                }
+            }
+        }
     }
 
     private var emptyPrompt: some View {

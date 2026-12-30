@@ -513,11 +513,11 @@ struct iOSContentView: View {
 
                     if viewModel.currentPhotoURL != nil {
                         gridActionButton(
-                            title: "重新识别",
-                            systemImage: "arrow.clockwise",
+                            title: "调角重识",
+                            systemImage: "crop",
                             tint: .teal
                         ) {
-                            viewModel.reRecognizeCurrentPhotoRecord()
+                            viewModel.openPhotoCornerAdjustmentForCurrentRecord()
                         }
                     } else {
                         gridActionButton(
@@ -882,8 +882,13 @@ struct iOSContentView: View {
                     }
                     .buttonStyle(.bordered)
 
-                    Button {
-                        viewModel.reRecognizeCurrentPhotoRecord()
+                    Menu {
+                        Button("一键重新识别") {
+                            viewModel.reRecognizeCurrentPhotoRecord()
+                        }
+                        Button("调整四角重识…") {
+                            viewModel.openPhotoCornerAdjustmentForCurrentRecord()
+                        }
                     } label: {
                         Label("重识", systemImage: "arrow.clockwise")
                             .lineLimit(1)

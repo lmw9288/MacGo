@@ -88,6 +88,23 @@ struct PhotoBoardSheet: View {
             }
             .navigationTitle("拍照数子 / 续下")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                if let ctx = viewModel.pendingPhotoReRecognize {
+                    viewModel.pendingPhotoReRecognize = nil
+                    if let data = try? Data(contentsOf: ctx.photoURL),
+                       let img = UIImage(data: data) {
+                        sessionRecordID = ctx.recordID
+                        sourceImage = img
+                        sourcePhotoJPEGData = data
+                        boardSize = ctx.boardSize
+                        quad = ctx.quad
+                        komi = ctx.komi
+                        nextTurn = ctx.nextTurn
+                        recognizedBoard = nil
+                        isRecognizing = false
+                    }
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("关闭") { dismiss() }
