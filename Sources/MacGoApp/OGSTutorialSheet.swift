@@ -157,7 +157,7 @@ struct OGSTutorialSheet: View {
                 )
                 .tint(.teal)
 
-                TextField("搜索课程（如 atari / ladder / seki）", text: $searchText)
+                TextField("搜索课程（如 打吃 / 征子 / 双活）", text: $searchText)
                     .textFieldStyle(.roundedBorder)
                     .controlSize(.small)
             }
