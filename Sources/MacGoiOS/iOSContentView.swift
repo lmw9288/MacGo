@@ -110,6 +110,9 @@ struct iOSContentView: View {
                             Button("拍照数子 / 续下", systemImage: "camera.viewfinder") {
                                 viewModel.showPhotoBoardSheet = true
                             }
+                            Button("OGS 互动教程", systemImage: "graduationcap.fill") {
+                                viewModel.showOGSTutorialSheet = true
+                            }
                             Button("死活题库", systemImage: "puzzlepiece.extension.fill") {
                                 viewModel.showPuzzlesSheet = true
                             }
@@ -1299,6 +1302,8 @@ private struct iOSControlsPanel: View {
             GroupBox("棋谱与题库") {
                 VStack(spacing: 8) {
                     HStack {
+                        Button("OGS 互动教程", action: { viewModel.showOGSTutorialSheet = true })
+                            .buttonStyle(.bordered)
                         Button("死活题库", action: { viewModel.showPuzzlesSheet = true })
                             .buttonStyle(.bordered)
                         Button("名局赏析", action: { viewModel.showClassicGamesSheet = true })

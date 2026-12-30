@@ -894,6 +894,15 @@ struct SidebarView: View {
 
             HStack(spacing: 6) {
                 Button {
+                    viewModel.showOGSTutorialSheet = true
+                } label: {
+                    Label("OGS 教程", systemImage: "graduationcap.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
+
+                Button {
                     viewModel.showPuzzlesSheet = true
                 } label: {
                     Label("死活题库", systemImage: "puzzlepiece.extension.fill")

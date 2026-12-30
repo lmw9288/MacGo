@@ -49,7 +49,11 @@ struct HomeHubView: View {
                 }
 
                 #if os(macOS)
-                playAndLANCard
+                HStack(alignment: .top, spacing: 14) {
+                    playAndLANCard
+                    ogsTutorialCard
+                }
+                .fixedSize(horizontal: false, vertical: true)
 
                 HStack(alignment: .top, spacing: 12) {
                     photoBoardCard
@@ -61,7 +65,11 @@ struct HomeHubView: View {
                 #else
                 ViewThatFits(in: .horizontal) {
                     VStack(spacing: 12) {
-                        playAndLANCard
+                        HStack(alignment: .top, spacing: 12) {
+                            playAndLANCard
+                            ogsTutorialCard
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
 
                         HStack(alignment: .top, spacing: 10) {
                             photoBoardCard
@@ -75,6 +83,7 @@ struct HomeHubView: View {
 
                     VStack(spacing: 10) {
                         playAndLANCard
+                        ogsTutorialCard
                         HStack(alignment: .top, spacing: 10) {
                             photoBoardCard
                             ogsLiveCompactCard
@@ -191,7 +200,13 @@ struct HomeHubView: View {
     }
 
     private var heroStatsRow: some View {
-        HStack(spacing: isCompactWidth ? 6 : 8) {
+        let doneTutorial = OGSTutorialLibrary.all.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+        return HStack(spacing: isCompactWidth ? 6 : 8) {
+            statPill(
+                label: "教程 \(doneTutorial)/\(OGSTutorialLibrary.all.count)",
+                icon: "graduationcap.fill",
+                tint: .teal
+            )
             statPill(
                 label: "死活 \(viewModel.solvedPuzzleIDs.count)/\(TsumegoLibrary.all.count)",
                 icon: "puzzlepiece.extension.fill",
@@ -407,6 +422,58 @@ struct HomeHubView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+        )
+    }
+
+    private var ogsTutorialCard: some View {
+        let total = OGSTutorialLibrary.all.count
+        let done = OGSTutorialLibrary.all.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+        let nextLesson = OGSTutorialLibrary.all.first { !viewModel.completedLessonIDs.contains($0.id) } ?? OGSTutorialLibrary.all[0]
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("OGS 互动教程", systemImage: "graduationcap.fill")
+                    .font(.headline)
+                    .foregroundStyle(.teal)
+                Spacer()
+                Text("\(done)/\(total) 关")
+                    .font(.caption2.bold().monospacedDigit())
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.teal.opacity(0.15), in: Capsule())
+                    .foregroundStyle(.teal)
+            }
+
+            Text("\(nextLesson.code) \(nextLesson.title)")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+
+            Text(nextLesson.chapter.subtitle)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+
+            ProgressView(value: Double(done), total: Double(max(1, total)))
+                .tint(.teal)
+
+            Spacer(minLength: 0)
+
+            Button {
+                viewModel.showOGSTutorialSheet = true
+            } label: {
+                Label(done == 0 ? "开始学习" : (done >= total ? "重新复习" : "继续闯关"), systemImage: "play.fill")
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.teal)
+            .controlSize(.small)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.teal.opacity(0.22), lineWidth: 1)
         )
     }
 

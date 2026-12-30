@@ -25,11 +25,13 @@
 		796C64F9631B39122AE427C9 /* ClassicGamesLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8C78DFBFB685989EE21E32A /* ClassicGamesLibrary.swift */; };
 		7D84AD4579DC697F2EF7B953 /* HomeHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC026035C31A4CE4C248C50 /* HomeHubView.swift */; };
 		7E3D26096097D295A77FB267 /* OpeningBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66469A237A4EDB126A04BBCF /* OpeningBook.swift */; };
+		8BAC66B35F60C52B709334BB /* OGSTutorialLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C3BD9A5D43D22E19483D58B /* OGSTutorialLibrary.swift */; };
 		9120708E687EE4034779FB9A /* iOSContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D94BA8779E8C053045BC8888 /* iOSContentView.swift */; };
 		99169EE52B52F5116F8C3260 /* SoundEffectPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC646C64A0A1986451BD36A /* SoundEffectPlayer.swift */; };
 		A5DAA6F3CD7054598A55A676 /* TsumegoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B007B23619DB753C4CE536B /* TsumegoLibrary.swift */; };
 		AA72BE0A267ED95102E80827 /* RemoteGTPBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C62774E91318AC7891209B /* RemoteGTPBridge.swift */; };
 		B546C47C67B1BC055BFDB1E9 /* GoBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8968D78560C06E02E499AC88 /* GoBoard.swift */; };
+		B56C24670E9AE0B2E75CDF74 /* OGSTutorialSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB762200A6DDBCA636C85C4 /* OGSTutorialSheet.swift */; };
 		BCB2465929ED276C78779AC9 /* PhotoBoardSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F9529AA80B362BE07EAE19 /* PhotoBoardSheet.swift */; };
 		BF3C534E1779500C2F5BF72A /* GTPEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 437C12BECFCF13322AE10F80 /* GTPEngine.swift */; };
 		C5B62C7A200769FDEEC40ED3 /* GoGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF1C133C408AE3CBCD11A6CB /* GoGame.swift */; };
@@ -80,6 +82,7 @@
 		0A147422AF55D7297B4E3567 /* LANSyncManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANSyncManager.swift; sourceTree = "<group>"; };
 		1148A4D1855845B699A25465 /* BoardTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTypes.swift; sourceTree = "<group>"; };
 		1B007B23619DB753C4CE536B /* TsumegoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TsumegoLibrary.swift; sourceTree = "<group>"; };
+		1CB762200A6DDBCA636C85C4 /* OGSTutorialSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OGSTutorialSheet.swift; sourceTree = "<group>"; };
 		1DFFFE436617953BC37FE736 /* PositionEvaluation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositionEvaluation.swift; sourceTree = "<group>"; };
 		2BB186B448539B234DAE9949 /* LiveBroadcastService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveBroadcastService.swift; sourceTree = "<group>"; };
 		437C12BECFCF13322AE10F80 /* GTPEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GTPEngine.swift; sourceTree = "<group>"; };
@@ -96,6 +99,7 @@
 		870479E537ABA2F28281BDCE /* SGFParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SGFParser.swift; sourceTree = "<group>"; };
 		8968D78560C06E02E499AC88 /* GoBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoBoard.swift; sourceTree = "<group>"; };
 		89C62774E91318AC7891209B /* RemoteGTPBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteGTPBridge.swift; sourceTree = "<group>"; };
+		8C3BD9A5D43D22E19483D58B /* OGSTutorialLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OGSTutorialLibrary.swift; sourceTree = "<group>"; };
 		8D8EEB73BE5B3947D56B87DA /* GoCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = GoCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		91ACADDFE6F0BC51134AFD37 /* OGSLiveGamesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OGSLiveGamesService.swift; sourceTree = "<group>"; };
 		96D4EF18478067F843CC91FA /* Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sheets.swift; sourceTree = "<group>"; };
@@ -162,6 +166,7 @@
 				DEC026035C31A4CE4C248C50 /* HomeHubView.swift */,
 				B3CCCE9373E55E01A45C6BF5 /* LANLobbySheet.swift */,
 				F95CEC6FF7F8E44D6B22450B /* OGSLiveGamesSheet.swift */,
+				1CB762200A6DDBCA636C85C4 /* OGSTutorialSheet.swift */,
 				AB60610C66B2CE618BDA1DB3 /* ReplayBarView.swift */,
 				96D4EF18478067F843CC91FA /* Sheets.swift */,
 				D9B6FC7271B38DE53BB9B57C /* SidebarView.swift */,
@@ -200,6 +205,7 @@
 				2BB186B448539B234DAE9949 /* LiveBroadcastService.swift */,
 				D08F3BF40440B9AE7ABA62CB /* MCTSGoEngine.swift */,
 				91ACADDFE6F0BC51134AFD37 /* OGSLiveGamesService.swift */,
+				8C3BD9A5D43D22E19483D58B /* OGSTutorialLibrary.swift */,
 				66469A237A4EDB126A04BBCF /* OpeningBook.swift */,
 				1DFFFE436617953BC37FE736 /* PositionEvaluation.swift */,
 				89C62774E91318AC7891209B /* RemoteGTPBridge.swift */,
@@ -334,6 +340,7 @@
 				D430F50D50B8D6E74270D28A /* LANLobbySheet.swift in Sources */,
 				74B2B4E62E63FE3653352576 /* MacGoiOSApp.swift in Sources */,
 				D452EE2E4F7AB18254A727F5 /* OGSLiveGamesSheet.swift in Sources */,
+				B56C24670E9AE0B2E75CDF74 /* OGSTutorialSheet.swift in Sources */,
 				BCB2465929ED276C78779AC9 /* PhotoBoardSheet.swift in Sources */,
 				E46472168F2EF34898F1CF7A /* ReplayBarView.swift in Sources */,
 				F1C83CE185933F21EC43F1B6 /* Sheets.swift in Sources */,
@@ -361,6 +368,7 @@
 				4BEB03FE2BA9917660E85B18 /* LiveBroadcastService.swift in Sources */,
 				00BE068CF2A8536B08E14DD2 /* MCTSGoEngine.swift in Sources */,
 				D6DEBB7CA674C75849C01556 /* OGSLiveGamesService.swift in Sources */,
+				8BAC66B35F60C52B709334BB /* OGSTutorialLibrary.swift in Sources */,
 				7E3D26096097D295A77FB267 /* OpeningBook.swift in Sources */,
 				E1A6B92DDB5DC42E6D045AC9 /* PositionEvaluation.swift in Sources */,
 				AA72BE0A267ED95102E80827 /* RemoteGTPBridge.swift in Sources */,

@@ -300,6 +300,27 @@ final class GoCoreTests: XCTestCase {
         }
     }
 
+    func testAllOGSTutorialLessonsAreValidAndSolvable() throws {
+        XCTAssertEqual(OGSTutorialLibrary.all.count, 24)
+        for lesson in OGSTutorialLibrary.all {
+            var seen = Set<BoardPoint>()
+            for pt in lesson.blackStones + lesson.whiteStones {
+                XCTAssertTrue((0..<lesson.boardSize).contains(pt.x) && (0..<lesson.boardSize).contains(pt.y), "Out of bounds stone in \(lesson.id): \(pt)")
+                XCTAssertTrue(seen.insert(pt).inserted, "Duplicate/overlapping stone in \(lesson.id): \(pt)")
+            }
+            let board = lesson.makeInitialBoard()
+            XCTAssertFalse(lesson.solutions.isEmpty, "Empty solutions in \(lesson.id)")
+            for sol in lesson.solutions {
+                XCTAssertNil(board[sol], "Solution occupied in \(lesson.id): \(sol)")
+                var nextBoard = board
+                let captured = try nextBoard.play(at: sol, color: .black)
+                if case .capture(let minStones) = lesson.goal {
+                    XCTAssertGreaterThanOrEqual(captured, minStones, "Solution \(sol) in \(lesson.id) captured \(captured), expected >= \(minStones)")
+                }
+            }
+        }
+    }
+
     func testAllTsumegoPuzzlesHaveValidSetupAndLegalSolutions() throws {
         XCTAssertGreaterThanOrEqual(TsumegoLibrary.all.count, 40)
         for puzzle in TsumegoLibrary.all {

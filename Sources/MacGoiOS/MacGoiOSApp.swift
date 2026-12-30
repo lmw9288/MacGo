@@ -29,6 +29,9 @@ struct MacGoiOSApp: App {
                 .sheet(isPresented: $viewModel.showPuzzlesSheet) {
                     TsumegoPuzzlesSheet(viewModel: viewModel)
                 }
+                .sheet(isPresented: $viewModel.showOGSTutorialSheet) {
+                    OGSTutorialSheet(viewModel: viewModel)
+                }
                 .sheet(isPresented: $viewModel.showOGSLiveSheet) {
                     OGSLiveGamesSheet(viewModel: viewModel)
                 }

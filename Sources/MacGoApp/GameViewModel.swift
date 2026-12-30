@@ -236,6 +236,7 @@ final class GameViewModel {
     var historyInitialFilter: HistoryRecordFilter = .all
     var showClassicGamesSheet: Bool = false
     var showPuzzlesSheet: Bool = false
+    var showOGSTutorialSheet: Bool = false
     var showPhotoBoardSheet: Bool = false
     var pendingPhotoReRecognize: PhotoReRecognizeContext?
     var showLANLobbySheet: Bool = false

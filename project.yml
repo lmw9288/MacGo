@@ -32,6 +32,7 @@ targets:
     sources:
       - path: Sources/MacGoiOS
       - path: Sources/MacGoApp/TsumegoPuzzlesSheet.swift
+      - path: Sources/MacGoApp/OGSTutorialSheet.swift
       - path: Sources/MacGoApp/EmbeddedKataGoEngine.swift
       - path: Sources/MacGoApp/GameHistoryStore.swift
       - path: Sources/MacGoApp/GameViewModel.swift
