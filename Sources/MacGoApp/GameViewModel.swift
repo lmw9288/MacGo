@@ -241,10 +241,6 @@ final class GameViewModel {
     var showPhotoBoardSheet: Bool = false
     var pendingPhotoReRecognize: PhotoReRecognizeContext?
     var showLANLobbySheet: Bool = false
-    var showLiveBroadcastSheet: Bool = false
-    var broadcastEntries: [GoBroadcastEntry] = []
-    var isLoadingBroadcasts: Bool = false
-    var broadcastErrorMessage: String?
     var showSGFImporter: Bool = false
     var showSGFExporter: Bool = false
     var pendingExportFilename: String = "MacGo.sgf"
@@ -2482,20 +2478,6 @@ final class GameViewModel {
             return
         }
         importSGFContent(trimmed)
-    }
-
-    func refreshBroadcastFeeds() async {
-        guard !isLoadingBroadcasts else { return }
-        isLoadingBroadcasts = true
-        broadcastErrorMessage = nil
-        let result = await LiveBroadcastService.fetchAllOfficialFeeds()
-        broadcastEntries = result.entries
-        if result.entries.isEmpty && result.failedCount > 0 {
-            broadcastErrorMessage = "无法连接视频源（手机端需可访问 YouTube 或开启网络代理后点刷新），下方仍可直接使用 OGS / SGF 直导"
-        } else if result.failedCount > 0 {
-            broadcastErrorMessage = "部分频道暂时超时，已显示其余可用解说"
-        }
-        isLoadingBroadcasts = false
     }
 
     @discardableResult

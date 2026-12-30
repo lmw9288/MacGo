@@ -69,7 +69,6 @@ struct HomeHubView: View {
 
                 HStack(alignment: .top, spacing: 12) {
                     photoBoardCard
-                    liveBroadcastCompactCard
                     dailyPuzzleTile
                     classicGameTile
                 }
@@ -85,7 +84,6 @@ struct HomeHubView: View {
 
                         HStack(alignment: .top, spacing: 10) {
                             photoBoardCard
-                            liveBroadcastCompactCard
                             dailyPuzzleTile
                             classicGameTile
                         }
@@ -96,11 +94,7 @@ struct HomeHubView: View {
                     VStack(spacing: 10) {
                         playAndLANCard
                         academyCard
-                        HStack(alignment: .top, spacing: 10) {
-                            photoBoardCard
-                            liveBroadcastCompactCard
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
+                        photoBoardCard
 
                         HStack(alignment: .top, spacing: 10) {
                             dailyPuzzleTile
@@ -379,53 +373,6 @@ struct HomeHubView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(.teal)
-            .controlSize(.small)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
-        )
-    }
-
-    private var liveBroadcastCompactCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label("赛事直播", systemImage: "play.tv")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.red)
-                    .lineLimit(1)
-                Spacer()
-                Text("官方解说")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color.red.opacity(0.14), in: Capsule())
-                    .foregroundStyle(.red)
-            }
-
-            Text("官方视频直播")
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-
-            Text("日本棋院 / Baduk TV / AGA")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
-
-            Button {
-                viewModel.showLiveBroadcastSheet = true
-            } label: {
-                Label("观看直播", systemImage: "play.tv")
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.red)
             .controlSize(.small)
         }
         .padding(12)

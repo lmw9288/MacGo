@@ -66,9 +66,6 @@ struct MacGoApp: App {
             .sheet(isPresented: $viewModel.showLANLobbySheet) {
                 LANLobbySheet(viewModel: viewModel)
             }
-            .sheet(isPresented: $viewModel.showLiveBroadcastSheet) {
-                LiveBroadcastSheet(viewModel: viewModel)
-            }
             .onKeyPress(.leftArrow) {
                 guard !viewModel.isShowingHome else { return .ignored }
                 viewModel.stepBackward()

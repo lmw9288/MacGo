@@ -29,9 +29,6 @@ struct MacGoiOSApp: App {
                 .sheet(isPresented: $viewModel.showAcademySheet) {
                     GoAcademySheet(viewModel: viewModel)
                 }
-                .sheet(isPresented: $viewModel.showLiveBroadcastSheet) {
-                    LiveBroadcastSheet(viewModel: viewModel)
-                }
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .background || newPhase == .inactive {
                         viewModel.flushHistoryToDisk()

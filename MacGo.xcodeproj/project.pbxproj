@@ -27,7 +27,6 @@
 		796C64F9631B39122AE427C9 /* ClassicGamesLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8C78DFBFB685989EE21E32A /* ClassicGamesLibrary.swift */; };
 		7D84AD4579DC697F2EF7B953 /* HomeHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC026035C31A4CE4C248C50 /* HomeHubView.swift */; };
 		7E3D26096097D295A77FB267 /* OpeningBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66469A237A4EDB126A04BBCF /* OpeningBook.swift */; };
-		89881D3901A853B898FD45CE /* LiveBroadcastSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281E588D6A757A71069C9A2B /* LiveBroadcastSheet.swift */; };
 		9120708E687EE4034779FB9A /* iOSContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D94BA8779E8C053045BC8888 /* iOSContentView.swift */; };
 		99169EE52B52F5116F8C3260 /* SoundEffectPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC646C64A0A1986451BD36A /* SoundEffectPlayer.swift */; };
 		A5DAA6F3CD7054598A55A676 /* TsumegoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B007B23619DB753C4CE536B /* TsumegoLibrary.swift */; };
@@ -81,7 +80,6 @@
 		1148A4D1855845B699A25465 /* BoardTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTypes.swift; sourceTree = "<group>"; };
 		1B007B23619DB753C4CE536B /* TsumegoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TsumegoLibrary.swift; sourceTree = "<group>"; };
 		1DFFFE436617953BC37FE736 /* PositionEvaluation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositionEvaluation.swift; sourceTree = "<group>"; };
-		281E588D6A757A71069C9A2B /* LiveBroadcastSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveBroadcastSheet.swift; sourceTree = "<group>"; };
 		2BB186B448539B234DAE9949 /* LiveBroadcastService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveBroadcastService.swift; sourceTree = "<group>"; };
 		437C12BECFCF13322AE10F80 /* GTPEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GTPEngine.swift; sourceTree = "<group>"; };
 		48C94ACD16DC8439A2442D24 /* GoBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoBoardView.swift; sourceTree = "<group>"; };
@@ -162,7 +160,6 @@
 				48C94ACD16DC8439A2442D24 /* GoBoardView.swift */,
 				DEC026035C31A4CE4C248C50 /* HomeHubView.swift */,
 				B3CCCE9373E55E01A45C6BF5 /* LANLobbySheet.swift */,
-				281E588D6A757A71069C9A2B /* LiveBroadcastSheet.swift */,
 				AB60610C66B2CE618BDA1DB3 /* ReplayBarView.swift */,
 				96D4EF18478067F843CC91FA /* Sheets.swift */,
 				D9B6FC7271B38DE53BB9B57C /* SidebarView.swift */,
@@ -333,7 +330,6 @@
 				EC4027E5195B0B9F7C58997F /* GoBoardView.swift in Sources */,
 				7D84AD4579DC697F2EF7B953 /* HomeHubView.swift in Sources */,
 				D430F50D50B8D6E74270D28A /* LANLobbySheet.swift in Sources */,
-				89881D3901A853B898FD45CE /* LiveBroadcastSheet.swift in Sources */,
 				74B2B4E62E63FE3653352576 /* MacGoiOSApp.swift in Sources */,
 				BCB2465929ED276C78779AC9 /* PhotoBoardSheet.swift in Sources */,
 				E46472168F2EF34898F1CF7A /* ReplayBarView.swift in Sources */,
