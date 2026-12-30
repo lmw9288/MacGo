@@ -235,9 +235,7 @@ final class GameViewModel {
     var showHistorySheet: Bool = false
     var historyInitialFilter: HistoryRecordFilter = .all
     var showClassicGamesSheet: Bool = false
-    var showAcademySheet: Bool = false
-    var academySelectedCategory: AcademyCategory = .beginner
-    var activeAcademyLessonID: String?
+    var showPuzzlesSheet: Bool = false
     var showPhotoBoardSheet: Bool = false
     var pendingPhotoReRecognize: PhotoReRecognizeContext?
     var showLANLobbySheet: Bool = false
@@ -509,7 +507,6 @@ final class GameViewModel {
         curveTask?.cancel()
         self.currentGameID = UUID()
         self.reviewMoveIndex = nil
-        self.activeAcademyLessonID = nil
         clearVariationState()
         self.customBlackName = nil
         self.customWhiteName = nil
@@ -1018,15 +1015,6 @@ final class GameViewModel {
     }
 
     private func autoPlayDelayNanoseconds() -> UInt64 {
-        let comment = displayedComment?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if activeAcademyLesson != nil {
-            if !comment.isEmpty {
-                let baseSeconds = min(5.5, max(1.8, 1.4 + Double(comment.count) / 14.0))
-                let scaled = autoPlayFast ? baseSeconds * 0.55 : baseSeconds
-                return UInt64(scaled * 1_000_000_000)
-            }
-            return autoPlayFast ? 450_000_000 : 1_000_000_000
-        }
         return autoPlayFast ? 380_000_000 : 850_000_000
     }
 
@@ -1046,10 +1034,6 @@ final class GameViewModel {
                 if self.displayedMoveIndex < self.game.history.count {
                     self.jumpToMove(self.displayedMoveIndex + 1, stopAutoPlayIfActive: false)
                 } else {
-                    if let lesson = self.activeAcademyLesson {
-                        self.markLessonCompleted(lesson.id)
-                        self.statusBanner = "本课《\(lesson.title)》演示完成，已标记为已学"
-                    }
                     self.stopAutoPlay()
                     break
                 }
@@ -1063,7 +1047,6 @@ final class GameViewModel {
         cancelAI()
         stopAutoPlay()
         reviewMoveIndex = nil
-        activeAcademyLessonID = nil
         if stepsToUndo > 0 {
             _ = game.undo(steps: stepsToUndo)
         } else {
@@ -1083,7 +1066,6 @@ final class GameViewModel {
         cancelAI()
         stopAutoPlay()
         reviewMoveIndex = nil
-        activeAcademyLessonID = nil
         game.enterScoring()
         game.autoMarkDeadStones()
         if isLANMatchActive {
@@ -1197,7 +1179,6 @@ final class GameViewModel {
         stopAutoPlay()
         puzzleDemoTask?.cancel()
         clearVariationState()
-        activeAcademyLessonID = nil
         activePuzzle = nil
         puzzleStatus = .none
         puzzleHintPoint = nil
@@ -1371,7 +1352,6 @@ final class GameViewModel {
             stopAutoPlay()
             self.currentGameID = UUID()
             self.reviewMoveIndex = nil
-            self.activeAcademyLessonID = nil
             clearVariationState()
             self.customBlackName = parsed.formattedBlackName
             self.customWhiteName = parsed.formattedWhiteName
@@ -1416,7 +1396,6 @@ final class GameViewModel {
             let parsed = try SGFParser.parseWithMetadata(record.sgf)
             cancelAI()
             stopAutoPlay()
-            self.activeAcademyLessonID = nil
             self.activePuzzle = nil
             self.puzzleStatus = .none
             self.puzzleHintPoint = nil
@@ -1514,98 +1493,6 @@ final class GameViewModel {
             refreshHints()
         } catch {
             self.errorMessage = "载入经典棋谱失败：\(error.localizedDescription)"
-        }
-    }
-
-    var activeAcademyLesson: AcademyLesson? {
-        guard let activeAcademyLessonID else { return nil }
-        return GoAcademyLibrary.lessons.first(where: { $0.id == activeAcademyLessonID })
-    }
-
-    func adjacentAcademyDemoLesson(offset: Int) -> AcademyLesson? {
-        guard let current = activeAcademyLesson else { return nil }
-        let curriculumDemos = GoAcademyLibrary.curriculumLessons.filter { $0.demoSGF != nil }
-        if let idx = curriculumDemos.firstIndex(where: { $0.id == current.id }) {
-            let targetIdx = idx + offset
-            guard curriculumDemos.indices.contains(targetIdx) else { return nil }
-            return curriculumDemos[targetIdx]
-        }
-        let demos = GoAcademyLibrary.lessons.filter { $0.category == current.category && $0.demoSGF != nil }
-        guard let idx = demos.firstIndex(where: { $0.id == current.id }) else { return nil }
-        let targetIdx = idx + offset
-        guard demos.indices.contains(targetIdx) else { return nil }
-        return demos[targetIdx]
-    }
-
-    var activeAcademyLessonProgress: (index: Int, total: Int)? {
-        guard let current = activeAcademyLesson else { return nil }
-        let curriculumDemos = GoAcademyLibrary.curriculumLessons.filter { $0.demoSGF != nil }
-        if let idx = curriculumDemos.firstIndex(where: { $0.id == current.id }) {
-            return (idx + 1, curriculumDemos.count)
-        }
-        let demos = GoAcademyLibrary.lessons.filter { $0.category == current.category && $0.demoSGF != nil }
-        if let idx = demos.firstIndex(where: { $0.id == current.id }) {
-            return (idx + 1, demos.count)
-        }
-        return nil
-    }
-
-    func stepAcademyDemo(offset: Int) {
-        if offset > 0, let current = activeAcademyLesson {
-            markLessonCompleted(current.id)
-        }
-        guard let target = adjacentAcademyDemoLesson(offset: offset), let sgf = target.demoSGF else { return }
-        loadAcademyDemo(
-            title: target.title,
-            sgf: sgf,
-            startAtMove: target.demoStartMove ?? 0,
-            lessonID: target.id
-        )
-    }
-
-    func exitAcademyDemo() {
-        stopAutoPlay()
-        activeAcademyLessonID = nil
-        statusBanner = "已退出课程演示，可继续自由复盘或开新对局"
-    }
-
-    func replayAcademyDemo() {
-        stopAutoPlay()
-        jumpToMove(0)
-        startAutoPlay()
-    }
-
-    func loadAcademyDemo(title: String, sgf: String, startAtMove: Int, lessonID: String? = nil) {
-        do {
-            let parsed = try SGFParser.parseWithMetadata(sgf)
-            cancelAI()
-            stopAutoPlay()
-            clearVariationState()
-            self.activePuzzle = nil
-            self.puzzleStatus = .none
-            self.puzzleHintPoint = nil
-            self.pendingConfirmPoint = nil
-            self.activeAcademyLessonID = lessonID
-            self.currentGameID = UUID()
-            self.gameMode = .humanVsHuman
-            self.customBlackName = parsed.blackName ?? "黑方示例"
-            self.customWhiteName = parsed.whiteName ?? "白方示例"
-            self.isPhotoRecord = false
-            self.currentPhotoFilename = nil
-            self.game = parsed.game
-            self.isShowingHome = false
-            self.winRateHistory = [0.5]
-            self.showMoveNumbers = true
-            self.reviewMoveIndex = parsed.game.history.isEmpty ? nil : 0
-            self.errorMessage = nil
-            self.statusBanner = "正在演示：《\(title)》（共 \(parsed.game.history.count) 手，可随时暂停或点击棋盘试下）"
-            refreshEvaluation()
-            refreshHints()
-            if !parsed.game.history.isEmpty {
-                startAutoPlay()
-            }
-        } catch {
-            self.errorMessage = "载入教学示例失败：\(error.localizedDescription)"
         }
     }
 
@@ -1890,7 +1777,6 @@ final class GameViewModel {
         cancelAI()
         stopAutoPlay()
         clearVariationState()
-        activeAcademyLessonID = nil
         activePuzzle = nil
         puzzleStepIndex = 0
         puzzleStatus = .none
@@ -1986,7 +1872,6 @@ final class GameViewModel {
         puzzleDemoTask?.cancel()
         clearVariationState()
         self.activePuzzle = puzzle
-        self.activeAcademyLessonID = nil
         self.puzzleStepIndex = 0
         self.puzzleStatus = .solving
         self.puzzleHintPoint = nil
@@ -2490,7 +2375,6 @@ final class GameViewModel {
         stopAutoPlay()
         stopWatchingLiveGame()
         clearVariationState()
-        activeAcademyLessonID = nil
         activePuzzle = nil
         puzzleStatus = .none
         puzzleHintPoint = nil

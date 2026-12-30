@@ -894,9 +894,9 @@ struct SidebarView: View {
 
             HStack(spacing: 6) {
                 Button {
-                    viewModel.showAcademySheet = true
+                    viewModel.showPuzzlesSheet = true
                 } label: {
-                    Label("围棋学院", systemImage: "graduationcap.fill")
+                    Label("死活题库", systemImage: "puzzlepiece.extension.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)

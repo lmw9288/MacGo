@@ -110,8 +110,8 @@ struct iOSContentView: View {
                             Button("拍照数子 / 续下", systemImage: "camera.viewfinder") {
                                 viewModel.showPhotoBoardSheet = true
                             }
-                            Button("围棋学院 · 死活闯关", systemImage: "graduationcap.fill") {
-                                viewModel.showAcademySheet = true
+                            Button("死活题库", systemImage: "puzzlepiece.extension.fill") {
+                                viewModel.showPuzzlesSheet = true
                             }
                             Button("名局赏析", systemImage: "sparkles") {
                                 viewModel.showClassicGamesSheet = true
@@ -262,7 +262,7 @@ struct iOSContentView: View {
 
                 if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
                     iOSHintsStrip(viewModel: viewModel)
-                } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil, viewModel.activeAcademyLesson == nil {
+                } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil {
                     iOSJosekiStrip(joseki: joseki)
                 }
 
@@ -274,7 +274,7 @@ struct iOSContentView: View {
                     puzzleActionBar(puzzle)
                 } else if case .scoring = viewModel.game.status {
                     scoringActionPanel
-                } else if viewModel.isReviewing || viewModel.activeAcademyLesson != nil {
+                } else if viewModel.isReviewing {
                     ReplayBarView(viewModel: viewModel)
                 } else if isGameFinished {
                     finishedActionBar
@@ -312,12 +312,12 @@ struct iOSContentView: View {
                         if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
                             iOSHintsStrip(viewModel: viewModel)
                                 .padding(.horizontal, 12)
-                        } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil, viewModel.activeAcademyLesson == nil {
+                        } else if let joseki = viewModel.currentJoseki, viewModel.activePuzzle == nil {
                             iOSJosekiStrip(joseki: joseki)
                                 .padding(.horizontal, 12)
                         }
 
-                        if viewModel.showWinRateCurve && !viewModel.winRateHistory.isEmpty && viewModel.activeAcademyLesson == nil {
+                        if viewModel.showWinRateCurve && !viewModel.winRateHistory.isEmpty {
                             iOSWinRateStrip(viewModel: viewModel)
                                 .padding(.horizontal, 12)
                         }
@@ -326,7 +326,7 @@ struct iOSContentView: View {
                             puzzleActionBar(puzzle)
                         } else if case .scoring = viewModel.game.status {
                             scoringActionPanel
-                        } else if viewModel.isReviewing || viewModel.activeAcademyLesson != nil {
+                        } else if viewModel.isReviewing {
                             ReplayBarView(viewModel: viewModel)
                                 .padding(.horizontal, 10)
                         } else if isGameFinished {
@@ -352,7 +352,7 @@ struct iOSContentView: View {
                 puzzleActionBar(puzzle)
             } else if case .scoring = viewModel.game.status {
                 scoringActionPanel
-            } else if viewModel.isReviewing || viewModel.activeAcademyLesson != nil {
+            } else if viewModel.isReviewing {
                 ReplayBarView(viewModel: viewModel)
             } else if isGameFinished {
                 finishedActionBar
@@ -661,10 +661,10 @@ struct iOSContentView: View {
                 }
 
                 gridActionButton(
-                    title: "围棋学院",
-                    systemImage: "graduationcap"
+                    title: "死活题库",
+                    systemImage: "puzzlepiece.extension"
                 ) {
-                    viewModel.showAcademySheet = true
+                    viewModel.showPuzzlesSheet = true
                 }
 
                 gridActionButton(
@@ -1296,10 +1296,10 @@ private struct iOSControlsPanel: View {
                 .padding(.top, 4)
             }
 
-            GroupBox("棋谱与学堂") {
+            GroupBox("棋谱与题库") {
                 VStack(spacing: 8) {
                     HStack {
-                        Button("围棋学堂 / 死活", action: { viewModel.showAcademySheet = true })
+                        Button("死活题库", action: { viewModel.showPuzzlesSheet = true })
                             .buttonStyle(.bordered)
                         Button("名局赏析", action: { viewModel.showClassicGamesSheet = true })
                             .buttonStyle(.bordered)

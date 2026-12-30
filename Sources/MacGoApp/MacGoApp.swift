@@ -57,8 +57,8 @@ struct MacGoApp: App {
             .sheet(isPresented: $viewModel.showClassicGamesSheet) {
                 ClassicGamesSheet(viewModel: viewModel)
             }
-            .sheet(isPresented: $viewModel.showAcademySheet) {
-                GoAcademySheet(viewModel: viewModel)
+            .sheet(isPresented: $viewModel.showPuzzlesSheet) {
+                TsumegoPuzzlesSheet(viewModel: viewModel)
             }
             .sheet(isPresented: $viewModel.showPhotoBoardSheet) {
                 MacPhotoBoardSheet(viewModel: viewModel)

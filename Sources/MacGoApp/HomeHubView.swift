@@ -39,18 +39,6 @@ struct HomeHubView: View {
             ?? ClassicGamesLibrary.all[0]
     }
 
-    private var nonPuzzleLessons: [AcademyLesson] {
-        GoAcademyLibrary.lessons.filter { $0.category != .puzzles }
-    }
-
-    private var spotlightLesson: AcademyLesson {
-        let curriculum = GoAcademyLibrary.curriculumLessons
-        return curriculum.first { !viewModel.completedLessonIDs.contains($0.id) && $0.demoSGF != nil }
-            ?? curriculum.first { $0.demoSGF != nil }
-            ?? nonPuzzleLessons.first { !viewModel.completedLessonIDs.contains($0.id) && $0.demoSGF != nil }
-            ?? nonPuzzleLessons[0]
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: isCompactWidth ? 12 : 18) {
@@ -61,11 +49,7 @@ struct HomeHubView: View {
                 }
 
                 #if os(macOS)
-                HStack(alignment: .top, spacing: 14) {
-                    playAndLANCard
-                    academyCard
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                playAndLANCard
 
                 HStack(alignment: .top, spacing: 12) {
                     photoBoardCard
@@ -77,11 +61,7 @@ struct HomeHubView: View {
                 #else
                 ViewThatFits(in: .horizontal) {
                     VStack(spacing: 12) {
-                        HStack(alignment: .top, spacing: 12) {
-                            playAndLANCard
-                            academyCard
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
+                        playAndLANCard
 
                         HStack(alignment: .top, spacing: 10) {
                             photoBoardCard
@@ -95,7 +75,6 @@ struct HomeHubView: View {
 
                     VStack(spacing: 10) {
                         playAndLANCard
-                        academyCard
                         HStack(alignment: .top, spacing: 10) {
                             photoBoardCard
                             ogsLiveCompactCard
@@ -148,8 +127,7 @@ struct HomeHubView: View {
     }
 
     private var heroBanner: some View {
-        let doneLessons = nonPuzzleLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
-        return VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: isCompactWidth ? 12 : 16) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -194,14 +172,14 @@ struct HomeHubView: View {
                         .font(isCompactWidth ? .title3.bold() : .title2.bold())
 
                     if !isCompactWidth {
-                        heroStatsRow(doneLessons: doneLessons)
+                        heroStatsRow
                     }
                 }
                 Spacer(minLength: 0)
             }
 
             if isCompactWidth {
-                heroStatsRow(doneLessons: doneLessons)
+                heroStatsRow
             }
         }
         .padding(isCompactWidth ? 12 : 14)
@@ -212,7 +190,7 @@ struct HomeHubView: View {
         )
     }
 
-    private func heroStatsRow(doneLessons: Int) -> some View {
+    private var heroStatsRow: some View {
         HStack(spacing: isCompactWidth ? 6 : 8) {
             statPill(
                 label: "死活 \(viewModel.solvedPuzzleIDs.count)/\(TsumegoLibrary.all.count)",
@@ -223,11 +201,6 @@ struct HomeHubView: View {
                 label: "名局 \(viewModel.studiedClassicGameIDs.count)/\(ClassicGamesLibrary.all.count)",
                 icon: "books.vertical.fill",
                 tint: .orange
-            )
-            statPill(
-                label: "学堂 \(doneLessons)/\(nonPuzzleLessons.count)",
-                icon: "graduationcap.fill",
-                tint: .teal
             )
         }
     }
@@ -437,72 +410,6 @@ struct HomeHubView: View {
         )
     }
 
-    private var academyCard: some View {
-        let lesson = spotlightLesson
-        let doneLessons = nonPuzzleLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("围棋学院 · 系统课程", systemImage: "graduationcap.fill")
-                    .font(.headline)
-                    .foregroundStyle(.teal)
-                Spacer()
-                Text("\(doneLessons)/\(nonPuzzleLessons.count) 课")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Color.teal.opacity(0.15), in: Capsule())
-                    .foregroundStyle(.teal)
-            }
-
-            Text(lesson.title)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-
-            Text(lesson.subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            ProgressView(value: Double(doneLessons), total: Double(max(1, nonPuzzleLessons.count)))
-                .tint(.teal)
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 8) {
-                Button {
-                    viewModel.showAcademySheet = true
-                } label: {
-                    Label("进入围棋学院", systemImage: "book.pages.fill")
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.teal)
-
-                if let sgf = lesson.demoSGF {
-                    Button("继续演示") {
-                        viewModel.markLessonCompleted(lesson.id)
-                        viewModel.loadAcademyDemo(
-                            title: lesson.title,
-                            sgf: sgf,
-                            startAtMove: lesson.demoStartMove ?? 0,
-                            lessonID: lesson.id
-                        )
-                    }
-                    .buttonStyle(.bordered)
-                }
-            }
-            .controlSize(.small)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.teal.opacity(0.22), lineWidth: 1)
-        )
-    }
-
     private var dailyPuzzleTile: some View {
         let puzzle = recommendedPuzzle
         return VStack(alignment: .leading, spacing: 8) {
@@ -543,7 +450,7 @@ struct HomeHubView: View {
                 .tint(.indigo)
 
                 Button("题库") {
-                    viewModel.showAcademySheet = true
+                    viewModel.showPuzzlesSheet = true
                 }
                 .buttonStyle(.bordered)
             }
@@ -688,7 +595,7 @@ struct HomeHubView: View {
                 .controlSize(.mini)
             }
 
-            Text("同一 Wi-Fi 下自动合并 iOS 与 Mac 的对局棋谱、拍照原图、死活题、名局与围棋学院进度（只增不删、保留最新）。")
+            Text("同一 Wi-Fi 下自动合并 iOS 与 Mac 的对局棋谱、拍照原图、死活题与名局进度（只增不删、保留最新）。")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -300,39 +300,6 @@ final class GoCoreTests: XCTestCase {
         }
     }
 
-    func testAcademyDemosAndClassicLinksAreValid() throws {
-        XCTAssertFalse(GoAcademyLibrary.lessons.isEmpty)
-        for lesson in GoAcademyLibrary.lessons {
-            if lesson.category == .beginner {
-                XCTAssertNotNil(lesson.demoSGF, "Expected demoSGF for \(lesson.id)")
-            } else if lesson.category == .tactics {
-                XCTAssertTrue(lesson.demoSGF != nil || lesson.classicGameID != nil, "Expected board demo for \(lesson.id)")
-            }
-            if let sgf = lesson.demoSGF {
-                let parsed = try SGFParser.parse(sgf)
-                XCTAssertGreaterThan(parsed.history.count, 0, "Expected moves for \(lesson.id)")
-            }
-            if let cid = lesson.classicGameID {
-                XCTAssertTrue(ClassicGamesLibrary.all.contains(where: { $0.id == cid }), "Missing classic \(cid)")
-            }
-            if let pid = lesson.practicePuzzleID {
-                XCTAssertTrue(TsumegoLibrary.all.contains(where: { $0.id == pid }), "Missing puzzle \(pid)")
-            }
-            if let quiz = lesson.quickQuiz {
-                XCTAssertFalse(quiz.options.isEmpty, "Empty quiz options for \(lesson.id)")
-                XCTAssertTrue((0..<quiz.options.count).contains(quiz.correctIndex), "Invalid quiz index for \(lesson.id)")
-            }
-        }
-        let lessonIDs = Set(GoAcademyLibrary.lessons.map(\.id))
-        XCTAssertEqual(GoAcademyLibrary.curriculumStages.count, 5)
-        for stage in GoAcademyLibrary.curriculumStages {
-            XCTAssertFalse(stage.lessonIDs.isEmpty, "Empty stage \(stage.id)")
-            for id in stage.lessonIDs {
-                XCTAssertTrue(lessonIDs.contains(id), "Curriculum references missing lesson \(id)")
-            }
-        }
-    }
-
     func testAllTsumegoPuzzlesHaveValidSetupAndLegalSolutions() throws {
         XCTAssertGreaterThanOrEqual(TsumegoLibrary.all.count, 40)
         for puzzle in TsumegoLibrary.all {
