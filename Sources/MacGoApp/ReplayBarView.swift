@@ -721,7 +721,7 @@ struct ReplayBarView: View {
                     winRateDeltaBadge(delta)
                 }
             }
-            .frame(width: 60, alignment: .leading)
+            .frame(width: 76, alignment: .leading)
         }
     }
 
@@ -767,6 +767,8 @@ struct ReplayBarView: View {
     private func winRateDeltaBadge(_ delta: Double) -> some View {
         Text(String(format: "%@%.1f%%", delta >= 0 ? "黑+" : "黑", delta))
             .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 5)
             .padding(.vertical, 2)
             .foregroundStyle(delta >= 0 ? .green : .orange)
