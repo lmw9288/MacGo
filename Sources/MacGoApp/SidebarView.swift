@@ -897,6 +897,7 @@ struct SidebarView: View {
                     viewModel.showOGSTutorialSheet = true
                 } label: {
                     Label("OGS 教程", systemImage: "graduationcap.fill")
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -906,15 +907,20 @@ struct SidebarView: View {
                     viewModel.showPuzzlesSheet = true
                 } label: {
                     Label("死活题库", systemImage: "puzzlepiece.extension.fill")
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.indigo)
+            }
+            .controlSize(.small)
 
+            HStack(spacing: 6) {
                 Button {
                     viewModel.showLANLobbySheet = true
                 } label: {
                     Label(viewModel.isLANMatchActive ? "已联机" : "内网联机", systemImage: "wifi")
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -935,6 +941,7 @@ struct SidebarView: View {
                     #endif
                 } label: {
                     Label("更多", systemImage: "ellipsis.circle")
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
