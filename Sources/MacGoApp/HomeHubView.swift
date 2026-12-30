@@ -79,7 +79,7 @@ struct HomeHubView: View {
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(minWidth: 720)
+                    .frame(minWidth: 900)
 
                     VStack(spacing: 10) {
                         playAndLANCard
@@ -491,6 +491,8 @@ struct HomeHubView: View {
                 Spacer()
                 Text(viewModel.puzzleStreak >= 2 ? "连胜\(viewModel.puzzleStreak)" : puzzle.difficulty)
                     .font(.caption2.bold())
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background((viewModel.puzzleStreak >= 2 ? Color.green : Color.indigo).opacity(0.15), in: Capsule())
@@ -522,6 +524,8 @@ struct HomeHubView: View {
                 Button("题库") {
                     viewModel.showPuzzlesSheet = true
                 }
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .buttonStyle(.bordered)
             }
             .controlSize(.small)
@@ -546,6 +550,8 @@ struct HomeHubView: View {
                 Spacer()
                 Text(classic.year)
                     .font(.caption2.bold())
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.orange.opacity(0.15), in: Capsule())
@@ -578,6 +584,8 @@ struct HomeHubView: View {
                 Button("谱库") {
                     viewModel.showClassicGamesSheet = true
                 }
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .buttonStyle(.bordered)
             }
             .controlSize(.small)
