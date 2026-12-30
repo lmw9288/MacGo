@@ -775,6 +775,8 @@ struct ReplayBarView: View {
     private func academyDemoBar(_ lesson: AcademyLesson) -> some View {
         let prevLesson = viewModel.adjacentAcademyDemoLesson(offset: -1)
         let nextLesson = viewModel.adjacentAcademyDemoLesson(offset: 1)
+        let progress = viewModel.activeAcademyLessonProgress
+        let isCompleted = viewModel.completedLessonIDs.contains(lesson.id)
         return VStack(alignment: .leading, spacing: 6) {
             if isCompactWidth {
                 HStack(spacing: 6) {
@@ -782,6 +784,19 @@ struct ReplayBarView: View {
                         .font(.caption.bold())
                         .foregroundStyle(.teal)
                         .lineLimit(1)
+                    if let progress {
+                        Text("\(progress.index)/\(progress.total)")
+                            .font(.caption2.bold().monospacedDigit())
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Color.teal.opacity(0.16), in: Capsule())
+                            .foregroundStyle(.teal)
+                    }
+                    if isCompleted {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.green)
+                    }
                     Spacer(minLength: 4)
                     Button("学堂") {
                         viewModel.stopAutoPlay()
@@ -789,6 +804,14 @@ struct ReplayBarView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.mini)
+                    Button {
+                        viewModel.exitAcademyDemo()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .accessibilityLabel("退出课程演示")
                 }
 
                 HStack(spacing: 6) {
@@ -803,7 +826,13 @@ struct ReplayBarView: View {
                     Button {
                         viewModel.replayAcademyDemo()
                     } label: {
-                        Label("重播", systemImage: "arrow.counterclockwise")
+                        Image(systemName: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("重播")
+
+                    Button(viewModel.autoPlayFast ? "快" : "1x") {
+                        viewModel.autoPlayFast.toggle()
                     }
                     .buttonStyle(.bordered)
 
@@ -831,6 +860,21 @@ struct ReplayBarView: View {
                         .foregroundStyle(.teal)
                         .lineLimit(1)
 
+                    if let progress {
+                        Text("第 \(progress.index)/\(progress.total) 课")
+                            .font(.caption2.bold().monospacedDigit())
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Color.teal.opacity(0.16), in: Capsule())
+                            .foregroundStyle(.teal)
+                    }
+
+                    if isCompleted {
+                        Label("已学", systemImage: "checkmark.circle.fill")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.green)
+                    }
+
                     Spacer(minLength: 4)
 
                     Button {
@@ -846,6 +890,12 @@ struct ReplayBarView: View {
                         viewModel.replayAcademyDemo()
                     } label: {
                         Label("重播", systemImage: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+
+                    Button(viewModel.autoPlayFast ? "快" : "1x") {
+                        viewModel.autoPlayFast.toggle()
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.mini)
@@ -869,6 +919,12 @@ struct ReplayBarView: View {
                     Button("学堂") {
                         viewModel.stopAutoPlay()
                         viewModel.showAcademySheet = true
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+
+                    Button("退出") {
+                        viewModel.exitAcademyDemo()
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.mini)

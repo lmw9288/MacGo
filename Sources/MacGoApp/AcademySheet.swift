@@ -26,7 +26,11 @@ struct GoAcademySheet: View {
         #endif
     }
 
-    @State private var mainTab: AcademyMainTab = .curriculum
+    @AppStorage("MacGo.AcademyMainTab") private var mainTabRaw: String = AcademyMainTab.curriculum.rawValue
+    private var mainTab: AcademyMainTab {
+        get { AcademyMainTab(rawValue: mainTabRaw) ?? .curriculum }
+        nonmutating set { mainTabRaw = newValue.rawValue }
+    }
     @State private var expandedStageIDs: Set<String> = ["stage-1-basics"]
     @State private var expandedLessonIDs: Set<String> = []
     @State private var showUnsolvedOnly: Bool = false
@@ -99,7 +103,10 @@ struct GoAcademySheet: View {
                 Spacer()
             }
 
-            Picker("教学模式", selection: $mainTab) {
+            Picker("教学模式", selection: Binding(
+                get: { mainTab },
+                set: { mainTab = $0 }
+            )) {
                 ForEach(AcademyMainTab.allCases) { tab in
                     Text(tab.rawValue).tag(tab)
                 }
@@ -115,9 +122,6 @@ struct GoAcademySheet: View {
                 text: $searchText
             )
             .textFieldStyle(.roundedBorder)
-            .opacity(mainTab == .curriculum ? 0 : 1)
-            .frame(height: mainTab == .curriculum ? 0 : nil)
-            .clipped()
 
             ScrollView {
                 VStack(spacing: 10) {
@@ -164,7 +168,11 @@ struct GoAcademySheet: View {
         .frame(width: 640)
         #endif
         .onAppear {
-            if let nextStage = GoAcademyLibrary.curriculumStages.first(where: { stage in
+            if let activeID = viewModel.activeAcademyLessonID,
+               let activeStage = GoAcademyLibrary.curriculumStages.first(where: { $0.lessonIDs.contains(activeID) }) {
+                expandedStageIDs = [activeStage.id]
+                expandedLessonIDs.insert(activeID)
+            } else if let nextStage = GoAcademyLibrary.curriculumStages.first(where: { stage in
                 stage.lessonIDs.contains(where: { !viewModel.completedLessonIDs.contains($0) })
             }) {
                 expandedStageIDs = [nextStage.id]
@@ -178,59 +186,78 @@ struct GoAcademySheet: View {
     // MARK: - 系统课程
 
     private var curriculumContent: some View {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let totalCount = curriculumLessons.count
         let doneCount = curriculumLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
         return VStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("五阶系统课程进度：\(doneCount) / \(totalCount) 课")
-                            .font(.subheadline.bold())
-                        Text("按阶段循序渐进：从规则步法 → 吃子手筋 → 死活对杀 → 布局定式 → 中盘官子")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    ProgressView(value: Double(doneCount), total: Double(max(1, totalCount)))
-                        .frame(width: 90)
+            if !q.isEmpty {
+                let matched = curriculumLessons.filter {
+                    $0.title.lowercased().contains(q)
+                        || $0.subtitle.lowercased().contains(q)
+                        || $0.content.lowercased().contains(q)
                 }
+                if matched.isEmpty {
+                    Text("系统课程中未找到匹配「\(searchText)」的内容")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 20)
+                } else {
+                    ForEach(Array(matched.enumerated()), id: \.element.id) { idx, lesson in
+                        lessonCard(lesson, sequenceNumber: idx + 1, showCategoryBadge: true)
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("五阶系统课程进度：\(doneCount) / \(totalCount) 课")
+                                .font(.subheadline.bold())
+                            Text("按阶段循序渐进：从规则步法 → 吃子手筋 → 死活对杀 → 布局定式 → 中盘官子")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        ProgressView(value: Double(doneCount), total: Double(max(1, totalCount)))
+                            .frame(width: 90)
+                    }
 
-                if let next = nextCurriculumLesson {
-                    HStack(spacing: 8) {
-                        if let sgf = next.demoSGF {
-                            Button {
-                                launchDemo(next, sgf: sgf)
-                            } label: {
-                                Label("继续学习：\(next.title)", systemImage: "play.fill")
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity)
+                    if let next = nextCurriculumLesson {
+                        HStack(spacing: 8) {
+                            if let sgf = next.demoSGF {
+                                Button {
+                                    launchDemo(next, sgf: sgf)
+                                } label: {
+                                    Label("继续学习：\(next.title)", systemImage: "play.fill")
+                                        .lineLimit(1)
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.teal)
+                                .controlSize(.small)
+                            } else if let puzzleID = next.practicePuzzleID,
+                                      let puzzle = TsumegoLibrary.all.first(where: { $0.id == puzzleID }) {
+                                Button {
+                                    viewModel.markLessonCompleted(next.id)
+                                    viewModel.startPuzzle(puzzle)
+                                    dismiss()
+                                } label: {
+                                    Label("随堂挑战：\(next.title)", systemImage: "target")
+                                        .lineLimit(1)
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.teal)
+                                .controlSize(.small)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.teal)
-                            .controlSize(.small)
-                        } else if let puzzleID = next.practicePuzzleID,
-                                  let puzzle = TsumegoLibrary.all.first(where: { $0.id == puzzleID }) {
-                            Button {
-                                viewModel.markLessonCompleted(next.id)
-                                viewModel.startPuzzle(puzzle)
-                                dismiss()
-                            } label: {
-                                Label("随堂挑战：\(next.title)", systemImage: "target")
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.teal)
-                            .controlSize(.small)
                         }
                     }
                 }
-            }
-            .padding(12)
-            .background(Color.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(12)
+                .background(Color.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-            ForEach(GoAcademyLibrary.curriculumStages) { stage in
-                stageSection(stage)
+                ForEach(GoAcademyLibrary.curriculumStages) { stage in
+                    stageSection(stage)
+                }
             }
         }
     }
@@ -574,6 +601,7 @@ struct GoAcademySheet: View {
 
     private func lessonCard(_ lesson: AcademyLesson, sequenceNumber: Int?, showCategoryBadge: Bool) -> some View {
         let isCompleted = viewModel.completedLessonIDs.contains(lesson.id)
+        let isActive = viewModel.activeAcademyLessonID == lesson.id
         let isExpanded = expandedLessonIDs.contains(lesson.id)
 
         return VStack(alignment: .leading, spacing: 8) {
@@ -611,6 +639,14 @@ struct GoAcademySheet: View {
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
                                     .background(Color.teal.opacity(0.14), in: Capsule())
+                                    .foregroundStyle(.teal)
+                            }
+                            if isActive {
+                                Text("学习中")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.teal.opacity(0.18), in: Capsule())
                                     .foregroundStyle(.teal)
                             }
                             if isCompleted {
@@ -786,15 +822,14 @@ struct GoAcademySheet: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background((isActive ? Color.teal.opacity(0.08) : Color.primary.opacity(0.04)), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(isExpanded ? Color.accentColor.opacity(0.28) : Color.primary.opacity(0.06), lineWidth: 1)
+                .stroke(isActive ? Color.teal.opacity(0.55) : (isExpanded ? Color.accentColor.opacity(0.28) : Color.primary.opacity(0.06)), lineWidth: isActive ? 1.5 : 1)
         )
     }
 
     private func launchDemo(_ lesson: AcademyLesson, sgf: String) {
-        viewModel.markLessonCompleted(lesson.id)
         viewModel.loadAcademyDemo(
             title: lesson.title,
             sgf: sgf,

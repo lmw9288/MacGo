@@ -1006,6 +1006,19 @@ final class GameViewModel {
         isAutoPlaying = false
     }
 
+    private func autoPlayDelayNanoseconds() -> UInt64 {
+        let comment = displayedComment?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if activeAcademyLesson != nil {
+            if !comment.isEmpty {
+                let baseSeconds = min(5.5, max(1.8, 1.4 + Double(comment.count) / 14.0))
+                let scaled = autoPlayFast ? baseSeconds * 0.55 : baseSeconds
+                return UInt64(scaled * 1_000_000_000)
+            }
+            return autoPlayFast ? 450_000_000 : 1_000_000_000
+        }
+        return autoPlayFast ? 380_000_000 : 850_000_000
+    }
+
     private func startAutoPlay() {
         guard !game.history.isEmpty else { return }
         if displayedMoveIndex >= game.history.count {
@@ -1016,22 +1029,16 @@ final class GameViewModel {
         autoPlayTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.isAutoPlaying else { break }
-                let hasNewComment = !(self.displayedComment?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-                let delayNs: UInt64
-                if self.activeAcademyLesson != nil {
-                    if hasNewComment {
-                        delayNs = self.autoPlayFast ? 1_100_000_000 : 2_600_000_000
-                    } else {
-                        delayNs = self.autoPlayFast ? 450_000_000 : 1_050_000_000
-                    }
-                } else {
-                    delayNs = self.autoPlayFast ? 380_000_000 : 850_000_000
-                }
+                let delayNs = self.autoPlayDelayNanoseconds()
                 try? await Task.sleep(nanoseconds: delayNs)
                 guard !Task.isCancelled, self.isAutoPlaying else { break }
                 if self.displayedMoveIndex < self.game.history.count {
                     self.jumpToMove(self.displayedMoveIndex + 1, stopAutoPlayIfActive: false)
                 } else {
+                    if let lesson = self.activeAcademyLesson {
+                        self.markLessonCompleted(lesson.id)
+                        self.statusBanner = "本课《\(lesson.title)》演示完成，已标记为已学"
+                    }
                     self.stopAutoPlay()
                     break
                 }
@@ -1519,15 +1526,36 @@ final class GameViewModel {
         return demos[targetIdx]
     }
 
+    var activeAcademyLessonProgress: (index: Int, total: Int)? {
+        guard let current = activeAcademyLesson else { return nil }
+        let curriculumDemos = GoAcademyLibrary.curriculumLessons.filter { $0.demoSGF != nil }
+        if let idx = curriculumDemos.firstIndex(where: { $0.id == current.id }) {
+            return (idx + 1, curriculumDemos.count)
+        }
+        let demos = GoAcademyLibrary.lessons.filter { $0.category == current.category && $0.demoSGF != nil }
+        if let idx = demos.firstIndex(where: { $0.id == current.id }) {
+            return (idx + 1, demos.count)
+        }
+        return nil
+    }
+
     func stepAcademyDemo(offset: Int) {
+        if offset > 0, let current = activeAcademyLesson {
+            markLessonCompleted(current.id)
+        }
         guard let target = adjacentAcademyDemoLesson(offset: offset), let sgf = target.demoSGF else { return }
-        markLessonCompleted(target.id)
         loadAcademyDemo(
             title: target.title,
             sgf: sgf,
             startAtMove: target.demoStartMove ?? 0,
             lessonID: target.id
         )
+    }
+
+    func exitAcademyDemo() {
+        stopAutoPlay()
+        activeAcademyLessonID = nil
+        statusBanner = "已退出课程演示，可继续自由复盘或开新对局"
     }
 
     func replayAcademyDemo() {
