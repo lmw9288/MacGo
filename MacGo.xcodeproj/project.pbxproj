@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		00BE068CF2A8536B08E14DD2 /* MCTSGoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D08F3BF40440B9AE7ABA62CB /* MCTSGoEngine.swift */; };
+		04BA42E1FDE61028B14890CA /* ogs_tutorial.json in Resources */ = {isa = PBXBuildFile; fileRef = 652591DE316211447C2DCFB2 /* ogs_tutorial.json */; };
 		0DF5707E222998DD31EA9B57 /* LANProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE1CD6D0C6F4E6EAF4BBCBD /* LANProtocol.swift */; };
 		0E3EBB379436B211C353827D /* EmbeddedKataGoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BA9D434F0D021281D67954 /* EmbeddedKataGoEngine.swift */; };
 		116CBEB5DBE415B64FF2FC70 /* BoardPhotoRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A329A861A764C248B613FCC3 /* BoardPhotoRecognizer.swift */; };
@@ -46,6 +47,7 @@
 		E46472168F2EF34898F1CF7A /* ReplayBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB60610C66B2CE618BDA1DB3 /* ReplayBarView.swift */; };
 		E59FA167EB7401F69989EE67 /* GoCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8D8EEB73BE5B3947D56B87DA /* GoCore.framework */; };
 		E5C374907E8E90610ACE4D67 /* TsumegoPuzzlesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EB49B401E1711B0F4D21F7E /* TsumegoPuzzlesSheet.swift */; };
+		E91B62C3B8B1375E23FC314B /* ogs_tutorial.json in Resources */ = {isa = PBXBuildFile; fileRef = 652591DE316211447C2DCFB2 /* ogs_tutorial.json */; };
 		EC4027E5195B0B9F7C58997F /* GoBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C94ACD16DC8439A2442D24 /* GoBoardView.swift */; };
 		ECF7DD53E1085DFCBEB1FF12 /* GameHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB7A138E8B123BBD5E46604B /* GameHistoryStore.swift */; };
 		F1C83CE185933F21EC43F1B6 /* Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D4EF18478067F843CC91FA /* Sheets.swift */; };
@@ -89,6 +91,7 @@
 		48C94ACD16DC8439A2442D24 /* GoBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoBoardView.swift; sourceTree = "<group>"; };
 		4D935C5AF930C7560919FBE0 /* katago_b6c96.txt.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; path = katago_b6c96.txt.gz; sourceTree = "<group>"; };
 		5A094F1CC42B6A72A3600874 /* KataGoBridge.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = KataGoBridge.xcframework; path = Vendor/KataGoBridge/KataGoBridge.xcframework; sourceTree = "<group>"; };
+		652591DE316211447C2DCFB2 /* ogs_tutorial.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ogs_tutorial.json; sourceTree = "<group>"; };
 		66469A237A4EDB126A04BBCF /* OpeningBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningBook.swift; sourceTree = "<group>"; };
 		66C1C11F35AFB5B70BE10FA7 /* LANMatchManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANMatchManager.swift; sourceTree = "<group>"; };
 		6A59A6D5E359F6AB1FA0742B /* MacGoiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MacGoiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -177,6 +180,15 @@
 			path = Sources/MacGoApp;
 			sourceTree = "<group>";
 		};
+		4520027B9416A7E9CF7594DA /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				652591DE316211447C2DCFB2 /* ogs_tutorial.json */,
+			);
+			name = Resources;
+			path = Sources/GoCore/Resources;
+			sourceTree = "<group>";
+		};
 		5FE6C6F8CF152F557B86E59A = {
 			isa = PBXGroup;
 			children = (
@@ -184,6 +196,7 @@
 				FA759D7667384011CB23D4D6 /* iOS */,
 				43B1923C137D8BBD214827F3 /* MacGoApp */,
 				EF65DE65B2C15E19F4CD51F4 /* MacGoiOS */,
+				4520027B9416A7E9CF7594DA /* Resources */,
 				320A03F2D2F03537E4F5BEF0 /* Frameworks */,
 				271DEF275AFD3258A3DBA202 /* Products */,
 			);
@@ -246,6 +259,7 @@
 			buildConfigurationList = FC8A1714EB20BFA48C8DFC9B /* Build configuration list for PBXNativeTarget "GoCore" */;
 			buildPhases = (
 				4A7891808E0DCC0B5C99D4BC /* Sources */,
+				CD12AF10C12F04CF0596F4A2 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -321,6 +335,15 @@
 			files = (
 				480DD026A3EB1D0A0FC2E12B /* Assets.xcassets in Resources */,
 				44F5732CC9967B0F35CC5D90 /* katago_b6c96.txt.gz in Resources */,
+				04BA42E1FDE61028B14890CA /* ogs_tutorial.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD12AF10C12F04CF0596F4A2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E91B62C3B8B1375E23FC314B /* ogs_tutorial.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

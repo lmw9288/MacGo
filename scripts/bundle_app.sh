@@ -17,6 +17,9 @@ cp "$ROOT_DIR/Resources/Info.plist" "$APP_DIR/Contents/Info.plist"
 if [ -f "$ROOT_DIR/Resources/AppIcon.icns" ]; then
     cp "$ROOT_DIR/Resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 fi
+if [ -f "$ROOT_DIR/Sources/GoCore/Resources/ogs_tutorial.json" ]; then
+    cp "$ROOT_DIR/Sources/GoCore/Resources/ogs_tutorial.json" "$APP_DIR/Contents/Resources/ogs_tutorial.json"
+fi
 
 codesign --force --deep --sign - "$APP_DIR"
 echo "Bundled: $APP_DIR"

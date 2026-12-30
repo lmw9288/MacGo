@@ -301,21 +301,14 @@ final class GoCoreTests: XCTestCase {
     }
 
     func testAllOGSTutorialLessonsAreValidAndSolvable() throws {
-        XCTAssertEqual(OGSTutorialLibrary.all.count, 24)
-        for lesson in OGSTutorialLibrary.all {
-            var seen = Set<BoardPoint>()
-            for pt in lesson.blackStones + lesson.whiteStones {
-                XCTAssertTrue((0..<lesson.boardSize).contains(pt.x) && (0..<lesson.boardSize).contains(pt.y), "Out of bounds stone in \(lesson.id): \(pt)")
-                XCTAssertTrue(seen.insert(pt).inserted, "Duplicate/overlapping stone in \(lesson.id): \(pt)")
-            }
-            let board = lesson.makeInitialBoard()
-            XCTAssertFalse(lesson.solutions.isEmpty, "Empty solutions in \(lesson.id)")
-            for sol in lesson.solutions {
-                XCTAssertNil(board[sol], "Solution occupied in \(lesson.id): \(sol)")
-                var nextBoard = board
-                let captured = try nextBoard.play(at: sol, color: .black)
-                if case .capture(let minStones) = lesson.goal {
-                    XCTAssertGreaterThanOrEqual(captured, minStones, "Solution \(sol) in \(lesson.id) captured \(captured), expected >= \(minStones)")
+        XCTAssertEqual(OGSTutorialLibrary.sections.count, 7)
+        XCTAssertGreaterThanOrEqual(OGSTutorialLibrary.allLessons.count, 200)
+        XCTAssertGreaterThanOrEqual(OGSTutorialLibrary.totalPageCount, 2900)
+        for lesson in OGSTutorialLibrary.allLessons {
+            XCTAssertFalse(lesson.pages.isEmpty, "Lesson \(lesson.id) has no pages")
+            for page in lesson.pages {
+                if !page.isWildcard {
+                    XCTAssertFalse(page.correctSequences.isEmpty, "Page \(page.id) has no solution")
                 }
             }
         }

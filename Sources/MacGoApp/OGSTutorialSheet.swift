@@ -8,16 +8,23 @@ struct OGSTutorialSheet: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
 
-    @State private var selectedLessonID: String = OGSTutorialLibrary.all[0].id
-    @State private var board: GoBoard = OGSTutorialLibrary.all[0].makeInitialBoard()
+    @State private var selectedSectionIndex: Int = OGSTutorialLibrary.sections.first?.index ?? 1
+    @State private var selectedLessonID: String = OGSTutorialLibrary.allLessons.first?.id ?? ""
+    @State private var pageIndex: Int = 0
+    @State private var board: GoBoard = OGSTutorialLibrary.allLessons.first?.pages.first?.makeInitialBoard() ?? GoBoard(size: 9)
+    @State private var moveHistory: [BoardPoint] = []
     @State private var lastMovePoint: BoardPoint?
     @State private var capturedCount: Int = 0
-    @State private var status: TutorialStepStatus = .playing
+    @State private var status: StepStatus = .playing
     @State private var showHint: Bool = false
-    @State private var showLessonPickerOnCompact: Bool = false
+    @State private var searchText: String = ""
+    @State private var expandedSections: Set<Int> = Set([1, 2, 3])
+    @State private var showDirectoryOnCompact: Bool = false
+    @State private var replyTask: Task<Void, Never>?
 
-    private enum TutorialStepStatus: Equatable {
+    private enum StepStatus: Equatable {
         case playing
+        case waitingReply
         case correct(String)
         case wrong(String)
     }
@@ -30,141 +37,215 @@ struct OGSTutorialSheet: View {
         #endif
     }
 
-    private var currentLesson: OGSTutorialLesson {
-        OGSTutorialLibrary.all.first(where: { $0.id == selectedLessonID }) ?? OGSTutorialLibrary.all[0]
+    private var allLessons: [OGSTutorialLesson] {
+        OGSTutorialLibrary.allLessons
     }
 
-    private var currentIndex: Int {
-        OGSTutorialLibrary.all.firstIndex(where: { $0.id == currentLesson.id }) ?? 0
+    private var currentLesson: OGSTutorialLesson? {
+        allLessons.first(where: { $0.id == selectedLessonID }) ?? allLessons.first
     }
 
-    private var completedCount: Int {
-        OGSTutorialLibrary.all.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+    private var currentPage: OGSTutorialPage? {
+        guard let lesson = currentLesson, !lesson.pages.isEmpty else { return nil }
+        let idx = max(0, min(lesson.pages.count - 1, pageIndex))
+        return lesson.pages[idx]
+    }
+
+    private var currentLessonGlobalIndex: Int {
+        guard let lesson = currentLesson else { return 0 }
+        return allLessons.firstIndex(where: { $0.id == lesson.id }) ?? 0
+    }
+
+    private var completedLessonCount: Int {
+        allLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+    }
+
+    private var isSolved: Bool {
+        if case .correct = status { return true }
+        return false
+    }
+
+    private var currentTurnColor: StoneColor {
+        guard let page = currentPage else { return .black }
+        return moveHistory.count % 2 == 0 ? page.initialPlayer : page.initialPlayer.opposite
     }
 
     var body: some View {
         NavigationStack {
             Group {
-                if isCompactWidth {
-                    compactLayout
+                if allLessons.isEmpty {
+                    ContentUnavailableView(
+                        "未找到教程数据",
+                        systemImage: "book.closed",
+                        description: Text("请确认 ogs_tutorial.json 资源已正确打包。")
+                    )
+                } else if isCompactWidth {
+                    ScrollView {
+                        lessonStage
+                    }
                 } else {
-                    wideLayout
+                    HStack(spacing: 0) {
+                        lessonSidebar
+                            .frame(width: 280)
+                        Divider()
+                        ScrollView {
+                            lessonStage
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 }
             }
-            .navigationTitle("OGS 互动教程")
+            .navigationTitle("OGS 官方教程")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
+                    Button("关闭") {
+                        replyTask?.cancel()
+                        dismiss()
+                    }
                 }
                 if isCompactWidth {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
-                            showLessonPickerOnCompact = true
+                            showDirectoryOnCompact = true
                         } label: {
                             Label("目录", systemImage: "list.bullet")
                         }
                     }
                 }
             }
-            .sheet(isPresented: $showLessonPickerOnCompact) {
+            .sheet(isPresented: $showDirectoryOnCompact) {
                 NavigationStack {
                     lessonSidebar
-                        .navigationTitle("课程目录 (\(completedCount)/\(OGSTutorialLibrary.all.count))")
+                        .navigationTitle("课程目录 (\(completedLessonCount)/\(allLessons.count))")
                         #if os(iOS)
                         .navigationBarTitleDisplayMode(.inline)
                         #endif
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
-                                Button("完成") { showLessonPickerOnCompact = false }
+                                Button("完成") { showDirectoryOnCompact = false }
                             }
                         }
                 }
             }
+            .onDisappear {
+                replyTask?.cancel()
+            }
         }
         #if os(macOS)
-        .frame(minWidth: 780, minHeight: 560)
+        .frame(minWidth: 840, minHeight: 620)
         #endif
-    }
-
-    private var wideLayout: some View {
-        HStack(spacing: 0) {
-            lessonSidebar
-                .frame(width: 260)
-            Divider()
-            lessonStage
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    private var compactLayout: some View {
-        ScrollView {
-            lessonStage
-        }
     }
 
     private var lessonSidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("学习进度")
+                    Text("\(allLessons.count) 课 · \(OGSTutorialLibrary.totalPageCount) 题")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text("\(completedCount) / \(OGSTutorialLibrary.all.count)")
+                    Text("已学 \(completedLessonCount)")
                         .font(.caption.monospacedDigit().bold())
                         .foregroundStyle(.teal)
                 }
                 ProgressView(
-                    value: Double(completedCount),
-                    total: Double(max(1, OGSTutorialLibrary.all.count))
+                    value: Double(completedLessonCount),
+                    total: Double(max(1, allLessons.count))
                 )
                 .tint(.teal)
+
+                TextField("搜索课程（如 atari / ladder / seki）", text: $searchText)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.small)
             }
             .padding(12)
 
             Divider()
 
+            let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             List {
-                ForEach(OGSTutorialChapter.allCases) { chapter in
-                    Section {
-                        ForEach(OGSTutorialLibrary.lessons(in: chapter)) { lesson in
-                            let done = viewModel.completedLessonIDs.contains(lesson.id)
-                            let selected = lesson.id == currentLesson.id
-                            Button {
-                                selectLesson(lesson)
-                                showLessonPickerOnCompact = false
-                            } label: {
-                                HStack(spacing: 8) {
-                                    Text(lesson.code)
-                                        .font(.caption.monospacedDigit().bold())
-                                        .foregroundStyle(selected ? .teal : .secondary)
-                                        .frame(width: 26, alignment: .leading)
-                                    Text(lesson.title)
-                                        .font(.callout)
-                                        .foregroundStyle(.primary)
-                                        .lineLimit(1)
-                                    Spacer(minLength: 4)
-                                    if done {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .font(.caption)
-                                            .foregroundStyle(.green)
+                ForEach(OGSTutorialLibrary.sections) { section in
+                    let filteredLessons = q.isEmpty
+                        ? section.lessons
+                        : section.lessons.filter {
+                            $0.title.localizedCaseInsensitiveContains(q)
+                            || $0.subtext.localizedCaseInsensitiveContains(q)
+                            || $0.code.localizedCaseInsensitiveContains(q)
+                        }
+                    if !filteredLessons.isEmpty {
+                        let isExpanded = !q.isEmpty || expandedSections.contains(section.index)
+                        let secDone = section.lessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+
+                        Section {
+                            if isExpanded {
+                                ForEach(filteredLessons) { lesson in
+                                    let done = viewModel.completedLessonIDs.contains(lesson.id)
+                                    let selected = lesson.id == currentLesson?.id
+                                    Button {
+                                        selectLesson(lesson, page: 0)
+                                        showDirectoryOnCompact = false
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Text(lesson.code)
+                                                .font(.caption2.monospacedDigit().bold())
+                                                .foregroundStyle(selected ? .teal : .secondary)
+                                                .frame(width: 30, alignment: .leading)
+                                            VStack(alignment: .leading, spacing: 1) {
+                                                Text(lesson.title)
+                                                    .font(.callout)
+                                                    .foregroundStyle(.primary)
+                                                    .lineLimit(1)
+                                                if !lesson.subtext.isEmpty && lesson.subtext != lesson.title {
+                                                    Text(lesson.subtext)
+                                                        .font(.caption2)
+                                                        .foregroundStyle(.secondary)
+                                                        .lineLimit(1)
+                                                }
+                                            }
+                                            Spacer(minLength: 4)
+                                            Text("\(lesson.pages.count)")
+                                                .font(.caption2.monospacedDigit())
+                                                .foregroundStyle(.tertiary)
+                                            if done {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .font(.caption)
+                                                    .foregroundStyle(.green)
+                                            }
+                                        }
+                                        .padding(.vertical, 1)
+                                        .contentShape(Rectangle())
                                     }
+                                    .buttonStyle(.plain)
+                                    .listRowBackground(selected ? Color.teal.opacity(0.14) : Color.clear)
                                 }
-                                .padding(.vertical, 2)
+                            }
+                        } header: {
+                            Button {
+                                if expandedSections.contains(section.index) {
+                                    expandedSections.remove(section.index)
+                                } else {
+                                    expandedSections.insert(section.index)
+                                }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(.teal)
+                                        .frame(width: 12)
+                                    Text("\(section.index). \(section.displayName)")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    Text("\(secDone)/\(section.lessons.count)")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .listRowBackground(selected ? Color.teal.opacity(0.14) : Color.clear)
-                        }
-                    } header: {
-                        HStack(spacing: 6) {
-                            Image(systemName: chapter.icon)
-                                .foregroundStyle(.teal)
-                            Text(chapter.rawValue)
-                                .font(.caption.bold())
                         }
                     }
                 }
@@ -177,157 +258,153 @@ struct OGSTutorialSheet: View {
         }
     }
 
+    @ViewBuilder
     private var lessonStage: some View {
-        VStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(currentLesson.chapter.rawValue)
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color.teal.opacity(0.14), in: Capsule())
-                        .foregroundStyle(.teal)
-                    Text("\(currentLesson.boardSize)×\(currentLesson.boardSize)")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("\(currentIndex + 1) / \(OGSTutorialLibrary.all.count)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+        if let lesson = currentLesson, let page = currentPage {
+            VStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text("\(lesson.code) \(lesson.title)")
+                            .font(.headline)
+                            .lineLimit(1)
+                        Spacer()
+                        Text("第 \(pageIndex + 1) / \(lesson.pages.count) 题")
+                            .font(.caption.monospacedDigit().bold())
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(Color.teal.opacity(0.14), in: Capsule())
+                            .foregroundStyle(.teal)
+                    }
+
+                    if !page.text.isEmpty {
+                        Text(page.text)
+                            .font(.callout)
+                            .foregroundStyle(.primary.opacity(0.88))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .frame(maxWidth: 480, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
 
-                Text("\(currentLesson.code) \(currentLesson.title)")
-                    .font(.title3.bold())
-
-                Text(currentLesson.prompt)
-                    .font(.callout)
-                    .foregroundStyle(.primary.opacity(0.88))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: 460, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-
-            OGSTutorialBoardCanvas(
-                board: board,
-                lastMovePoint: lastMovePoint,
-                hintPoints: showHint ? currentLesson.solutions : (currentLesson.markers.isEmpty ? [] : currentLesson.markers),
-                isSolved: isSolved,
-                onTap: handleTap(at:)
-            )
-            .aspectRatio(1, contentMode: .fit)
-            .frame(maxWidth: isCompactWidth ? 360 : 400, maxHeight: isCompactWidth ? 360 : 400)
-            .padding(.horizontal, 16)
-
-            feedbackBanner
-                .frame(maxWidth: 460)
+                OGSTutorialBoardCanvas(
+                    board: board,
+                    bounds: page.bounds,
+                    marks: page.marks,
+                    lastMovePoint: lastMovePoint,
+                    hintPoints: showHint ? nextExpectedMoves : [],
+                    isSolved: isSolved,
+                    onTap: handleTap(at:)
+                )
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: isCompactWidth ? 360 : 420, maxHeight: isCompactWidth ? 360 : 420)
                 .padding(.horizontal, 16)
 
-            HStack(spacing: 10) {
-                Button {
-                    if currentIndex > 0 {
-                        selectLesson(OGSTutorialLibrary.all[currentIndex - 1])
-                    }
-                } label: {
-                    Label("上一关", systemImage: "chevron.left")
-                }
-                .disabled(currentIndex == 0)
+                feedbackBanner(page: page)
+                    .frame(maxWidth: 480)
+                    .padding(.horizontal, 16)
 
-                Button {
-                    resetLesson()
-                } label: {
-                    Label("重置", systemImage: "arrow.counterclockwise")
-                }
-
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        showHint.toggle()
-                    }
-                } label: {
-                    Label("提示", systemImage: showHint ? "lightbulb.fill" : "lightbulb")
-                }
-                .tint(showHint ? .orange : .primary)
-
-                Spacer()
-
-                if currentIndex + 1 < OGSTutorialLibrary.all.count {
+                HStack(spacing: 8) {
                     Button {
-                        selectLesson(OGSTutorialLibrary.all[currentIndex + 1])
+                        goPrevious()
                     } label: {
-                        Label("下一关", systemImage: "chevron.right")
+                        Label("上一题", systemImage: "chevron.left")
+                    }
+                    .disabled(pageIndex == 0 && currentLessonGlobalIndex == 0)
+
+                    Button {
+                        resetCurrentPage()
+                    } label: {
+                        Label("重置", systemImage: "arrow.counterclockwise")
+                    }
+
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.15)) {
+                            showHint.toggle()
+                        }
+                    } label: {
+                        Label("提示", systemImage: showHint ? "lightbulb.fill" : "lightbulb")
+                    }
+                    .tint(showHint ? .orange : .primary)
+
+                    Spacer()
+
+                    Button {
+                        goNext()
+                    } label: {
+                        Label(
+                            pageIndex + 1 < lesson.pages.count ? "下一题" : "下一课",
+                            systemImage: "chevron.right"
+                        )
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(isSolved ? .green : .teal)
-                } else {
-                    Button("完成") {
-                        dismiss()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.green)
+                    .disabled(pageIndex + 1 >= lesson.pages.count && currentLessonGlobalIndex + 1 >= allLessons.count)
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .frame(maxWidth: 480)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .frame(maxWidth: 460)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-
-            if !isCompactWidth {
-                Spacer(minLength: 0)
-            }
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
     }
 
-    private var isSolved: Bool {
-        if case .correct = status { return true }
-        return false
+    private var nextExpectedMoves: [BoardPoint] {
+        guard let page = currentPage else { return [] }
+        if page.isWildcard { return [] }
+        let depth = moveHistory.count
+        var seen = Set<BoardPoint>()
+        var out: [BoardPoint] = []
+        for seq in page.correctSequences {
+            guard seq.count > depth else { continue }
+            if Array(seq.prefix(depth)) == moveHistory {
+                let next = seq[depth]
+                if seen.insert(next).inserted { out.append(next) }
+            }
+        }
+        return out
     }
 
     @ViewBuilder
-    private var feedbackBanner: some View {
+    private func feedbackBanner(page: OGSTutorialPage) -> some View {
         switch status {
         case .playing:
-            if showHint {
-                HStack(spacing: 8) {
-                    Image(systemName: "lightbulb.fill")
-                        .foregroundStyle(.orange)
-                    Text(currentLesson.hint)
-                        .font(.caption)
-                        .foregroundStyle(.primary)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            } else {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(Color.black)
-                        .frame(width: 10, height: 10)
-                    Text("轮到黑棋：点击棋盘交叉点完成本关")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(currentTurnColor == .black ? Color.black : Color.white)
+                    .overlay(Circle().stroke(Color.gray.opacity(0.6), lineWidth: 0.8))
+                    .frame(width: 10, height: 10)
+                Text(currentTurnColor == .black ? "轮到黑棋：点击棋盘落子" : "轮到白棋：点击棋盘落子")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+        case .waitingReply:
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.mini)
+                Text("正确！对手正在应对...")
+                    .font(.caption)
+                    .foregroundStyle(.teal)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.teal.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
         case .correct(let message):
-            HStack(alignment: .top, spacing: 8) {
+            HStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                    .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(capturedCount > 0 ? "答对了！（提掉 \(capturedCount) 子）" : "答对了！")
-                        .font(.caption.bold())
-                        .foregroundStyle(.green)
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(.primary)
-                }
+                Text(capturedCount > 0 ? "\(message)（提子 \(capturedCount)）" : message)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.green)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
@@ -343,7 +420,7 @@ struct OGSTutorialSheet: View {
                     .foregroundStyle(.primary)
                 Spacer(minLength: 0)
                 Button("重试") {
-                    resetLesson()
+                    resetCurrentPage()
                 }
                 .font(.caption2.bold())
                 .buttonStyle(.bordered)
@@ -355,77 +432,163 @@ struct OGSTutorialSheet: View {
         }
     }
 
-    private func selectLesson(_ lesson: OGSTutorialLesson) {
+    private func selectLesson(_ lesson: OGSTutorialLesson, page: Int) {
+        replyTask?.cancel()
+        selectedSectionIndex = lesson.sectionIndex
+        expandedSections.insert(lesson.sectionIndex)
         selectedLessonID = lesson.id
-        board = lesson.makeInitialBoard()
+        pageIndex = max(0, min(lesson.pages.count - 1, page))
+        resetCurrentPage()
+    }
+
+    private func resetCurrentPage() {
+        replyTask?.cancel()
+        guard let page = currentPage else { return }
+        board = page.makeInitialBoard()
+        moveHistory = []
         lastMovePoint = nil
         capturedCount = 0
         status = .playing
         showHint = false
     }
 
-    private func resetLesson() {
-        board = currentLesson.makeInitialBoard()
-        lastMovePoint = nil
-        capturedCount = 0
-        status = .playing
+    private func goPrevious() {
+        guard currentLesson != nil else { return }
+        if pageIndex > 0 {
+            pageIndex -= 1
+            resetCurrentPage()
+        } else if currentLessonGlobalIndex > 0 {
+            let prevLesson = allLessons[currentLessonGlobalIndex - 1]
+            selectLesson(prevLesson, page: prevLesson.pages.count - 1)
+        }
+    }
+
+    private func goNext() {
+        guard let lesson = currentLesson else { return }
+        if pageIndex + 1 < lesson.pages.count {
+            pageIndex += 1
+            resetCurrentPage()
+        } else if currentLessonGlobalIndex + 1 < allLessons.count {
+            let nextLesson = allLessons[currentLessonGlobalIndex + 1]
+            selectLesson(nextLesson, page: 0)
+        }
     }
 
     private func handleTap(at point: BoardPoint) {
-        guard !isSolved else { return }
+        guard let lesson = currentLesson, let page = currentPage else { return }
+        guard case .playing = status else { return }
         guard board[point] == nil else { return }
 
+        let color = currentTurnColor
         var testBoard = board
         do {
-            let captured = try testBoard.play(at: point, color: .black)
+            let captured = try testBoard.play(at: point, color: color)
             board = testBoard
             lastMovePoint = point
-            capturedCount = captured
+            capturedCount += captured
 
-            let solvedByCapture: Bool
-            if case .capture(let minStones) = currentLesson.goal {
-                solvedByCapture = captured >= minStones
-            } else {
-                solvedByCapture = false
+            if page.isWildcard {
+                markSolved(lesson: lesson)
+                playSound(captured: captured)
+                return
             }
 
-            if currentLesson.solutions.contains(point) || solvedByCapture {
-                status = .correct(currentLesson.successMessage)
-                viewModel.markLessonCompleted(currentLesson.id)
-                if viewModel.soundEnabled {
-                    if captured > 0 {
-                        SoundEffectPlayer.shared.playCaptureSound()
+            let candidateHistory = moveHistory + [point]
+            let matching = page.correctSequences.filter { $0.count >= candidateHistory.count && Array($0.prefix(candidateHistory.count)) == candidateHistory }
+
+            guard !matching.isEmpty else {
+                status = .wrong("这一手不对，再试试看（可点击「提示」查看要点）")
+                playSound(captured: captured)
+                return
+            }
+
+            moveHistory = candidateHistory
+            playSound(captured: captured)
+
+            // If any matching sequence is complete at this move, solved!
+            if matching.contains(where: { $0.count == candidateHistory.count }) {
+                markSolved(lesson: lesson)
+                return
+            }
+
+            // Otherwise, play opponent's scripted reply from the first matching sequence
+            let replyPoint = matching[0][candidateHistory.count]
+            status = .waitingReply
+            replyTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 240_000_000)
+                guard !Task.isCancelled else { return }
+                var replyBoard = self.board
+                if let replyCap = try? replyBoard.play(at: replyPoint, color: color.opposite) {
+                    self.board = replyBoard
+                    self.lastMovePoint = replyPoint
+                    self.moveHistory.append(replyPoint)
+                    self.playSound(captured: replyCap)
+                    if matching.contains(where: { $0.count == self.moveHistory.count }) {
+                        self.markSolved(lesson: lesson)
                     } else {
-                        SoundEffectPlayer.shared.playStoneSound()
+                        self.status = .playing
                     }
-                }
-            } else {
-                status = .wrong("这一手还不够准确，再想想（可点击「提示」查看要点）")
-                if viewModel.soundEnabled {
-                    SoundEffectPlayer.shared.playStoneSound()
+                } else {
+                    self.status = .playing
                 }
             }
         } catch {
             status = .wrong("此处为禁入点（不能自杀），请换一个交叉点")
         }
     }
+
+    private func markSolved(lesson: OGSTutorialLesson) {
+        status = .correct("回答正确！")
+        if pageIndex + 1 >= lesson.pages.count {
+            viewModel.markLessonCompleted(lesson.id)
+        }
+    }
+
+    private func playSound(captured: Int) {
+        guard viewModel.soundEnabled else { return }
+        if captured > 0 {
+            SoundEffectPlayer.shared.playCaptureSound()
+        } else {
+            SoundEffectPlayer.shared.playStoneSound()
+        }
+    }
 }
 
 private struct OGSTutorialBoardCanvas: View {
     let board: GoBoard
+    let bounds: OGSTutorialBounds?
+    let marks: [String: [BoardPoint]]
     let lastMovePoint: BoardPoint?
     let hintPoints: [BoardPoint]
     let isSolved: Bool
     let onTap: (BoardPoint) -> Void
 
+    private var visibleRange: (minX: Int, maxX: Int, minY: Int, maxY: Int) {
+        let size = board.size
+        guard let b = bounds else {
+            return (0, size - 1, 0, size - 1)
+        }
+        let minX = max(0, min(size - 1, b.left))
+        let maxX = max(minX, min(size - 1, b.right))
+        let minY = max(0, min(size - 1, b.top))
+        let maxY = max(minY, min(size - 1, b.bottom))
+        return (minX, maxX, minY, maxY)
+    }
+
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let size = board.size
-            let padding = max(20, side * 0.085)
-            let gridSpan = side - padding * 2
-            let step = size > 1 ? gridSpan / CGFloat(size - 1) : gridSpan
-            let stoneRadius = step * 0.44
+            let vr = visibleRange
+            let cols = max(1, vr.maxX - vr.minX + 1)
+            let rows = max(1, vr.maxY - vr.minY + 1)
+            let span = max(cols, rows)
+            let padding = max(18, side * 0.075)
+            let step = span > 1 ? (side - padding * 2) / CGFloat(span - 1) : (side - padding * 2)
+            let stoneRadius = step * 0.45
+
+            let xOffset = padding + CGFloat(span - cols) * step * 0.5
+            let yOffset = padding + CGFloat(span - rows) * step * 0.5
 
             Canvas { context, _ in
                 let boardRect = CGRect(x: 0, y: 0, width: side, height: side)
@@ -444,30 +607,39 @@ private struct OGSTutorialBoardCanvas: View {
                 context.stroke(rounded, with: .color(Color.black.opacity(0.18)), lineWidth: 1)
 
                 var grid = Path()
-                for i in 0..<size {
-                    let pos = padding + CGFloat(i) * step
-                    grid.move(to: CGPoint(x: padding, y: pos))
-                    grid.addLine(to: CGPoint(x: side - padding, y: pos))
-                    grid.move(to: CGPoint(x: pos, y: padding))
-                    grid.addLine(to: CGPoint(x: pos, y: side - padding))
+                for gx in vr.minX...vr.maxX {
+                    let cx = xOffset + CGFloat(gx - vr.minX) * step
+                    let topY = yOffset
+                    let botY = yOffset + CGFloat(rows - 1) * step
+                    grid.move(to: CGPoint(x: cx, y: topY))
+                    grid.addLine(to: CGPoint(x: cx, y: botY))
+                }
+                for gy in vr.minY...vr.maxY {
+                    let cy = yOffset + CGFloat(gy - vr.minY) * step
+                    let leftX = xOffset
+                    let rightX = xOffset + CGFloat(cols - 1) * step
+                    grid.move(to: CGPoint(x: leftX, y: cy))
+                    grid.addLine(to: CGPoint(x: rightX, y: cy))
                 }
                 context.stroke(grid, with: .color(Color.black.opacity(0.68)), lineWidth: 1)
 
-                for star in starPoints(for: size) {
-                    let cx = padding + CGFloat(star.x) * step
-                    let cy = padding + CGFloat(star.y) * step
-                    let r: CGFloat = 3.2
+                // Star points
+                for star in starPoints(for: size) where star.x >= vr.minX && star.x <= vr.maxX && star.y >= vr.minY && star.y <= vr.maxY {
+                    let cx = xOffset + CGFloat(star.x - vr.minX) * step
+                    let cy = yOffset + CGFloat(star.y - vr.minY) * step
+                    let r: CGFloat = 3.0
                     context.fill(Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)), with: .color(.black.opacity(0.75)))
                 }
 
-                for y in 0..<size {
-                    for x in 0..<size {
-                        let pt = BoardPoint(x: x, y: y)
+                // Stones
+                for gy in vr.minY...vr.maxY {
+                    for gx in vr.minX...vr.maxX {
+                        let pt = BoardPoint(x: gx, y: gy)
                         guard let color = board[pt] else { continue }
-                        let cx = padding + CGFloat(x) * step
-                        let cy = padding + CGFloat(y) * step
-                        let shadowRect = CGRect(x: cx - stoneRadius + 1.2, y: cy - stoneRadius + 1.8, width: stoneRadius * 2, height: stoneRadius * 2)
-                        context.fill(Path(ellipseIn: shadowRect), with: .color(.black.opacity(0.26)))
+                        let cx = xOffset + CGFloat(gx - vr.minX) * step
+                        let cy = yOffset + CGFloat(gy - vr.minY) * step
+                        let shadowRect = CGRect(x: cx - stoneRadius + 1.0, y: cy - stoneRadius + 1.5, width: stoneRadius * 2, height: stoneRadius * 2)
+                        context.fill(Path(ellipseIn: shadowRect), with: .color(.black.opacity(0.25)))
 
                         let stoneRect = CGRect(x: cx - stoneRadius, y: cy - stoneRadius, width: stoneRadius * 2, height: stoneRadius * 2)
                         let stonePath = Path(ellipseIn: stoneRect)
@@ -499,24 +671,50 @@ private struct OGSTutorialBoardCanvas: View {
                             let dotRect = CGRect(x: cx - dotR, y: cy - dotR, width: dotR * 2, height: dotR * 2)
                             context.stroke(
                                 Path(ellipseIn: dotRect),
-                                with: .color(isSolved ? .green : (color == .black ? .white.opacity(0.9) : .black.opacity(0.8))),
+                                with: .color(isSolved ? .green : (color == .black ? .white.opacity(0.92) : .black.opacity(0.82))),
                                 lineWidth: 2
                             )
                         }
                     }
                 }
 
+                // Marks (triangle, A/B/C)
+                for (key, pts) in marks {
+                    for pt in pts where pt.x >= vr.minX && pt.x <= vr.maxX && pt.y >= vr.minY && pt.y <= vr.maxY {
+                        let cx = xOffset + CGFloat(pt.x - vr.minX) * step
+                        let cy = yOffset + CGFloat(pt.y - vr.minY) * step
+                        let stoneColor = board[pt]
+                        let fg: Color = stoneColor == .black ? .white : (stoneColor == .white ? .black : Color(red: 0.08, green: 0.35, blue: 0.65))
+                        if key == "triangle" {
+                            let r = stoneRadius * 0.48
+                            var tri = Path()
+                            tri.move(to: CGPoint(x: cx, y: cy - r))
+                            tri.addLine(to: CGPoint(x: cx + r * 0.88, y: cy + r * 0.7))
+                            tri.addLine(to: CGPoint(x: cx - r * 0.88, y: cy + r * 0.7))
+                            tri.closeSubpath()
+                            context.stroke(tri, with: .color(fg), lineWidth: 1.8)
+                        } else if key.count == 1 && board[pt] == nil {
+                            let bgR = stoneRadius * 0.46
+                            context.fill(
+                                Path(ellipseIn: CGRect(x: cx - bgR, y: cy - bgR, width: bgR * 2, height: bgR * 2)),
+                                with: .color(Color(red: 0.86, green: 0.68, blue: 0.40))
+                            )
+                            let text = Text(key).font(.system(size: max(10, stoneRadius * 0.85), weight: .bold)).foregroundStyle(fg)
+                            context.draw(text, at: CGPoint(x: cx, y: cy))
+                        }
+                    }
+                }
+
+                // Hints
                 if !isSolved {
-                    for pt in hintPoints where board[pt] == nil {
-                        let cx = padding + CGFloat(pt.x) * step
-                        let cy = padding + CGFloat(pt.y) * step
+                    for pt in hintPoints where board[pt] == nil && pt.x >= vr.minX && pt.x <= vr.maxX && pt.y >= vr.minY && pt.y <= vr.maxY {
+                        let cx = xOffset + CGFloat(pt.x - vr.minX) * step
+                        let cy = yOffset + CGFloat(pt.y - vr.minY) * step
                         let r = stoneRadius * 0.56
-                        let rect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
-                        context.stroke(Path(ellipseIn: rect), with: .color(.teal.opacity(0.92)), lineWidth: 2.2)
-                        let innerR = stoneRadius * 0.16
-                        context.fill(
-                            Path(ellipseIn: CGRect(x: cx - innerR, y: cy - innerR, width: innerR * 2, height: innerR * 2)),
-                            with: .color(.teal.opacity(0.85))
+                        context.stroke(
+                            Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)),
+                            with: .color(.teal),
+                            lineWidth: 2.4
                         )
                     }
                 }
@@ -526,10 +724,10 @@ private struct OGSTutorialBoardCanvas: View {
             .gesture(
                 SpatialTapGesture()
                     .onEnded { value in
-                        let col = Int(((value.location.x - padding) / step).rounded())
-                        let row = Int(((value.location.y - padding) / step).rounded())
-                        guard (0..<size).contains(col), (0..<size).contains(row) else { return }
-                        onTap(BoardPoint(x: col, y: row))
+                        let gx = vr.minX + Int(((value.location.x - xOffset) / step).rounded())
+                        let gy = vr.minY + Int(((value.location.y - yOffset) / step).rounded())
+                        guard gx >= vr.minX, gx <= vr.maxX, gy >= vr.minY, gy <= vr.maxY else { return }
+                        onTap(BoardPoint(x: gx, y: gy))
                     }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -538,12 +736,20 @@ private struct OGSTutorialBoardCanvas: View {
 
     private func starPoints(for size: Int) -> [BoardPoint] {
         switch size {
-        case 5: return [BoardPoint(x: 2, y: 2)]
-        case 7: return [BoardPoint(x: 3, y: 3)]
         case 9: return [
             BoardPoint(x: 2, y: 2), BoardPoint(x: 6, y: 2),
             BoardPoint(x: 4, y: 4),
             BoardPoint(x: 2, y: 6), BoardPoint(x: 6, y: 6)
+        ]
+        case 13: return [
+            BoardPoint(x: 3, y: 3), BoardPoint(x: 9, y: 3),
+            BoardPoint(x: 6, y: 6),
+            BoardPoint(x: 3, y: 9), BoardPoint(x: 9, y: 9)
+        ]
+        case 19: return [
+            BoardPoint(x: 3, y: 3), BoardPoint(x: 9, y: 3), BoardPoint(x: 15, y: 3),
+            BoardPoint(x: 3, y: 9), BoardPoint(x: 9, y: 9), BoardPoint(x: 15, y: 9),
+            BoardPoint(x: 3, y: 15), BoardPoint(x: 9, y: 15), BoardPoint(x: 15, y: 15)
         ]
         default: return []
         }

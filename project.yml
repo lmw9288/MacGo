@@ -15,6 +15,10 @@ targets:
     platform: iOS
     sources:
       - path: Sources/GoCore
+        excludes:
+          - Resources/ogs_tutorial.json
+      - path: Sources/GoCore/Resources/ogs_tutorial.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.macgo.gocore
@@ -46,6 +50,8 @@ targets:
       - path: Sources/MacGoApp/SoundEffectPlayer.swift
       - path: Resources/iOS/Assets.xcassets
       - path: Resources/iOS/katago_b6c96.txt.gz
+        buildPhase: resources
+      - path: Sources/GoCore/Resources/ogs_tutorial.json
         buildPhase: resources
     info:
       path: Resources/iOS/Info.plist

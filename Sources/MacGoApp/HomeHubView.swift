@@ -200,10 +200,10 @@ struct HomeHubView: View {
     }
 
     private var heroStatsRow: some View {
-        let doneTutorial = OGSTutorialLibrary.all.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+        let doneTutorial = OGSTutorialLibrary.allLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
         return HStack(spacing: isCompactWidth ? 6 : 8) {
             statPill(
-                label: "教程 \(doneTutorial)/\(OGSTutorialLibrary.all.count)",
+                label: "教程 \(doneTutorial)/\(OGSTutorialLibrary.allLessons.count)",
                 icon: "graduationcap.fill",
                 tint: .teal
             )
@@ -426,16 +426,17 @@ struct HomeHubView: View {
     }
 
     private var ogsTutorialCard: some View {
-        let total = OGSTutorialLibrary.all.count
-        let done = OGSTutorialLibrary.all.filter { viewModel.completedLessonIDs.contains($0.id) }.count
-        let nextLesson = OGSTutorialLibrary.all.first { !viewModel.completedLessonIDs.contains($0.id) } ?? OGSTutorialLibrary.all[0]
+        let allLessons = OGSTutorialLibrary.allLessons
+        let total = allLessons.count
+        let done = allLessons.filter { viewModel.completedLessonIDs.contains($0.id) }.count
+        let nextLesson = allLessons.first { !viewModel.completedLessonIDs.contains($0.id) } ?? allLessons.first
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("OGS 互动教程", systemImage: "graduationcap.fill")
+                Label("OGS 官方教程", systemImage: "graduationcap.fill")
                     .font(.headline)
                     .foregroundStyle(.teal)
                 Spacer()
-                Text("\(done)/\(total) 关")
+                Text("\(done)/\(total) 课")
                     .font(.caption2.bold().monospacedDigit())
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
@@ -443,11 +444,13 @@ struct HomeHubView: View {
                     .foregroundStyle(.teal)
             }
 
-            Text("\(nextLesson.code) \(nextLesson.title)")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
+            if let nextLesson {
+                Text("\(nextLesson.code) \(nextLesson.title)")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
 
-            Text(nextLesson.chapter.subtitle)
+            Text("7 章 · \(total) 课 · \(OGSTutorialLibrary.totalPageCount) 道互动题")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

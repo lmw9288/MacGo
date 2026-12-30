@@ -14,7 +14,10 @@ let package = Package(
     targets: [
         .target(
             name: "GoCore",
-            path: "Sources/GoCore"
+            path: "Sources/GoCore",
+            resources: [
+                .copy("Resources/ogs_tutorial.json")
+            ]
         ),
         .executableTarget(
             name: "MacGoApp",
