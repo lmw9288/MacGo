@@ -372,6 +372,15 @@ struct OGSTutorialSheet: View {
                     }
                     .tint(showHint ? .orange : .primary)
 
+                    Toggle(isOn: $autoAdvance) {
+                        Text("自动下一关")
+                            .font(.caption)
+                            .lineLimit(1)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .fixedSize()
+
                     Spacer()
 
                     Button {
@@ -388,19 +397,6 @@ struct OGSTutorialSheet: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .frame(maxWidth: 480)
-                .padding(.horizontal, 16)
-
-                HStack {
-                    Toggle(isOn: $autoAdvance) {
-                        Label("答对后自动进入下一关", systemImage: "forward.frame")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                    Spacer(minLength: 0)
-                }
                 .frame(maxWidth: 480)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -765,6 +761,10 @@ private struct OGSTutorialBoardCanvas: View {
                             tri.addLine(to: CGPoint(x: cx - r * 0.88, y: cy + r * 0.7))
                             tri.closeSubpath()
                             context.stroke(tri, with: .color(fg), lineWidth: 1.8)
+                        } else if key == "square" {
+                            let s = stoneRadius * 0.74
+                            let rect = CGRect(x: cx - s / 2, y: cy - s / 2, width: s, height: s)
+                            context.stroke(Path(rect), with: .color(fg), lineWidth: 1.9)
                         } else if key == "cross" {
                             let r = stoneRadius * 0.34
                             var cross = Path()
@@ -773,7 +773,7 @@ private struct OGSTutorialBoardCanvas: View {
                             cross.move(to: CGPoint(x: cx + r, y: cy - r))
                             cross.addLine(to: CGPoint(x: cx - r, y: cy + r))
                             context.stroke(cross, with: .color(fg), lineWidth: 2.0)
-                        } else if key.count == 1 {
+                        } else {
                             if board[pt] == nil {
                                 let bgR = stoneRadius * 0.46
                                 context.fill(
@@ -781,7 +781,8 @@ private struct OGSTutorialBoardCanvas: View {
                                     with: .color(Color(red: 0.86, green: 0.68, blue: 0.40))
                                 )
                             }
-                            let text = Text(key).font(.system(size: max(10, stoneRadius * 0.88), weight: .bold)).foregroundStyle(fg)
+                            let fontSize = key.count >= 2 ? max(9, stoneRadius * 0.72) : max(10, stoneRadius * 0.88)
+                            let text = Text(key).font(.system(size: fontSize, weight: .bold)).foregroundStyle(fg)
                             context.draw(text, at: CGPoint(x: cx, y: cy))
                         }
                     }
