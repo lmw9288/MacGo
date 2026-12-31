@@ -20,8 +20,10 @@ struct OGSTutorialSheet: View {
     @State private var searchText: String = ""
     @State private var expandedSections: Set<Int> = Set([1, 2, 3])
     @State private var showDirectoryOnCompact: Bool = false
+    @AppStorage("MacGo.OGSTutorial.AutoAdvance") private var autoAdvance: Bool = false
     @State private var didAutoLocateProgress: Bool = false
     @State private var replyTask: Task<Void, Never>?
+    @State private var autoAdvanceTask: Task<Void, Never>?
 
     private enum StepStatus: Equatable {
         case playing
@@ -144,6 +146,7 @@ struct OGSTutorialSheet: View {
             }
             .onDisappear {
                 replyTask?.cancel()
+                autoAdvanceTask?.cancel()
             }
         }
         #if os(macOS)
@@ -387,6 +390,19 @@ struct OGSTutorialSheet: View {
                 .controlSize(.small)
                 .frame(maxWidth: 480)
                 .padding(.horizontal, 16)
+
+                HStack {
+                    Toggle(isOn: $autoAdvance) {
+                        Label("答对后自动进入下一关", systemImage: "forward.frame")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: 480)
+                .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }
             .frame(maxWidth: .infinity)
@@ -485,6 +501,7 @@ struct OGSTutorialSheet: View {
 
     private func resetCurrentPage() {
         replyTask?.cancel()
+        autoAdvanceTask?.cancel()
         guard let page = currentPage else { return }
         board = page.makeInitialBoard()
         moveHistory = []
@@ -587,6 +604,15 @@ struct OGSTutorialSheet: View {
         let allDone = lesson.pages.allSatisfy { viewModel.completedLessonIDs.contains($0.id) }
         if allDone {
             viewModel.markLessonCompleted(lesson.id)
+        }
+        guard autoAdvance else { return }
+        let hasNext = (pageIndex + 1 < lesson.pages.count) || (currentLessonGlobalIndex + 1 < allLessons.count)
+        guard hasNext else { return }
+        autoAdvanceTask?.cancel()
+        autoAdvanceTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard !Task.isCancelled else { return }
+            self.goNext()
         }
     }
 
