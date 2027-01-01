@@ -27,8 +27,26 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             if consecutivePasses == 1 && moveCount > board.size * 2 {
                 let score = board.chineseScore(komi: komi)
                 let margin = color == .black ? (score.blackTotal - score.whiteTotal) : (score.whiteTotal - score.blackTotal)
+                if margin > 0.5 && !Self.hasImmediateTacticalMove(on: board, color: color) {
+                    return .pass
+                }
+            }
+
+            // If every remaining empty region is owned by only one side (game is settled) and we are ahead,
+            // pass instead of filling our own territory / playing pointless moves inside settled areas.
+            if moveCount > board.size * 2 && !Self.hasContestedEmptyRegion(on: board) && !Self.hasImmediateTacticalMove(on: board, color: color) {
+                let score = board.chineseScore(komi: komi)
+                let margin = color == .black ? (score.blackTotal - score.whiteTotal) : (score.whiteTotal - score.blackTotal)
                 if margin > 0.5 {
                     return .pass
+                }
+            }
+
+            // Immediate capture check: in opening/midgame, never miss a clean capture of an opponent group in atari
+            if moveCount < board.size * 3, let capture = Self.findBestImmediateCapture(on: board, color: color) {
+                let ownUrgent = Self.largestOwnAtariGroupSize(on: board, color: color)
+                if capture.count >= 2 || ownUrgent <= 1 {
+                    return .play(capture.point)
                 }
             }
 
@@ -229,7 +247,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             lastPoint: lastPoint,
             moveCount: moveCount,
             style: style,
-            limit: board.size == 9 ? 22 : 20
+            limit: board.size == 9 ? 28 : 36
         )
 
         if candidates.isEmpty {
@@ -264,7 +282,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
         let start = Date()
         var sims = 0
-        let earlyCheckMinSims = max(80, maxSims / 3)
+        let earlyCheckMinSims = max(80, (maxSims * 3) / 5)
         while sims < maxSims {
             if sims & 15 == 0 {
                 if Task.isCancelled { break }
@@ -281,7 +299,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         top2 = c.visits
                     }
                 }
-                if top1 * 10 > sims * 6 && Double(top1) > Double(max(top2, 1)) * 2.5 {
+                if top1 * 10 > sims * 8 && Double(top1) > Double(max(top2, 1)) * 4.0 {
                     break
                 }
             }
@@ -298,7 +316,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 var nextBoard = node.board
                 _ = nextBoard.playFast(at: board.index(for: nextCandidate.point), color: node.turn)
                 let nextTurn = node.turn.opposite
-                let childLimit = node.depth == 0 ? 14 : (node.depth == 1 ? 10 : 8)
+                let childLimit = node.depth == 0 ? 18 : (node.depth == 1 ? 14 : 10)
                 let childCandidates = Self.selectCandidates(
                     board: nextBoard,
                     color: nextTurn,
@@ -404,12 +422,13 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         scored.reserveCapacity(total / 2)
 
         let opp = color.opposite
-        let isOpening = moveCount < (size == 19 ? 16 : 8)
+        let isOpening = moveCount < (size == 19 ? 24 : (size == 13 ? 12 : 8))
+        let isEarlyMidgame = moveCount < size * 3
         let isEndgame = moveCount > (size == 9 ? 22 : (size == 13 ? 60 : 120))
         let joseki = includeOpeningBook ? OpeningBook.josekiBonuses(board: board, color: color, moveCount: moveCount) : [:]
         let (groupCounts, groupLibs) = board.computeGroupStats(libertyCap: 16)
         let cavityTiers = board.enclosedEnemyCavityTier(for: color, groupLibs: groupLibs)
-        let ownTerritoryTiers = isEndgame ? board.enclosedEnemyCavityTier(for: opp, groupLibs: groupLibs) : []
+        let ownTerritoryTiers = board.enclosedEnemyCavityTier(for: opp, groupLibs: groupLibs)
         let starPointSet: Set<BoardPoint> = BoardSize(rawValue: size).map { Set($0.starPoints) } ?? []
         let centerCoord = size / 2
 
@@ -426,6 +445,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             var touchedOpp = false
             var hasEnemyAtari = false
             var maxFriendlyLibs = 0
+            var maxEnemyAtariGroupSize = 0
 
             @inline(__always)
             func scanAdj(_ nb: Int) {
@@ -435,7 +455,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         maxFriendlyLibs = max(maxFriendlyLibs, groupLibs[nb])
                     } else {
                         touchedOpp = true
-                        if groupLibs[nb] == 1 { hasEnemyAtari = true }
+                        if groupLibs[nb] == 1 {
+                            hasEnemyAtari = true
+                            maxEnemyAtariGroupSize = max(maxEnemyAtariGroupSize, groupCounts[nb])
+                        }
                     }
                 } else {
                     emptyAdj += 1
@@ -450,6 +473,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             // Early reject dead enemy cavities before copying the board unless capturing.
             if cavityTier == 1 && !hasEnemyAtari { continue }
             if cavityTier == 2 && !hasEnemyAtari && isEndgame { continue }
+
+            // Never play inside our own sealed territory (unless capturing trapped enemy stones inside it).
+            let ownTerritoryTier = ownTerritoryTiers[idx]
+            if ownTerritoryTier > 0 && !touchedOpp && !hasEnemyAtari { continue }
 
             let capturedCount: Int
             let selfGroupCount: Int
@@ -509,7 +536,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     if libs == 2 && resultingLibs >= 2 {
                         putEnemyInAtari = true
                         enemyAtariCount += 1
-                        score += 3.5 + Double(gCount) * 1.4
+                        score += 2.2 + Double(gCount) * 1.8
+                        if gCount == 1 && min(p.x, p.y, size - 1 - p.x, size - 1 - p.y) <= 1 {
+                            score -= 2.6
+                        }
                     } else if libs == 3 && resultingLibs >= 2 && gCount >= 3 {
                         score += 1.4
                     }
@@ -537,6 +567,12 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 continue
             }
             if isOpening && edgeDist == 0 && capturedCount == 0 && !savedAtariGroup && !putEnemyInAtari {
+                continue
+            }
+            // Avoid pointless first-line moves through early and middle game unless tactically motivated
+            // (capturing or saving a real group; ignore small single-stone first-line atari pokes).
+            let singleStoneAtariOnFirstLine = (edgeDist == 0 && putEnemyInAtari && maxEnemyAtariGroupSize <= 1)
+            if edgeDist == 0 && capturedCount == 0 && !savedAtariGroup && !hasEnemyAtari && (!putEnemyInAtari || singleStoneAtariOnFirstLine) && moveCount < (size * size * 3) / 4 {
                 continue
             }
 
@@ -574,7 +610,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
             // 3x3 local shape prior: penalize unforced empty triangles, reward cuts & diagonal connections
             if !isMediumSealedCavity && capturedCount == 0 && !savedAtariGroup {
-                if !ownTerritoryTiers.isEmpty && ownTerritoryTiers[idx] == 1 && !putEnemyInAtari {
+                if ownTerritoryTier == 1 && !putEnemyInAtari {
                     score -= 9.5
                 }
                 score += localShapeBonus(on: board, x: px, y: py, size: size, color: color)
@@ -583,17 +619,47 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             // Local proximity to last move (suppressed inside opponent's sealed cavity so captured spots don't bait AI)
             if !isMediumSealedCavity, let last = lastPoint {
                 let dist = abs(p.x - last.x) + abs(p.y - last.y)
-                if dist <= 2 { score += 2.6 }
-                else if dist <= 4 { score += 1.3 }
+                if dist <= 2 { score += 1.4 }
+                else if dist <= 4 { score += 0.7 }
             }
 
-            // Opening: favor 3rd/4th line and star points, avoid 1st line
-            if edgeDist == 0 {
-                score -= isOpening ? 5.0 : 1.8
-            } else if edgeDist == 1 {
-                score -= isOpening ? 2.2 : 0.4
-            } else if edgeDist == 2 || edgeDist == 3 {
-                score += isOpening ? 3.0 : 0.8
+            // Whole-board open point bonus: reward spacious points away from existing stones so AI doesn't tunnel-vision on local fights
+            if !isMediumSealedCavity && !touchedFriendly && !touchedOpp && emptyAdj == 4 {
+                var hasStoneNearby = false
+                let r = 2
+                for dy in -r...r where !hasStoneNearby {
+                    let ny = py + dy
+                    guard ny >= 0 && ny < size else { continue }
+                    for dx in -r...r {
+                        let nx = px + dx
+                        guard nx >= 0 && nx < size else { continue }
+                        if board.grid[ny * size + nx] != nil {
+                            hasStoneNearby = true
+                            break
+                        }
+                    }
+                }
+                if !hasStoneNearby {
+                    if edgeDist == 2 || edgeDist == 3 {
+                        score += isOpening ? 2.8 : 1.6
+                    } else if isOpening && edgeDist == 4 {
+                        score += 1.2
+                    }
+                }
+            }
+
+            // Opening: favor 3rd/4th line and star points, avoid 1st line (keep tactical captures/saves unpenalized)
+            let isTacticalMove = capturedCount > 0 || savedAtariGroup || putEnemyInAtari
+            if !isTacticalMove {
+                if edgeDist == 0 {
+                    score -= isOpening ? 6.0 : (isEarlyMidgame ? 3.2 : 1.8)
+                } else if edgeDist == 1 {
+                    score -= isOpening ? 2.8 : (isEarlyMidgame ? 1.2 : 0.4)
+                } else if edgeDist == 2 || edgeDist == 3 {
+                    score += isOpening ? 3.0 : 0.8
+                }
+            } else if edgeDist >= 2 && edgeDist <= 3 && isOpening {
+                score += 0.8
             }
 
             // Endgame (yose): prioritize contested boundary points touching both sides
@@ -677,6 +743,104 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             let normalized = (item.score - bottomScore) / span
             return (point: item.point, prior: 0.12 + 0.88 * normalized)
         }
+    }
+
+    // MARK: - Settled-Position & Urgent-Tactics Helpers
+
+    private static func findBestImmediateCapture(on board: GoBoard, color: StoneColor) -> (point: BoardPoint, count: Int)? {
+        let size = board.size
+        let total = size * size
+        let opp = color.opposite
+        var testedLibs = Set<Int>()
+        var best: (point: BoardPoint, count: Int)?
+        for i in 0..<total where board.grid[i] == opp {
+            guard let libIdx = board.singleLibertyOfAtariGroup(at: i) else { continue }
+            guard testedLibs.insert(libIdx).inserted else { continue }
+            var test = board
+            guard let captured = test.playFast(at: libIdx, color: color), captured > 0 else { continue }
+            let pt = board.point(for: libIdx)
+            if let current = best {
+                if captured > current.count {
+                    best = (pt, captured)
+                }
+            } else {
+                best = (pt, captured)
+            }
+        }
+        return best
+    }
+
+    private static func largestOwnAtariGroupSize(on board: GoBoard, color: StoneColor) -> Int {
+        let total = board.size * board.size
+        var largest = 0
+        var seen = Set<Int>()
+        for i in 0..<total where board.grid[i] == color && !seen.contains(i) {
+            let (stones, libs) = board.groupAndLiberties(at: i)
+            for s in stones { seen.insert(s) }
+            if libs.count == 1 {
+                largest = max(largest, stones.count)
+            }
+        }
+        return largest
+    }
+
+    private static func hasImmediateTacticalMove(on board: GoBoard, color: StoneColor) -> Bool {
+        let size = board.size
+        let total = size * size
+        let opp = color.opposite
+        // Opponent group in atari that can be immediately captured
+        for i in 0..<total where board.grid[i] == opp {
+            if let libIdx = board.singleLibertyOfAtariGroup(at: i) {
+                var test = board
+                if test.playFast(at: libIdx, color: color) != nil {
+                    return true
+                }
+            }
+        }
+        // Own group in atari needs attention (save or counter-capture)
+        for i in 0..<total where board.grid[i] == color {
+            if board.singleLibertyOfAtariGroup(at: i) != nil {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func hasContestedEmptyRegion(on board: GoBoard) -> Bool {
+        let size = board.size
+        let total = size * size
+        var visited = Array(repeating: false, count: total)
+        var stack: [Int] = []
+        stack.reserveCapacity(32)
+
+        for i in 0..<total where board.grid[i] == nil && !visited[i] {
+            var touchesBlack = false
+            var touchesWhite = false
+            visited[i] = true
+            stack.removeAll(keepingCapacity: true)
+            stack.append(i)
+            while let curr = stack.popLast() {
+                let cy = curr / size
+                let cx = curr - cy * size
+                @inline(__always)
+                func checkNeighbor(_ nb: Int) {
+                    if let c = board.grid[nb] {
+                        if c == .black { touchesBlack = true } else { touchesWhite = true }
+                    } else if !visited[nb] {
+                        visited[nb] = true
+                        stack.append(nb)
+                    }
+                }
+                if cx > 0 { checkNeighbor(curr - 1) }
+                if cx + 1 < size { checkNeighbor(curr + 1) }
+                if cy > 0 { checkNeighbor(curr - size) }
+                if cy + 1 < size { checkNeighbor(curr + size) }
+            }
+            if (touchesBlack && touchesWhite) || (!touchesBlack && !touchesWhite) {
+                return true
+            }
+        }
+        return false
     }
 
     // MARK: - Tactical Ladder & 3x3 Shape Helpers

@@ -679,6 +679,45 @@ final class GoCoreTests: XCTestCase {
         }
     }
 
+    func testMCTSAvoidsFillingOwnSecureTerritory() async throws {
+        var board = GoBoard(size: 9)
+        // Solid Black cross dividing the board; top-left 4x4 is Black's secure territory
+        for i in 0..<9 {
+            try board.placeSetupStone(at: BoardPoint(x: 4, y: i), color: .black)
+            try board.placeSetupStone(at: BoardPoint(x: i, y: 4), color: .black)
+        }
+        // White stones in the bottom-right quadrant to make a contested game
+        try board.placeSetupStone(at: BoardPoint(x: 6, y: 6), color: .white)
+        try board.placeSetupStone(at: BoardPoint(x: 7, y: 6), color: .white)
+        try board.placeSetupStone(at: BoardPoint(x: 6, y: 7), color: .white)
+
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        game.loadSetupBoard(board, nextTurn: .black)
+
+        let engine = MCTSGoEngine(difficulty: .beginner, style: .balanced)
+        let move = try await engine.generateMove(for: game, color: .black)
+        if case .play(let pt) = move {
+            XCTAssertFalse(pt.x <= 3 && pt.y <= 3, "AI should not fill its own secure territory at \(pt)")
+        }
+    }
+
+    func testMCTSAvoidsPointlessFirstLineMoveEarly() async throws {
+        var board = GoBoard(size: 9)
+        try board.placeSetupStone(at: BoardPoint(x: 4, y: 4), color: .black)
+        try board.placeSetupStone(at: BoardPoint(x: 4, y: 5), color: .white)
+        try board.placeSetupStone(at: BoardPoint(x: 6, y: 2), color: .white)
+
+        var game = GoGame(boardSize: .small, komi: 7.5)
+        game.loadSetupBoard(board, nextTurn: .black)
+
+        let engine = MCTSGoEngine(difficulty: .intermediate, style: .balanced)
+        let move = try await engine.generateMove(for: game, color: .black)
+        if case .play(let pt) = move {
+            let edgeDist = min(pt.x, pt.y, 8 - pt.x, 8 - pt.y)
+            XCTAssertGreaterThan(edgeDist, 0, "AI should not play a pointless first-line move at \(pt)")
+        }
+    }
+
     func testMCTSAvoidsPointlessPlayInsideCapturedEnemyCavity() async throws {
         // Real 9x9 sequence where Black captures 3 White stones in the top-left corner,
         // leaving a 3-point enclosed cavity at (0,0), (1,0), (0,1) bordered by a solid connected Black wall.

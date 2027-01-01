@@ -32,9 +32,9 @@ public enum AIDifficulty: String, Codable, CaseIterable, Identifiable, Sendable 
 
     public var rolloutDepth: Int {
         switch self {
-        case .beginner: return 32
-        case .intermediate: return 50
-        case .advanced: return 72
+        case .beginner: return 40
+        case .intermediate: return 64
+        case .advanced: return 90
         }
     }
 }
