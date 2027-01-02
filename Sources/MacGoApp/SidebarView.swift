@@ -19,9 +19,7 @@ struct SidebarView: View {
                         puzzleSection(puzzle)
                     }
 
-                    if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
-                        evaluationSection(eval)
-                    }
+                    evaluationSection(eval: viewModel.showEvaluation ? viewModel.currentEvaluation : nil, isEnabled: viewModel.showEvaluation)
 
                     if viewModel.showHints && (viewModel.isHumanTurn || viewModel.isLANMatchActive) {
                         hintsSection
@@ -281,46 +279,62 @@ struct SidebarView: View {
         )
     }
 
-    private func evaluationSection(_ eval: PositionEvaluation) -> some View {
-        let blackPct = Int((eval.blackWinRate * 100).rounded())
-        let whitePct = 100 - blackPct
+    private func evaluationSection(eval: PositionEvaluation?, isEnabled: Bool) -> some View {
+        let blackRatio = eval?.blackWinRate ?? 0.5
+        let blackPctText = eval.map { "\(Int(($0.blackWinRate * 100).rounded()))%" } ?? "--%"
+        let whitePctText = eval.map { "\(100 - Int(($0.blackWinRate * 100).rounded()))%" } ?? "--%"
+        let estimateText = eval.map { String(format: "估值 %.1f : %.1f", $0.blackEstimate, $0.whiteEstimate) } ?? "估值 -- : --"
+        let statusText: String = {
+            if !isEnabled { return "未开启 · 点击开启" }
+            return eval?.leadDescription ?? "计算中…"
+        }()
+
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("形势判断")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(eval.leadDescription)
+                Text(statusText)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(isEnabled ? Color.accentColor : Color.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
             }
 
             GeometryReader { geo in
                 HStack(spacing: 0) {
                     Rectangle()
-                        .fill(Color.black.opacity(0.85))
-                        .frame(width: geo.size.width * eval.blackWinRate)
+                        .fill(isEnabled ? Color.black.opacity(0.85) : Color.secondary.opacity(0.22))
+                        .frame(width: geo.size.width * blackRatio)
                     Rectangle()
-                        .fill(Color.white)
+                        .fill(isEnabled ? Color.white : Color.secondary.opacity(0.10))
                 }
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(Color.gray.opacity(0.4), lineWidth: 0.8))
+                .overlay(Capsule().stroke(Color.gray.opacity(0.35), lineWidth: 0.8))
             }
             .frame(height: 10)
 
             HStack {
-                Text("黑 \(blackPct)%")
+                Text("黑 \(blackPctText)")
                 Spacer()
-                Text(String(format: "估值 %.1f : %.1f", eval.blackEstimate, eval.whiteEstimate))
+                Text(estimateText)
                     .foregroundStyle(.tertiary)
                 Spacer()
-                Text("白 \(whitePct)%")
+                Text("白 \(whitePctText)")
             }
             .font(.caption2.monospacedDigit())
             .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
         .padding(10)
-        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .frame(maxWidth: .infinity)
+        .frame(height: 68)
+        .background(Color.primary.opacity(isEnabled ? 0.04 : 0.025), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .onTapGesture {
+            viewModel.showEvaluation.toggle()
+        }
     }
 
     private var hintsSection: some View {

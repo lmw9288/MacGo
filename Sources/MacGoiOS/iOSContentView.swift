@@ -259,8 +259,8 @@ struct iOSContentView: View {
                 .padding(.horizontal, 12)
 
             VStack(spacing: 8) {
-                if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
-                    iOSEvaluationStrip(eval: eval)
+                if viewModel.showEvaluation {
+                    iOSEvaluationStrip(eval: viewModel.currentEvaluation)
                 }
 
                 if viewModel.showHints, viewModel.isHumanTurn, !viewModel.currentHints.isEmpty {
@@ -307,8 +307,8 @@ struct iOSContentView: View {
 
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 8) {
-                        if viewModel.showEvaluation, let eval = viewModel.currentEvaluation {
-                            iOSEvaluationStrip(eval: eval)
+                        if viewModel.showEvaluation {
+                            iOSEvaluationStrip(eval: viewModel.currentEvaluation)
                                 .padding(.horizontal, 12)
                         }
 
@@ -1051,29 +1051,29 @@ struct iOSContentView: View {
 }
 
 private struct iOSEvaluationStrip: View {
-    let eval: PositionEvaluation
+    let eval: PositionEvaluation?
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(eval.leadDescription)
+            Text(eval?.leadDescription ?? "形势计算中…")
                 .font(.caption.bold())
                 .foregroundStyle(Color.accentColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 4)
-            Text(String(format: "黑 %.1f : 白 %.1f", eval.blackEstimate, eval.whiteEstimate))
+            Text(eval.map { String(format: "黑 %.1f : 白 %.1f", $0.blackEstimate, $0.whiteEstimate) } ?? "黑 -- : 白 --")
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            Text("黑胜率 \(Int((eval.blackWinRate * 100).rounded()))%")
+            Text(eval.map { "黑胜率 \(Int(($0.blackWinRate * 100).rounded()))%" } ?? "黑胜率 --%")
                 .font(.caption2.monospacedDigit().weight(.medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .frame(height: 28)
         .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
     }
 }
