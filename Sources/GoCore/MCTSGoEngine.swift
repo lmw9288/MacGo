@@ -305,9 +305,23 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 }
             }
 
-            // 1. Selection (wider at root, sharper deeper in tactical lines)
+            // 1. Selection with progressive widening (explore top candidates deeper before expanding low-prior tail)
             var node = root
-            while !node.hasUntriedMoves && !node.children.isEmpty {
+            while !node.children.isEmpty {
+                if node.hasUntriedMoves {
+                    let vSqrt = sqrt(Double(max(node.visits, 1)))
+                    let allowed: Int
+                    if node.depth == 0 {
+                        allowed = max(6, Int(2.4 * vSqrt))
+                    } else if node.depth == 1 {
+                        allowed = max(4, Int(1.8 * vSqrt))
+                    } else {
+                        allowed = max(3, Int(1.4 * vSqrt))
+                    }
+                    if node.children.count < allowed {
+                        break
+                    }
+                }
                 let exp: Double = node.depth == 0 ? 1.25 : (node.depth == 1 ? 1.05 : 0.85)
                 node = node.selectChild(exploration: exp)
             }
@@ -1094,7 +1108,16 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                             oppSeeds: &oppSeeds,
                             oppStack: &oppStack
                         ) else { continue }
-                        if board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) {
+                        if board.emptyNeighborCount(at: idx) >= 2 {
+                            // Guaranteed >= 2 liberties: play directly without copying GoBoard
+                            if board.playFast(at: idx, color: turn) != nil {
+                                if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
+                                lastIdx = idx
+                                played = true
+                                consecutivePasses = 0
+                                break
+                            }
+                        } else if board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) {
                             var testBoard = board
                             if let cap = testBoard.playFast(at: idx, color: turn) {
                                 let libs = cap > 0 ? 2 : testBoard.groupSizeAndLibertiesCapped(at: idx, cap: 2).liberties
@@ -1136,6 +1159,17 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         oppSeeds: &oppSeeds,
                         oppStack: &oppStack
                     ) { continue }
+                    if board.emptyNeighborCount(at: idx) >= 2 {
+                        // Guaranteed >= 2 liberties: play directly without copying GoBoard
+                        if board.playFast(at: idx, color: turn) != nil {
+                            if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
+                            lastIdx = idx
+                            played = true
+                            consecutivePasses = 0
+                            break
+                        }
+                        continue
+                    }
                     guard board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) else { continue }
                     var testBoard = board
                     if let cap = testBoard.playFast(at: idx, color: turn) {

@@ -954,6 +954,19 @@ public struct GoBoard: Equatable, Sendable {
         return owners
     }
 
+    /// Fast count of empty orthogonal neighbors around `idx`.
+    /// When >= 2, placing a stone at `idx` is guaranteed to leave >= 2 liberties (never self-atari).
+    @inline(__always)
+    public func emptyNeighborCount(at idx: Int) -> Int {
+        var emptyCount = 0
+        forEachNeighbor(of: idx) { nb in
+            if grid[nb] == nil {
+                emptyCount += 1
+            }
+        }
+        return emptyCount
+    }
+
     /// Fast zero-allocation heuristic check inside MCTS rollouts: returns `true` when
     /// playing at `idx` immediately yields >= 2 liberties, connects to a friendly chain,
     /// or captures an adjacent 1-liberty enemy group (avoiding trivial self-atari throws).
