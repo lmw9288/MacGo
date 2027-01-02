@@ -217,14 +217,16 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     return aRobust
                 }
                 if aRobust && bRobust {
-                    let lcbA = (a.wins / Double(a.visits)) - 0.3 / sqrt(Double(a.visits))
-                    let lcbB = (b.wins / Double(b.visits)) - 0.3 / sqrt(Double(b.visits))
-                    if abs(lcbA - lcbB) > 0.025 {
+                    let lcbA = (a.wins / Double(a.visits)) - 0.35 / sqrt(Double(a.visits))
+                    let lcbB = (b.wins / Double(b.visits)) - 0.35 / sqrt(Double(b.visits))
+                    if lcbA != lcbB {
                         return lcbA > lcbB
                     }
                 }
-                if a.visits == b.visits { return a.wins > b.wins }
-                return a.visits > b.visits
+                if a.visits != b.visits { return a.visits > b.visits }
+                if a.wins != b.wins { return a.wins > b.wins }
+                if a.point.y != b.point.y { return a.point.y < b.point.y }
+                return a.point.x < b.point.x
             }
             return (ranked, fallback)
         }
@@ -427,6 +429,21 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
     // MARK: - Heuristic Candidate Selection
 
+    private static let starPoints9: Set<BoardPoint> = Set(BoardSize.small.starPoints)
+    private static let starPoints13: Set<BoardPoint> = Set(BoardSize.medium.starPoints)
+    private static let starPoints19: Set<BoardPoint> = Set(BoardSize.standard.starPoints)
+    private static let emptyStarPoints: Set<BoardPoint> = []
+
+    @inline(__always)
+    private static func starPointSet(for size: Int) -> Set<BoardPoint> {
+        switch size {
+        case 9: return starPoints9
+        case 13: return starPoints13
+        case 19: return starPoints19
+        default: return emptyStarPoints
+        }
+    }
+
     private static func selectCandidates(
         board: GoBoard,
         color: StoneColor,
@@ -449,7 +466,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         let (groupCounts, groupLibs) = board.computeGroupStats(libertyCap: 16)
         let cavityTiers = board.enclosedEnemyCavityTier(for: color, groupLibs: groupLibs)
         let ownTerritoryTiers = board.enclosedEnemyCavityTier(for: opp, groupLibs: groupLibs)
-        let starPointSet: Set<BoardPoint> = BoardSize(rawValue: size).map { Set($0.starPoints) } ?? []
+        let starPointSet = Self.starPointSet(for: size)
         let centerCoord = size / 2
 
         for idx in 0..<total where board.grid[idx] == nil {
