@@ -367,6 +367,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             let winner = Self.rollout(
                 from: node.board,
                 turn: node.turn,
+                initialLastIdx: node.move.map { node.board.index(for: $0) },
                 komi: komi,
                 maxSteps: rolloutDepth,
                 simStamp: simStamp,
@@ -1019,6 +1020,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
     private static func rollout(
         from initialBoard: GoBoard,
         turn initialTurn: StoneColor,
+        initialLastIdx: Int?,
         komi: Double,
         maxSteps: Int,
         simStamp: UInt32,
@@ -1034,9 +1036,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
     ) -> StoneColor {
         var board = initialBoard
         var turn = initialTurn
-        let total = board.size * board.size
+        let bSize = board.size
+        let total = bSize * bSize
         var consecutivePasses = 0
-        var lastIdx: Int?
+        var lastIdx: Int? = initialLastIdx
         // Fast local xorshift64 PRNG avoids SecRandomCopyBytes syscalls inside hot rollout loops.
         var rngState: UInt64 = UInt64(bitPattern: Int64(total &* 6364136223846793005)) ^ (UInt64(simStamp) &* 1442695040888963407) ^ 0x9E3779B97F4A7C15
         if rngState == 0 { rngState = 0x9E3779B97F4A7C15 }
@@ -1055,20 +1058,24 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             // O(1) local tactical response: capture opponent's 1-liberty self-atari or save friendly group in atari
             if let prev = lastIdx {
                 if board.grid[prev] == turn.opposite,
-                   let oppAtariLib = board.singleLibertyOfAtariGroup(at: prev),
-                   !board.isTrueEye(at: board.point(for: oppAtariLib), for: turn),
-                   board.playFast(at: oppAtariLib, color: turn) != nil {
-                    if turn == .black { blackStamp[oppAtariLib] = simStamp } else { whiteStamp[oppAtariLib] = simStamp }
-                    lastIdx = oppAtariLib
-                    played = true
-                    consecutivePasses = 0
+                   let oppAtariLib = board.singleLibertyOfAtariGroup(at: prev) {
+                    let ly = oppAtariLib / bSize
+                    let lx = oppAtariLib - ly * bSize
+                    if !board.isTrueEye(atIndex: oppAtariLib, x: lx, y: ly, for: turn),
+                       board.playFast(at: oppAtariLib, color: turn) != nil {
+                        if turn == .black { blackStamp[oppAtariLib] = simStamp } else { whiteStamp[oppAtariLib] = simStamp }
+                        lastIdx = oppAtariLib
+                        played = true
+                        consecutivePasses = 0
+                    }
                 }
                 if !played {
                     board.forEachNeighbor(of: prev) { nb in
                         guard !played, board.grid[nb] == turn else { return }
                         if let libIdx = board.singleLibertyOfAtariGroup(at: nb) {
-                            let libPt = board.point(for: libIdx)
-                            if !board.isTrueEye(at: libPt, for: turn),
+                            let ly = libIdx / bSize
+                            let lx = libIdx - ly * bSize
+                            if !board.isTrueEye(atIndex: libIdx, x: lx, y: ly, for: turn),
                                board.playFast(at: libIdx, color: turn) != nil {
                                 if turn == .black { blackStamp[libIdx] = simStamp } else { whiteStamp[libIdx] = simStamp }
                                 lastIdx = libIdx
