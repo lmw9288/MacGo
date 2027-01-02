@@ -43,9 +43,10 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             }
 
             // Immediate capture check: in opening/midgame, never miss a clean capture of an opponent group in atari
+            // (skip trivial 1-stone grabs sitting inside our own already-enclosed territory).
             if moveCount < board.size * 3, let capture = Self.findBestImmediateCapture(on: board, color: color) {
                 let ownUrgent = Self.largestOwnAtariGroupSize(on: board, color: color)
-                if capture.count >= 2 || ownUrgent <= 1 {
+                if capture.count >= 2 || (ownUrgent <= 1 && !capture.isInsideOwnTerritory) {
                     return .play(capture.point)
                 }
             }
@@ -526,7 +527,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     let gCount = groupCounts[nb]
                     if libs == 1 && (resultingLibs >= 2 || capturedCount > 0) {
                         savedAtariGroup = true
-                        score += 8.5 + Double(gCount) * 3.0
+                        let escapeBonus = (resultingLibs >= 3 && gCount >= 2) ? 10.5 : 8.5
+                        score += escapeBonus + Double(gCount) * 3.5
                     } else if libs == 2 && resultingLibs > 2 {
                         score += 2.2 + Double(gCount) * 0.9
                     }
@@ -747,24 +749,27 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
 
     // MARK: - Settled-Position & Urgent-Tactics Helpers
 
-    private static func findBestImmediateCapture(on board: GoBoard, color: StoneColor) -> (point: BoardPoint, count: Int)? {
+    private static func findBestImmediateCapture(on board: GoBoard, color: StoneColor) -> (point: BoardPoint, count: Int, isInsideOwnTerritory: Bool)? {
         let size = board.size
         let total = size * size
         let opp = color.opposite
+        let (_, groupLibs) = board.computeGroupStats(libertyCap: 8)
+        let ownTerritoryTiers = board.enclosedEnemyCavityTier(for: opp, groupLibs: groupLibs)
         var testedLibs = Set<Int>()
-        var best: (point: BoardPoint, count: Int)?
+        var best: (point: BoardPoint, count: Int, isInsideOwnTerritory: Bool)?
         for i in 0..<total where board.grid[i] == opp {
             guard let libIdx = board.singleLibertyOfAtariGroup(at: i) else { continue }
             guard testedLibs.insert(libIdx).inserted else { continue }
             var test = board
             guard let captured = test.playFast(at: libIdx, color: color), captured > 0 else { continue }
             let pt = board.point(for: libIdx)
+            let insideOwn = ownTerritoryTiers[libIdx] > 0
             if let current = best {
-                if captured > current.count {
-                    best = (pt, captured)
+                if captured > current.count || (captured == current.count && current.isInsideOwnTerritory && !insideOwn) {
+                    best = (pt, captured, insideOwn)
                 }
             } else {
-                best = (pt, captured)
+                best = (pt, captured, insideOwn)
             }
         }
         return best
@@ -943,15 +948,21 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
         // Check 4 L-corners around (x, y) for empty triangle, tiger's mouth, hane, and cuts
         let corners: [(Int, Int)] = [(-1, -1), (1, -1), (-1, 1), (1, 1)]
         var oppOrthogonal = 0
+        var ownOrthogonal = 0
         var emptyOrthogonal = 0
         for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
             let s = stoneAt(x + dx, y + dy)
             if s == opp { oppOrthogonal += 1 }
+            else if s == color { ownOrthogonal += 1 }
             else if s == nil, x + dx >= 0, x + dx < size, y + dy >= 0, y + dy < size { emptyOrthogonal += 1 }
         }
         if oppOrthogonal >= 2 && emptyOrthogonal <= 1 {
             // Vital eye-stealing / nakade point inside thin enemy shape
             bonus += 0.85
+        }
+        if ownOrthogonal >= 3 && oppOrthogonal == 0 {
+            // Avoid heavy over-concentrated clumping with no opponent contact
+            bonus -= 2.0
         }
 
         for (dx, dy) in corners {
@@ -1083,13 +1094,19 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                             oppSeeds: &oppSeeds,
                             oppStack: &oppStack
                         ) else { continue }
-                        if board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn),
-                           board.playFast(at: idx, color: turn) != nil {
-                            if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
-                            lastIdx = idx
-                            played = true
-                            consecutivePasses = 0
-                            break
+                        if board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) {
+                            var testBoard = board
+                            if let cap = testBoard.playFast(at: idx, color: turn) {
+                                let libs = cap > 0 ? 2 : testBoard.groupSizeAndLibertiesCapped(at: idx, cap: 2).liberties
+                                if libs >= 2 {
+                                    board = testBoard
+                                    if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
+                                    lastIdx = idx
+                                    played = true
+                                    consecutivePasses = 0
+                                    break
+                                }
+                            }
                         }
                     }
                 }
@@ -1099,6 +1116,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 let startOffset = nextRandom(total)
                 let probeCount = board.size <= 9 ? min(total, 32) : min(total, 56)
                 let probeStride = 11 // coprime to 81 (9x9), 169 (13x13), and 361 (19x19)
+                var fallbackBoard: GoBoard?
+                var fallbackIdx: Int?
                 for k in 0..<probeCount {
                     let idx = (startOffset + k * probeStride) % total
                     if board.grid[idx] != nil { continue }
@@ -1118,13 +1137,28 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         oppStack: &oppStack
                     ) { continue }
                     guard board.hasQuickLibertyOrFriendlySupport(at: idx, color: turn) else { continue }
-                    if board.playFast(at: idx, color: turn) != nil {
-                        if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
-                        lastIdx = idx
-                        played = true
-                        consecutivePasses = 0
-                        break
+                    var testBoard = board
+                    if let cap = testBoard.playFast(at: idx, color: turn) {
+                        let libs = cap > 0 ? 2 : testBoard.groupSizeAndLibertiesCapped(at: idx, cap: 2).liberties
+                        if libs >= 2 {
+                            board = testBoard
+                            if turn == .black { blackStamp[idx] = simStamp } else { whiteStamp[idx] = simStamp }
+                            lastIdx = idx
+                            played = true
+                            consecutivePasses = 0
+                            break
+                        } else if fallbackIdx == nil {
+                            fallbackBoard = testBoard
+                            fallbackIdx = idx
+                        }
                     }
+                }
+                if !played, let fb = fallbackBoard, let fi = fallbackIdx {
+                    board = fb
+                    if turn == .black { blackStamp[fi] = simStamp } else { whiteStamp[fi] = simStamp }
+                    lastIdx = fi
+                    played = true
+                    consecutivePasses = 0
                 }
             }
 
@@ -1190,7 +1224,8 @@ private final class MCTSNode {
 
     func selectChild(exploration: Double) -> MCTSNode {
         let sqrtParent = sqrt(Double(max(visits, 1)))
-        let raveEquiv = 350.0
+        let size = board.size
+        let raveEquiv: Double = size <= 9 ? 450.0 : (size <= 13 ? 900.0 : 1600.0)
         var bestChild = children[0]
         var bestValue = -Double.infinity
 
