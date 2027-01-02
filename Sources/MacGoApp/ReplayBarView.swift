@@ -443,6 +443,20 @@ struct ReplayBarView: View {
                     .tint(viewModel.showMoveNumbers ? .accentColor : .primary)
                     .controlSize(.mini)
 
+                    Button("局势") {
+                        viewModel.showEvaluation.toggle()
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(viewModel.showEvaluation ? .accentColor : .primary)
+                    .controlSize(.mini)
+
+                    Button("胜率") {
+                        viewModel.showWinRateCurve.toggle()
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(viewModel.showWinRateCurve ? .accentColor : .primary)
+                    .controlSize(.mini)
+
                     Button("笔记") {
                         noteDraft = activeComment ?? ""
                         showNoteEditor = true
@@ -660,6 +674,18 @@ struct ReplayBarView: View {
             }
             .font(.caption2)
             .disabled(totalMoves < 2)
+
+            Button("局势") {
+                viewModel.showEvaluation.toggle()
+            }
+            .font(.caption2)
+            .tint(viewModel.showEvaluation ? .accentColor : .primary)
+
+            Button("胜率") {
+                viewModel.showWinRateCurve.toggle()
+            }
+            .font(.caption2)
+            .tint(viewModel.showWinRateCurve ? .accentColor : .primary)
 
             Button("诊断") {
                 activeDiagnosis = viewModel.buildReviewDiagnosis()

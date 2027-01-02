@@ -566,6 +566,12 @@ struct iOSContentView: View {
                         viewModel.openHistory(filter: viewModel.isPhotoRecord ? .photo : .all)
                     }
                 }
+
+                HStack(spacing: 6) {
+                    compactToggleChip(title: "局势", isOn: $viewModel.showEvaluation)
+                    compactToggleChip(title: "胜率", isOn: $viewModel.showWinRateCurve)
+                    compactToggleChip(title: "手数", isOn: $viewModel.showMoveNumbers)
+                }
             }
         }
         .padding(10)
