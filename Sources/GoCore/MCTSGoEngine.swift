@@ -382,7 +382,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 oppStack: &oppStack
             )
 
-            // 4. Backpropagation (UCB + RAVE/AMAF)
+            // 4. Backpropagation (UCB + RAVE/AMAF, including root node)
             var current: MCTSNode? = node
             while let curr = current {
                 curr.visits += 1
@@ -390,21 +390,25 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                     if winner == parentTurn {
                         curr.wins += 1.0
                     }
+                } else if winner == color {
+                    curr.wins += 1.0
+                }
+                if !curr.children.isEmpty {
                     let isBlack = (curr.turn == .black)
+                    let raveWon = (winner == curr.turn)
+                    let bSize = curr.board.size
                     for child in curr.children {
                         if let mv = child.move {
-                            let idx = curr.board.index(for: mv)
+                            let idx = mv.y * bSize + mv.x
                             let playedInSim = isBlack ? (blackStamp[idx] == simStamp) : (whiteStamp[idx] == simStamp)
                             if playedInSim {
                                 child.raveVisits += 1
-                                if winner == curr.turn {
+                                if raveWon {
                                     child.raveWins += 1.0
                                 }
                             }
                         }
                     }
-                } else if winner == color {
-                    curr.wins += 1.0
                 }
                 current = curr.parent
             }
