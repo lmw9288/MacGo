@@ -482,7 +482,7 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             var touchedOpp = false
             var hasEnemyAtari = false
             var maxFriendlyLibs = 0
-            var maxEnemyAtariGroupSize = 0
+            var maxEnemyTwoLibGroupSize = 0
 
             @inline(__always)
             func scanAdj(_ nb: Int) {
@@ -494,7 +494,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                         touchedOpp = true
                         if groupLibs[nb] == 1 {
                             hasEnemyAtari = true
-                            maxEnemyAtariGroupSize = max(maxEnemyAtariGroupSize, groupCounts[nb])
+                        } else if groupLibs[nb] == 2 {
+                            maxEnemyTwoLibGroupSize = max(maxEnemyTwoLibGroupSize, groupCounts[nb])
                         }
                     }
                 } else {
@@ -608,8 +609,8 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
                 continue
             }
             // Avoid pointless first-line moves through early and middle game unless tactically motivated
-            // (capturing or saving a real group; ignore small single-stone first-line atari pokes).
-            let singleStoneAtariOnFirstLine = (edgeDist == 0 && putEnemyInAtari && maxEnemyAtariGroupSize <= 1)
+            // (capturing, saving a real group, or putting a multi-stone group into atari).
+            let singleStoneAtariOnFirstLine = (edgeDist == 0 && putEnemyInAtari && maxEnemyTwoLibGroupSize <= 1)
             if edgeDist == 0 && capturedCount == 0 && !savedAtariGroup && !hasEnemyAtari && (!putEnemyInAtari || singleStoneAtariOnFirstLine) && moveCount < (size * size * 3) / 4 {
                 continue
             }
