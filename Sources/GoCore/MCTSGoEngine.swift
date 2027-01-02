@@ -43,10 +43,11 @@ public final class MCTSGoEngine: GoEngine, @unchecked Sendable {
             }
 
             // Immediate capture check: in opening/midgame, never miss a clean capture of an opponent group in atari
-            // (skip trivial 1-stone grabs sitting inside our own already-enclosed territory).
+            // (skip trivial 1-stone grabs sitting inside our own already-enclosed territory, and never blindly grab
+            // a smaller group while a larger friendly group is in atari).
             if moveCount < board.size * 3, let capture = Self.findBestImmediateCapture(on: board, color: color) {
                 let ownUrgent = Self.largestOwnAtariGroupSize(on: board, color: color)
-                if capture.count >= 2 || (ownUrgent <= 1 && !capture.isInsideOwnTerritory) {
+                if (capture.count >= 2 && capture.count >= ownUrgent) || (ownUrgent <= 1 && !capture.isInsideOwnTerritory) {
                     return .play(capture.point)
                 }
             }
